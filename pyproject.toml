@@ -29,7 +29,7 @@ dev = [
 
 [project.urls]
 Homepage = "https://tianguis.si"
-Source = "https://gitlab.com/CAMBIAR/tianguis"
+Source = "https://gitlab.com/tianguis1/tianguis"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tianguis"]

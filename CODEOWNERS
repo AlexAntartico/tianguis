@@ -1,7 +1,7 @@
 # Requiere GitLab Premium para hacer obligatoria la aprobación (https://docs.gitlab.com/user/project/codeowners/)
-*                       @CAMBIAR-alex
-/.gitlab-ci.yml         @CAMBIAR-alex
-/.gitlab/               @CAMBIAR-alex
-/pyproject.toml         @CAMBIAR-alex
-/src/tianguis/security/ @CAMBIAR-alex
-/alembic/               @CAMBIAR-alex
+*                       @<USER>
+/.gitlab-ci.yml         @<USER>
+/.gitlab/               @<USER>
+/pyproject.toml         @<USER>
+/src/tianguis/security/ @<USER>
+/alembic/               @<USER>

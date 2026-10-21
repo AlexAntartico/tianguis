@@ -2,7 +2,7 @@
 
 ## Reportar una vulnerabilidad
 - Abre un **issue confidencial** en GitLab (casilla "This issue is confidential"), o
-- escribe a **security@CAMBIAR.tianguis.si** (placeholder).
+- escribe a **security@tianguis.si**.
 No publiques detalles hasta que haya un arreglo. Respuesta inicial objetivo: 7 días (objetivo, no garantía).
 
 ## Versiones soportadas
