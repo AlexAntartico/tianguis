@@ -1,0 +1,64 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tianguis"
+version = "0.1.0rc1"
+description = "Servidor MCP (Streamable HTTP) de clasificados para agentes de IA"
+readme = "README.md"
+requires-python = ">=3.12"
+# license = "Apache-2.0"  # TODO: elegir Apache-2.0 o AGPL-3.0-only (ver GUIA.md)
+authors = [{ name = "Alex Garcia" }]
+classifiers = ["Programming Language :: Python :: 3.12", "Framework :: AsyncIO"]
+dependencies = [
+  "mcp",
+  "pydantic>=2",
+  "sqlalchemy[asyncio]>=2",
+  "asyncpg",
+  "alembic",
+  "pgvector",
+  "redis>=5",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest", "pytest-asyncio", "testcontainers[postgres,redis]",
+  "ruff", "mypy", "build", "twine",
+]
+
+[project.urls]
+Homepage = "https://tianguis.si"
+Source = "https://gitlab.com/CAMBIAR/tianguis"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tianguis"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra --strict-markers"
+markers = [
+  "unit: pruebas rápidas sin servicios externos",
+  "integration: requieren Postgres/Redis vía testcontainers",
+  "regression: regresiones de bugs conocidos",
+  "security: pruebas de seguridad (tests/security)",
+  "load: pruebas de carga (tests/load), no corren en CI por defecto",
+]
