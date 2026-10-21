@@ -1,19 +1,112 @@
-# You can override the included template(s) by including variable overrides
-# SAST customization: https://docs.gitlab.com/user/application_security/sast/#available-cicd-variables
-# Secret Detection customization: https://docs.gitlab.com/user/application_security/secret_detection/pipeline/configure/
-# Dependency Scanning customization: https://docs.gitlab.com/user/application_security/dependency_scanning/dependency_scanning_sbom/#customizing-analyzer-behavior
-# Container Scanning customization: https://docs.gitlab.com/user/application_security/container_scanning/#customizing-analyzer-behavior
-# Note that environment variables can be set in several places
-# See https://docs.gitlab.com/ci/variables/#cicd-variable-precedence
-stages:
-- test
-- secret-detection
+# CI de tianguis. Docs: https://docs.gitlab.com/ci/yaml/
+stages: [lint, test, secret-detection, build, publish]
+
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
+default:
+  image: python:3.12-slim
+  interruptible: true
+  before_script:
+    - python -m pip install -U pip
+    - pip install -e ".[dev]"
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  SECRET_DETECTION_ENABLED: "true"
+
+cache:
+  key: pip-$CI_COMMIT_REF_SLUG
+  paths: [.cache/pip]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+# Jobs de seguridad: sin before_script de Python (usan imagenes de analizadores)
 sast:
   stage: test
-include:
-- template: Security/SAST.gitlab-ci.yml
-- template: Security/Secret-Detection.gitlab-ci.yml
-variables:
-  SECRET_DETECTION_ENABLED: 'true'
+  before_script: []
+
 secret_detection:
   stage: secret-detection
+  before_script: []
+
+lint:
+  stage: lint
+  script:
+    - make lint   # ruff check, ruff format --check, mypy --strict
+
+unit:
+  stage: test
+  script: [make unit]
+
+integration:
+  stage: test
+  image: python:3.12   # imagen completa (incluye cliente docker no requerido; testcontainers usa la API)
+  services:
+    - name: docker:dind
+      alias: docker
+      command: ["--tls=false"]
+  variables:
+    # https://golang.testcontainers.org/system_requirements/ci/gitlab_ci/
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_DRIVER: overlay2
+    TESTCONTAINERS_HOST_OVERRIDE: "docker"   # contenedores publicados en el host del servicio dind
+    # Ryuk: dejarlo activo por defecto; si falla en dind, poner "true" (NO VERIFICADO para Python)
+    # TESTCONTAINERS_RYUK_DISABLED: "true"
+  script: [make integration]
+
+regression:
+  stage: test
+  script: [make regression]
+
+build:
+  stage: build
+  script:
+    - pip install -U build
+    - python -m build
+  artifacts:
+    paths: [dist/]
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+((a|b|rc)\d+)?$/
+
+# Trusted Publishing: https://docs.pypi.org/trusted-publishers/using-a-publisher/
+# Sin tokens. Los tags v* deben estar PROTEGIDOS (Settings > Repository > Protected tags).
+.publish:
+  stage: publish
+  needs: [build]
+  before_script:
+    - pip install -U twine
+
+publish-testpypi:
+  extends: .publish
+  environment: { name: testpypi, url: https://test.pypi.org/p/tianguis }
+  id_tokens:
+    TESTPYPI_ID_TOKEN:
+      aud: testpypi
+  script:
+    - twine upload --repository testpypi dist/*
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+rc\d+$/ && $CI_COMMIT_REF_PROTECTED == "true"
+
+publish-pypi:
+  extends: .publish
+  environment: { name: pypi, url: https://pypi.org/p/tianguis }
+  id_tokens:
+    PYPI_ID_TOKEN:
+      aud: pypi
+  script:
+    - twine upload dist/*
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+rc\d+$/
+      when: never
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/ && $CI_COMMIT_REF_PROTECTED == "true"
+      when: manual   # aprobación humana explícita
