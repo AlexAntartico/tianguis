@@ -24,7 +24,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
   "pytest", "pytest-asyncio", "testcontainers[postgres,redis]",
-  "ruff", "mypy", "build", "twine",
+  "ruff", "mypy", "build", "twine", "psycopg2-binary",
 ]
 
 [project.urls]
