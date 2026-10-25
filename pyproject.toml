@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tianguis"
-version = "0.1.0rc1"
+version = "0.1.0"
 description = "Servidor MCP (Streamable HTTP) de clasificados para agentes de IA"
 readme = "README.md"
 requires-python = ">=3.12"
