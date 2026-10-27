@@ -1,0 +1,31 @@
+/tmp/tianguis-fase1-probe.py:8: DeprecationWarning: testcontainers.postgres is deprecated, use testcontainers.community.postgres instead
+  from testcontainers.postgres import PostgresContainer
+KEYS: 32768 valid segments; 29 invalid edge cases rejected; SCHEMAS: 42 valid
+SRV:CLA preparatoria errors: ["'preparatoria' is not one of ['primaria', 'secundaria', 'universidad', 'adultos']"]
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+UPGRADE TWICE OK
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.schemas
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.tables
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.types
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.constraints
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.defaults
+INFO  [alembic.runtime.plugins] setting up autogenerate plugin alembic.autogenerate.comments
+ORM_MIGRATION_DIFF []
+SEED_1 SeedResult(inserted=52, updated=0, unchanged=0)
+SEED_2 SeedResult(inserted=0, updated=0, unchanged=52)
+ROOTS total / SQL_NULL / JSON_NULL: (10, 10, 0)
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 0001 -> , Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
+DOWN TWICE / UP OK

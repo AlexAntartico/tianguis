@@ -1,5 +1,7 @@
 # FASE 1 — REPORTE: modelo de datos y taxonomía inicial
 
+> **Cierre actualizado por Codex:** [reverificación final](FASE-1-REVERIFICACION-CODEX.md) — APROBADO local en `d0b58be`, 328 pruebas, 28 snapshots, cobertura 100%. Se cerraron los remanentes P2a/P2b con subagentes y pruebas de sensibilidad. Las cifras y dictámenes siguientes son históricos de la revisión indicada en este documento. CI remoto sigue pendiente.
+
 - **Rama:** `fase-1`. Commits: `9193ea3` (validador), `5bfcfc3` (taxonomía YAML
   + parser), `d48387d` (modelos, migración y fixtures de DB), `8502250`
   (repositorios), `d3a57de` (seed idempotente), `a111f7e` (pruebas de fixtures y

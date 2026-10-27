@@ -1,0 +1,38 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+__________ test_seed_taxonomy__legacy_json_null_repair_golden_counts ___________
+
+db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7fcef53d4230>
+
+    async def test_seed_taxonomy__legacy_json_null_repair_golden_counts(
+        db_session: AsyncSession,  # noqa: F811 (fixture importado)
+    ) -> None:
+        """seed_taxonomy: reproduce P2a legacy, repara y repite sin cambios.
+    
+        Integration: test_seed_taxonomy__reseed_repairs_legacy_json_null_roots
+        en tests/integration/test_seed_null_semantics.py. Quitar la normalización
+        legacy rompe el dorado reparado aunque none_as_null siga activo.
+        """
+        taxonomy = load_taxonomy()
+        first = await seed_taxonomy(db_session, taxonomy)
+        assert first == SeedResult(inserted=52, updated=0, unchanged=0)
+        assert first.total == 52
+    
+        await db_session.execute(
+            text("UPDATE categories SET attr_schema = 'null'::jsonb WHERE parent_code IS NULL")
+        )
+        assert tuple((await db_session.execute(CATALOG_COUNTS_SQL)).one()) == (52, 10, 0, 10, 42, 42)
+    
+        repaired = await seed_taxonomy(db_session, taxonomy)
+        assert repaired == SeedResult(inserted=0, updated=0, unchanged=52)
+        assert repaired.total == 52
+>       assert tuple((await db_session.execute(CATALOG_COUNTS_SQL)).one()) == (52, 10, 10, 0, 42, 42)
+E       assert (52, 10, 0, 10, 42, 42) == (52, 10, 10, 0, 42, 42)
+E         
+E         At index 2 diff: 0 != 10
+E         Use -v to get more diff
+
+tests/regression/test_seed_null_semantics.py:79: AssertionError
+=========================== short test summary info ============================
+FAILED tests/regression/test_seed_null_semantics.py::test_seed_taxonomy__legacy_json_null_repair_golden_counts
+1 failed, 1 passed in 3.86s

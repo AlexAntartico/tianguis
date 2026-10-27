@@ -1,5 +1,7 @@
 # FASE 1 — Informe de correcciones tras la verificación Codex (`ec75932`)
 
+> **Cierre actualizado por Codex:** [reverificación final](FASE-1-REVERIFICACION-CODEX.md) — APROBADO local en `d0b58be`, 328 pruebas, 28 snapshots, cobertura 100%. Se cerraron los remanentes P2a/P2b con subagentes y pruebas de sensibilidad. Las cifras y dictámenes siguientes son históricos de la revisión indicada en este documento. CI remoto sigue pendiente.
+
 - **Rama:** `fase-1`. Commits de corrección: `0053197` (P2b), `8acb63d` (P2c),
   `6023cc0` (P2a), `fa3ea15` (P1), más `b0f648e` (informe Codex + plan) y este
   reporte. **SHA final verificado:** `fa3ea15`.

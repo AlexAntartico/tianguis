@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: <REPO_ROOT>
+configfile: pyproject.toml
+testpaths: tests
+plugins: syrupy-6.1.1, anyio-4.15.1, cov-7.1.0, asyncio-1.4.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 323 items / 291 deselected / 32 selected
+
+tests/regression/test_snapshot_config.py ..                              [  6%]
+tests/regression/test_snapshot_example_ad.py ...                         [ 15%]
+tests/regression/test_snapshot_fixtures.py ......                        [ 34%]
+tests/regression/test_snapshot_mcp_server.py .                           [ 37%]
+tests/regression/test_snapshot_mcp_test_client.py ....                   [ 50%]
+tests/regression/test_snapshot_migration_cycle.py ..                     [ 56%]
+tests/regression/test_snapshot_repositories.py .....                     [ 71%]
+tests/regression/test_snapshot_schema.py .                               [ 75%]
+tests/regression/test_snapshot_seed.py ...                               [ 84%]
+tests/regression/test_snapshot_seed_from_dsn.py ..                       [ 90%]
+tests/regression/test_snapshot_seed_update.py .                          [ 93%]
+tests/regression/test_snapshot_taxonomy.py .                             [ 96%]
+tests/regression/test_snapshot_taxonomy_validation.py .                  [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.15-final-0 _______________
+
+Coverage JSON written to file /tmp/tianguis-fase1-reg.json
+--------------------------- snapshot report summary ----------------------------
+28 snapshots passed.
+===================== 32 passed, 291 deselected in 20.98s ======================
