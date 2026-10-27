@@ -1,0 +1,19 @@
+import os, sys
+from collections import Counter
+import pytest
+sys.path.insert(0, os.getcwd())
+class Trace:
+    calls = Counter()
+    def trace(self, frame, event, arg):
+        if event == 'call' and frame.f_code.co_filename.endswith('/tests/integration/conftest.py'):
+            self.calls[frame.f_code.co_name] += 1
+        return self.trace
+    def pytest_runtest_call(self, item):
+        sys.settrace(self.trace)
+    def pytest_runtest_teardown(self, item):
+        sys.settrace(None)
+    def pytest_sessionfinish(self, session):
+        print('FIXTURE_CALLS_DURING_REGRESSION', dict(self.calls))
+        print('REDIS_CONTAINER_CALLS', self.calls['redis_container'])
+        print('CONTAINERS_AVAILABLE_CALLS', self.calls['_containers_available'])
+raise SystemExit(pytest.main(['-m','regression','-q'], plugins=[Trace()]))

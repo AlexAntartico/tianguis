@@ -1,0 +1,3 @@
+tianguis-verify-fb6856b_postgres_1 Up About a minute (healthy) 0.0.0.0:5432->5432/tcp
+tianguis-verify-fb6856b_redis_1 Up About a minute (healthy) 0.0.0.0:6379->6379/tcp
+tianguis-verify-fb6856b_pgbouncer_1 Up 55 seconds (healthy) 0.0.0.0:6432->5432/tcp

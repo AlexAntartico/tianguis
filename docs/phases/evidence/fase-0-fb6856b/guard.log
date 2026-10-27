@@ -1,0 +1,23 @@
+python -m pytest -m integration
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /tmp/tianguis-verify-fb6856b
+configfile: pyproject.toml
+testpaths: tests
+plugins: asyncio-1.4.1, cov-7.1.0, syrupy-6.1.1, anyio-4.15.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 68 items / 62 deselected / 6 selected
+
+tests/integration/test_infra.py EE                                       [ 33%]
+tests/integration/test_mcp_client.py ....                                [100%]
+
+==================================== ERRORS ====================================
+__ ERROR at setup of test_postgres_container__serves_postgres16_with_pgvector __
+No hay runtime de contenedores disponible (Docker/Podman). En CI estas pruebas corren con docker:dind y TIANGUIS_REQUIRE_CONTAINERS=1. (TIANGUIS_REQUIRE_CONTAINERS=1)
+____________ ERROR at setup of test_redis_container__serves_redis7 _____________
+No hay runtime de contenedores disponible (Docker/Podman). En CI estas pruebas corren con docker:dind y TIANGUIS_REQUIRE_CONTAINERS=1. (TIANGUIS_REQUIRE_CONTAINERS=1)
+=========================== short test summary info ============================
+ERROR tests/integration/test_infra.py::test_postgres_container__serves_postgres16_with_pgvector
+ERROR tests/integration/test_infra.py::test_redis_container__serves_redis7 - ...
+================== 4 passed, 62 deselected, 2 errors in 0.60s ==================
+make: *** [Makefile:47: integration] Error 1

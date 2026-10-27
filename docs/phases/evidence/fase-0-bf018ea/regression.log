@@ -1,0 +1,19 @@
+python -m pytest -m regression
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /tmp/tianguis-verify-bf018ea
+configfile: pyproject.toml
+testpaths: tests
+plugins: asyncio-1.4.1, cov-7.1.0, syrupy-6.1.1, anyio-4.15.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 64 items / 50 deselected / 14 selected
+
+tests/regression/test_snapshot_config.py ..                              [ 14%]
+tests/regression/test_snapshot_example_ad.py ...                         [ 35%]
+tests/regression/test_snapshot_fixtures.py ....                          [ 64%]
+tests/regression/test_snapshot_mcp_server.py .                           [ 71%]
+tests/regression/test_snapshot_mcp_test_client.py ....                   [100%]
+
+--------------------------- snapshot report summary ----------------------------
+12 snapshots passed.
+====================== 14 passed, 50 deselected in 0.60s =======================

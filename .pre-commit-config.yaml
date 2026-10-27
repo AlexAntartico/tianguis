@@ -1,0 +1,27 @@
+# Pre-commit de tianguis: ruff y mypy.
+#
+# Usa hooks locales (`language: system`): toman las herramientas instaladas con
+# `pip install -e ".[dev]"`, así no se descargan entornos externos ni se fija
+# una versión distinta a la del proyecto. Instalación: `pre-commit install`.
+default_language_version:
+  python: python3.12
+
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check (--fix)
+        entry: ruff check --fix
+        language: system
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        entry: ruff format
+        language: system
+        types_or: [python, pyi]
+      - id: mypy
+        name: mypy estricto sobre src/
+        entry: mypy src
+        language: system
+        pass_filenames: false
+        types_or: [python, pyi]

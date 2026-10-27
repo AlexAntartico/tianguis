@@ -1,0 +1,78 @@
+tests/integration/test_infra.py::test_postgres_container__serves_postgres16_with_pgvector
+tests/integration/test_infra.py::test_redis_container__serves_redis7
+tests/integration/test_mcp_client.py::test_mcp_client__lists_registered_tools
+tests/integration/test_mcp_client.py::test_mcp_client__calls_tool_roundtrip
+tests/integration/test_mcp_client.py::test_get_settings__create_app_uses_environment
+tests/integration/test_mcp_client.py::test_canonical_json__serializes_real_mcp_tool_listing
+tests/regression/test_snapshot_config.py::test_settings__default_public_json_snapshot
+tests/regression/test_snapshot_config.py::test_get_settings__cached_environment_snapshot
+tests/regression/test_snapshot_example_ad.py::test_example_ad__canonical_json_snapshot
+tests/regression/test_snapshot_example_ad.py::test_example_ad__subcat_uses_documented_alphabet
+tests/regression/test_snapshot_example_ad.py::test_example_ad__untrusted_text_is_separate_from_metadata
+tests/regression/test_snapshot_fixtures.py::test_fixtures__identity_snapshot
+tests/regression/test_snapshot_fixtures.py::test_postgres_dsn_fixture__dsn_snapshot
+tests/regression/test_snapshot_fixtures.py::test_redis_address_fixture__address_snapshot
+tests/regression/test_snapshot_fixtures.py::test_require_containers__guard_outcomes_snapshot
+tests/regression/test_snapshot_fixtures.py::test_redis_container__lifecycle_golden
+tests/regression/test_snapshot_fixtures.py::test_containers_available__outcomes_golden
+tests/regression/test_snapshot_mcp_server.py::test_create_app__server_metadata_snapshot
+tests/regression/test_snapshot_mcp_test_client.py::test_mcp_test_client__list_tools_snapshot
+tests/regression/test_snapshot_mcp_test_client.py::test_mcp_test_client__call_tool_snapshot
+tests/regression/test_snapshot_mcp_test_client.py::test_build_test_app__app_identity_snapshot
+tests/regression/test_snapshot_mcp_test_client.py::test_mcp_test_client__initialize_snapshot
+tests/unit/test_app.py::test_create_app__returns_fastmcp_with_configured_name
+tests/unit/test_app.py::test_create_app__wires_transport_settings
+tests/unit/test_app.py::test_create_app__registers_no_business_tools
+tests/unit/test_app.py::test_create_app__falls_back_to_get_settings
+tests/unit/test_config.py::test_settings__defaults_are_dev_safe
+tests/unit/test_config.py::test_settings__secrets_are_masked_in_repr
+tests/unit/test_config.py::test_settings__reads_environment_variables
+tests/unit/test_config.py::test_settings__rejects_invalid_environment[qa]
+tests/unit/test_config.py::test_settings__rejects_invalid_environment[produccion]
+tests/unit/test_config.py::test_settings__rejects_invalid_environment[]
+tests/unit/test_config.py::test_settings__rejects_out_of_range_port[0]
+tests/unit/test_config.py::test_settings__rejects_out_of_range_port[-1]
+tests/unit/test_config.py::test_settings__rejects_out_of_range_port[65536]
+tests/unit/test_config.py::test_get_settings__caches_the_result
+tests/unit/test_config.py::test_get_settings__uses_environment
+tests/unit/test_integration_fixtures.py::test_containers_available__closes_client_after_ping[True]
+tests/unit/test_integration_fixtures.py::test_containers_available__closes_client_after_ping[False]
+tests/unit/test_integration_fixtures.py::test_containers_available__closes_client_after_ping[ping_result2]
+tests/unit/test_integration_fixtures.py::test_containers_available__true_when_docker_ping_succeeds
+tests/unit/test_integration_fixtures.py::test_containers_available__false_when_docker_unreachable
+tests/unit/test_integration_fixtures.py::test_require_containers__no_op_when_runtime_available
+tests/unit/test_integration_fixtures.py::test_require_containers__skips_without_runtime
+tests/unit/test_integration_fixtures.py::test_require_containers__fails_when_ci_requires_containers
+tests/unit/test_integration_fixtures.py::test_mcp_app_fixture__returns_fastmcp_with_test_tool
+tests/unit/test_integration_fixtures.py::test_mcp_client_fixture__wraps_the_given_app
+tests/unit/test_integration_fixtures.py::test_test_tool_name_fixture__returns_constant
+tests/unit/test_integration_fixtures.py::test_postgres_container_fixture__requires_runtime_and_yields_container
+tests/unit/test_integration_fixtures.py::test_postgres_container_fixture__skips_without_runtime
+tests/unit/test_integration_fixtures.py::test_postgres_dsn_fixture__returns_container_connection_url
+tests/unit/test_integration_fixtures.py::test_redis_container_fixture__requires_runtime_and_yields_container
+tests/unit/test_integration_fixtures.py::test_redis_address_fixture__returns_host_and_port_tuple
+tests/unit/test_integration_fixtures.py::test_isolate_tianguis_env__clears_tianguis_env_and_settings_cache
+tests/unit/test_mcp_test_client.py::test_build_test_app__wraps_real_create_app_with_single_test_tool
+tests/unit/test_mcp_test_client.py::test_build_test_app__registers_only_the_echo_tool
+tests/unit/test_mcp_test_client.py::test_echo__returns_received_text
+tests/unit/test_mcp_test_client.py::test_mcp_test_client__init__keeps_reference_to_app
+tests/unit/test_mcp_test_client.py::test_mcp_test_client__initialize_returns_server_info
+tests/unit/test_mcp_test_client.py::test_mcp_test_client__list_tools_exposes_test_tool
+tests/unit/test_mcp_test_client.py::test_mcp_test_client__call_tool_roundtrip
+tests/unit/test_mcp_test_client.py::test_mcp_test_client__call_tool_defaults_to_empty_arguments
+tests/unit/test_mcp_test_client.py::test_mcp_test_client__session_yields_initialized_session
+tests/unit/test_smoke.py::test_version__matches_installed_package_metadata
+tests/unit/test_support.py::test_canonical_json__orders_keys_deterministically
+tests/unit/test_support.py::test_canonical_json__preserves_unicode_unescaped
+tests/unit/test_support.py::test_canonical_json__indents_two_spaces
+tests/unit/test_support.py::test_canonical_json__roundtrips_through_json_loads
+MARKERS {'integration': 6, 'regression': 16, 'unit': 46} INVALID []
+
+68 tests collected in 0.52s
+ENV_MISSING []
+SECRET_PATTERN_HITS []
+TRACKED_ENV []
+ENV_IGNORE .env
+MCP_NETWORK_BLOCKED
+....                                                                     [100%]
+4 passed in 0.04s
