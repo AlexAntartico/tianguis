@@ -33,7 +33,7 @@ from tests.support import canonical_json
 from tianguis.db import seed as seed_module
 from tianguis.db.seed import SeedResult, seed_taxonomy
 from tianguis.domain.models import Category
-from tianguis.domain.taxonomy import load_taxonomy
+from tianguis.domain.taxonomy import TaxonomyError, load_taxonomy
 
 pytestmark = pytest.mark.regression
 
@@ -89,3 +89,23 @@ def test_snapshot_seed__cli_output_matches_golden(
     exit_code = seed_module.main(["--dsn", "postgresql+asyncpg://u:p@h/db"])
 
     assert canonical_json({"exit_code": exit_code, "stdout": capsys.readouterr().out}) == snapshot
+
+
+def test_snapshot_seed__cli_error_output_matches_golden(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Congela el contrato observable del CLI cuando la taxonomía es inválida."""
+
+    async def failing_seed(_dsn: str, _path: Path) -> SeedResult:
+        raise TaxonomyError("invalid taxonomy in seeds/taxonomy.yaml")
+
+    monkeypatch.setattr(seed_module, "_seed_from_dsn", failing_seed)
+
+    exit_code = seed_module.main(["--dsn", "postgresql+asyncpg://u:p@h/db"])
+
+    captured = capsys.readouterr()
+    observable = {"exit_code": exit_code, "stdout": captured.out, "stderr": captured.err}
+
+    assert canonical_json(observable) == snapshot

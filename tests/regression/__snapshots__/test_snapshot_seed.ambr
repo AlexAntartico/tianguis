@@ -1,4 +1,13 @@
 # serializer version: 1
+# name: test_snapshot_seed__cli_error_output_matches_golden
+  '''
+  {
+    "exit_code": 1,
+    "stderr": "taxonomy seed: error=invalid taxonomy in seeds/taxonomy.yaml\n",
+    "stdout": ""
+  }
+  '''
+# ---
 # name: test_snapshot_seed__cli_output_matches_golden
   '''
   {

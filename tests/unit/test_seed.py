@@ -29,6 +29,7 @@ from tianguis.db.seed import (
 from tianguis.domain.models import Category
 from tianguis.domain.taxonomy import (
     DEFAULT_TAXONOMY_PATH,
+    InvalidTaxonomyKey,
     TaxonomyError,
     TaxonomyRow,
     load_taxonomy,
@@ -340,3 +341,28 @@ def test_main__rejects_unknown_arguments() -> None:
         main(["--no-existe"])
 
     assert exc_info.value.code == 2
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        TaxonomyError("archivo inválido"),
+        InvalidTaxonomyKey("clave inválida", code="INVALID_SUBCAT"),
+    ],
+)
+def test_main__reports_taxonomy_errors_without_traceback(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    error: Exception,
+) -> None:
+    async def failing_seed(_dsn: str, _path: Path) -> SeedResult:
+        raise error
+
+    monkeypatch.setattr(seed_module, "_seed_from_dsn", failing_seed)
+
+    exit_code = main(["--dsn", "postgresql+asyncpg://u:p@h/db"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert captured.out == ""
+    assert captured.err == f"taxonomy seed: error={error}\n"

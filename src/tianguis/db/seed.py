@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,7 +33,9 @@ from tianguis.db.session import build_engine, build_sessionmaker
 from tianguis.domain.models import Category
 from tianguis.domain.taxonomy import (
     DEFAULT_TAXONOMY_PATH,
+    InvalidTaxonomyKey,
     Taxonomy,
+    TaxonomyError,
     TaxonomyRow,
     load_taxonomy,
 )
@@ -178,7 +181,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     dsn: str = args.dsn or get_settings().database_url.get_secret_value()
     path = Path(args.file) if args.file else DEFAULT_TAXONOMY_PATH
-    result = asyncio.run(_seed_from_dsn(dsn, path))
+    try:
+        result = asyncio.run(_seed_from_dsn(dsn, path))
+    except (TaxonomyError, InvalidTaxonomyKey) as exc:
+        print(f"taxonomy seed: error={exc}", file=sys.stderr)
+        return 1
     print(
         f"taxonomy seed: inserted={result.inserted} "
         f"updated={result.updated} unchanged={result.unchanged}"

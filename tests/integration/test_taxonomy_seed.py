@@ -180,11 +180,14 @@ def _upgrade_database(dsn: str) -> None:
     command.upgrade(config, "head")
 
 
-def _run_seed_cli(dsn: str) -> subprocess.CompletedProcess[str]:
+def _run_seed_cli(dsn: str, *, file: str | None = None) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["TIANGUIS_DATABASE_URL"] = dsn
-    return subprocess.run(
-        [sys.executable, "-m", "tianguis.db.seed"],
+    command = [sys.executable, "-m", "tianguis.db.seed"]
+    if file is not None:
+        command += ["--file", file]
+    return subprocess.run(  # noqa: S603 (argumentos controlados por el test)
+        command,
         cwd=REPO_ROOT,
         env=env,
         capture_output=True,
@@ -211,3 +214,22 @@ def test_seed_cli__runs_twice_idempotently_on_a_fresh_database(postgres_dsn: str
         assert asyncio.run(_count_rows(plain_url)) == EXPECTED_KEYS
     finally:
         asyncio.run(_drop_database(postgres_dsn, name))
+
+
+def test_seed_cli__reports_invalid_taxonomy_without_traceback(tmp_path: Path) -> None:
+    """El CLI real falla limpio (código 1, sin traceback) ante una clave inválida."""
+    invalid = tmp_path / "taxonomy.yaml"
+    invalid.write_text(
+        "version: 1\n"
+        "categories:\n"
+        "  - code: CM\n"
+        "    name: Cómputo\n"
+        "    description: clave inválida a propósito\n",
+        encoding="utf-8",
+    )
+
+    result = _run_seed_cli("postgresql+asyncpg://u:p@localhost:1/db", file=str(invalid))
+
+    assert result.returncode == 1
+    assert "taxonomy seed: error=" in result.stderr
+    assert "Traceback" not in result.stderr
