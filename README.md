@@ -46,7 +46,11 @@ cp .env.example .env
 # 3. Stack de servicios: Postgres 16 + pgvector, Redis 7 y PgBouncer
 make up
 
-# 4. Calidad y pruebas
+# 4. Esquema de datos y taxonomía inicial (idempotente)
+make migrate
+make seed
+
+# 5. Calidad y pruebas
 make lint
 make test
 ```
@@ -64,6 +68,8 @@ make test
 | `make coverage` | Igual que `test` + reporte HTML en `htmlcov/` |
 | `make up` / `make down` | Levanta / apaga Postgres, Redis y PgBouncer |
 | `make ps` / `make logs` | Estado / logs del stack |
+| `make migrate` | Aplica las migraciones de Alembic hasta `head` (requiere Postgres) |
+| `make seed` | Carga `seeds/taxonomy.yaml` en `categories` (idempotente; requiere `make migrate`) |
 | `make security` / `make load` | Pruebas de seguridad y carga (Fase 5; no corren en CI) |
 | `make clean` | Limpia cachés y artefactos locales |
 
