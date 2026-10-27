@@ -77,3 +77,31 @@ representativos válidos e inválidos como unit test
   celdas NO para funciones de producto/migraciones de la fase.
 - Un commit por corrección + verificación final con `ask_pro` e informe en
   `docs/phases/`.
+
+## Reverificación Codex de ef11920 — cierre residual P2a (2026-10-27)
+
+Antes de modificar pruebas: la corrección funcional de SQL NULL tiene pruebas
+integration, pero no un caso regression que reproduzca la representación SQL
+incorrecta ni un unit que verifique la serialización de None del tipo JSONB.
+Se delega este único remanente P2a a un subagente con alcance exclusivo en
+`tests/unit/test_seed_null_semantics.py` y
+`tests/regression/test_seed_null_semantics.py` (archivos nuevos).
+
+Criterios: comprobar el bind processor real (None → SQL NULL); congelar con
+aserciones doradas SQL los conteos de raíces tras seed fresco y tras reparar
+JSON null legacy, incluyendo segunda corrida idempotente. Los tests deben
+fallar al revertir independientemente none_as_null y la normalización legacy.
+Conservar las pruebas integration existentes. Sin cambios de contrato, esquema,
+runtime ni snapshots existentes. El Lead verificará diff, lint y suite completa;
+un subagente independiente revisará el resultado final. Se actualizará la
+matriz completa y el reporte de cierre con evidencia nueva.
+
+### Remanente P2b confirmado por revisión independiente
+
+El ciclo integration empieza en downgrade sin preparar head. Aislado sobre DB
+nueva puede pasar sin ejecutar downgrade de la revisión. Se delega un segundo
+subagente exclusivamente a `tests/integration/test_migration.py`: preparar y
+comprobar tablas en head antes de bajar a base, conservar verificación posterior
+y restauración finally. Criterio: prueba aislada y orden invertido pasan; retirar
+el cuerpo real de downgrade debe hacerla fallar. No cambiar runtime ni helpers
+compartidos. La migración real mantiene unit e integration/regression existentes.
