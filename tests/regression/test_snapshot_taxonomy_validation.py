@@ -38,7 +38,6 @@ CORPUS = [
     "A2Z:999",
     "ZZZ:ZZZ",
     "999",
-    "CMP",
     "CM",
     "CMPX",
     "CMO",

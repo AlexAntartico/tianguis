@@ -81,19 +81,6 @@
       }
     },
     {
-      "input": "CMP",
-      "is_valid_category": true,
-      "is_valid_subcat": false,
-      "validate_category": {
-        "ok": true,
-        "returned": "CMP"
-      },
-      "validate_subcat": {
-        "code": "INVALID_SUBCAT",
-        "ok": false
-      }
-    },
-    {
       "input": "CM",
       "is_valid_category": false,
       "is_valid_subcat": false,

@@ -2,6 +2,86 @@
 # name: test_snapshot_schema__initial_migration_matches_golden
   '''
   {
+    "constraints": [
+      {
+        "definition": "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'live'::character varying, 'rejected'::character varying, 'closed'::character varying])::text[])))",
+        "name": "ck_ads_status",
+        "table": "ads",
+        "type": "c"
+      },
+      {
+        "definition": "FOREIGN KEY (agent_id) REFERENCES agents(id)",
+        "name": "fk_ads_agent_id_agents",
+        "table": "ads",
+        "type": "f"
+      },
+      {
+        "definition": "FOREIGN KEY (subcat_code) REFERENCES categories(code)",
+        "name": "fk_ads_subcat_code_categories",
+        "table": "ads",
+        "type": "f"
+      },
+      {
+        "definition": "PRIMARY KEY (id)",
+        "name": "pk_ads",
+        "table": "ads",
+        "type": "p"
+      },
+      {
+        "definition": "PRIMARY KEY (id)",
+        "name": "pk_agents",
+        "table": "agents",
+        "type": "p"
+      },
+      {
+        "definition": "PRIMARY KEY (version_num)",
+        "name": "alembic_version_pkc",
+        "table": "alembic_version",
+        "type": "p"
+      },
+      {
+        "definition": "FOREIGN KEY (parent_code) REFERENCES categories(code)",
+        "name": "fk_categories_parent_code_categories",
+        "table": "categories",
+        "type": "f"
+      },
+      {
+        "definition": "PRIMARY KEY (code)",
+        "name": "pk_categories",
+        "table": "categories",
+        "type": "p"
+      },
+      {
+        "definition": "FOREIGN KEY (ad_id) REFERENCES ads(id)",
+        "name": "fk_messages_ad_id_ads",
+        "table": "messages",
+        "type": "f"
+      },
+      {
+        "definition": "FOREIGN KEY (from_agent) REFERENCES agents(id)",
+        "name": "fk_messages_from_agent_agents",
+        "table": "messages",
+        "type": "f"
+      },
+      {
+        "definition": "FOREIGN KEY (to_agent) REFERENCES agents(id)",
+        "name": "fk_messages_to_agent_agents",
+        "table": "messages",
+        "type": "f"
+      },
+      {
+        "definition": "PRIMARY KEY (id)",
+        "name": "pk_messages",
+        "table": "messages",
+        "type": "p"
+      },
+      {
+        "definition": "PRIMARY KEY (id)",
+        "name": "pk_moderation_log",
+        "table": "moderation_log",
+        "type": "p"
+      }
+    ],
     "extensions": [
       "vector"
     ],

@@ -220,3 +220,86 @@ async def test_search__golden_snapshot_status_filter_and_full_pagination(
     observable = {"pages": pages, "total_live": sum(len(page["ids"]) for page in pages)}
 
     assert canonical_json(observable) == snapshot
+
+
+def _serialize_created_ad(ad: Ad) -> dict[str, Any]:
+    """Serializa un anuncio creado por ``create`` con campos generados normalizados."""
+    return {
+        "id": "<uuid-generado>",
+        "subcat_code": ad.subcat_code,
+        "title": ad.title,
+        "body": ad.body,
+        "status": ad.status,
+        "attributes": ad.attributes,
+        "price": str(ad.price) if ad.price is not None else None,
+        "currency": ad.currency,
+        "location": ad.location,
+        "created_at": "<timestamp-generado>",
+    }
+
+
+async def test_create__golden_snapshot_created_ads(
+    db_session: AsyncSession,  # noqa: F811 (fixture importado)
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Snapshot de ``AdsRepository.create``: campos provistos y defaults de la DB."""
+    await _seed(db_session)
+    repository = AdsRepository(db_session)
+
+    full = await repository.create(
+        agent_id=AGENT_ID,
+        subcat_code="CMP:LAP",
+        title="Laptop nueva",
+        body="cuerpo nuevo",
+        attributes={"ram_gb": 32},
+        price=Decimal("1234.50"),
+        currency="USD",
+        location="CDMX",
+    )
+    with_defaults = await repository.create(
+        agent_id=AGENT_ID,
+        subcat_code="CMP:LAP",
+        title="Laptop sin extras",
+        body="cuerpo por defecto",
+    )
+
+    # Los campos generados son válidos aunque su valor exacto no sea estable.
+    assert isinstance(full.id, uuid.UUID)
+    assert full.created_at is not None
+    assert full.created_at.tzinfo is not None
+    assert with_defaults.id != full.id
+
+    observable = {
+        "full": _serialize_created_ad(full),
+        "with_defaults": _serialize_created_ad(with_defaults),
+    }
+
+    assert canonical_json(observable) == snapshot
+
+
+async def test_get__golden_snapshot_found_and_missing(
+    db_session: AsyncSession,  # noqa: F811 (fixture importado)
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Snapshot de ``get`` (entidad y ``None``) en ambos repositorios."""
+    await _seed(db_session)
+    taxonomy = TaxonomyRepository(db_session)
+    ads = AdsRepository(db_session)
+
+    found_category = await taxonomy.get("CMP")
+    found_ad = await ads.get(uuid.UUID(ADS[0]["id"]))
+
+    assert found_category is not None
+    assert found_ad is not None
+    observable = {
+        "taxonomy_found": {
+            "code": found_category.code,
+            "name": found_category.name,
+            "parent_code": found_category.parent_code,
+        },
+        "taxonomy_missing": await taxonomy.get("ZZZ"),
+        "ad_found": _serialize_ad(found_ad),
+        "ad_missing": await ads.get(uuid.UUID("99999999-9999-4999-8999-999999999999")),
+    }
+
+    assert canonical_json(observable) == snapshot

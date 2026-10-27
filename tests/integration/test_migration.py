@@ -153,3 +153,62 @@ async def test_upgrade_head_again__recreates_the_five_tables(
         assert set(EXPECTED_INDEXES) <= set(index_defs)
     finally:
         await conn.close()
+
+
+async def test_constraints__check_and_foreign_keys_are_enforced_against_postgres(
+    postgres_dsn: str, after_second_upgrade: str
+) -> None:
+    """La migración manual crea el CHECK de status y las FK, y Postgres los exige.
+
+    Todo ocurre dentro de una transacción explícita que se revierte al final
+    (con ``SAVEPOINT`` anidados para los statements que deben fallar): no
+    contamina el esquema ni los datos compartidos por el resto de la suite.
+    """
+    conn = await asyncpg.connect(postgres_dsn)
+    transaction = conn.transaction()
+    await transaction.start()
+    try:
+        constraints = {
+            row["conname"]
+            for row in await conn.fetch(
+                "SELECT conname FROM pg_constraint "
+                "WHERE conrelid IN ('ads'::regclass, 'messages'::regclass) "
+                "AND contype IN ('c', 'f')"
+            )
+        }
+        assert "ck_ads_status" in constraints
+        assert "fk_ads_subcat_code_categories" in constraints
+        assert "fk_messages_to_agent_agents" in constraints
+
+        await conn.execute(
+            "INSERT INTO categories (code, name, description) VALUES ('CMP', 'Cómputo', 'Hardware')"
+        )
+        await conn.execute(
+            "INSERT INTO categories (code, parent_code, name, description) "
+            "VALUES ('CMP:LAP', 'CMP', 'Laptops', 'Portátiles')"
+        )
+        agent_id = await conn.fetchval(
+            "INSERT INTO agents (token_hash, display_name) "
+            "VALUES ('hash-constraints', 'agente-de-prueba') RETURNING id"
+        )
+
+        with pytest.raises(asyncpg.CheckViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO ads (agent_id, subcat_code, title, body, status) "
+                    "VALUES ($1, 'CMP:LAP', 't', 'b', 'borrador')",
+                    agent_id,
+                )
+
+        with pytest.raises(asyncpg.ForeignKeyViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO ads (agent_id, subcat_code, title, body) "
+                    "VALUES ($1, 'ZZZ:ZZZ', 't', 'b')",
+                    agent_id,
+                )
+
+        assert await conn.fetchval("SELECT count(*) FROM ads") == 0
+    finally:
+        await transaction.rollback()
+        await conn.close()
