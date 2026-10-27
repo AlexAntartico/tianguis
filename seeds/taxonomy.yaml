@@ -1,0 +1,770 @@
+# Taxonomía inicial de tianguis (Fase 1).
+#
+# Convenciones:
+# - Claves de 3 caracteres por nivel con alfabeto A-Z (sin O ni I) y 2-9
+#   (sin 0 ni 1); formato `CAT:SUB` para subcategorías. Todas las claves las
+#   valida `tianguis.domain.taxonomy`.
+# - `name`, `description`, `synonyms` y `excludes` existen por categoría y por
+#   subcategoría; las descripciones son lenguaje natural porque alimentan la
+#   búsqueda semántica (`search_categories`).
+# - `attr_schema` es un JSON Schema de objeto estricto
+#   (`type: object`, `additionalProperties: false`) y define los atributos que
+#   un agente puede enviar en `post_ad`.
+# - Los campos de precio, moneda y ubicación NO son atributos: viven en las
+#   columnas `price`, `currency` y `location` de `ads`.
+# - Las categorías raíz no llevan `attr_schema`: los atributos se definen en la
+#   subcategoría, que es la clave contra la que se publica un anuncio.
+#
+# Cargado y validado por `tianguis.domain.taxonomy.load_taxonomy`; insertado de
+# forma idempotente por `tianguis.db.seed` (target `make seed`).
+
+version: 1
+
+categories:
+  - code: CMP
+    name: Cómputo
+    description: >-
+      Equipo de cómputo, componentes y accesorios para trabajar, estudiar o
+      jugar.
+    synonyms: [computadora, computación, pc, ordenador, hardware]
+    excludes: [telefonía móvil, electrodomésticos, servicios de reparación]
+    subcategories:
+      - code: CMP:LAP
+        name: Laptops
+        description: >-
+          Computadoras portátiles y notebooks para trabajo, estudio o juego.
+        synonyms: [laptop, portátil, notebook, macbook]
+        excludes: [computadoras de escritorio, tablets]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca del equipo}
+            model: {type: string, description: Modelo o línea del equipo}
+            processor: {type: string, description: Procesador y generación}
+            ram_gb: {type: integer, minimum: 1, description: Memoria RAM en GB}
+            storage_gb: {type: integer, minimum: 1, description: Almacenamiento en GB}
+            screen_inches: {type: number, minimum: 5, maximum: 25, description: Pantalla en pulgadas}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado del equipo}
+            year: {type: integer, minimum: 1990, maximum: 2030, description: Año del modelo}
+          required: [brand, condition]
+          additionalProperties: false
+
+      - code: CMP:DES
+        name: Desktops
+        description: >-
+          Computadoras de escritorio, torres y equipos todo-en-uno.
+        synonyms: [pc de escritorio, torre, todo en uno, desktop]
+        excludes: [laptops, monitores]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca del equipo}
+            model: {type: string, description: Modelo o línea del equipo}
+            processor: {type: string, description: Procesador y generación}
+            ram_gb: {type: integer, minimum: 1, description: Memoria RAM en GB}
+            storage_gb: {type: integer, minimum: 1, description: Almacenamiento en GB}
+            gpu: {type: string, description: Tarjeta gráfica}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado del equipo}
+          required: [brand, condition]
+          additionalProperties: false
+
+      - code: CMP:MNT
+        name: Monitores
+        description: >-
+          Monitores y pantallas para cómputo, diseño y juego.
+        synonyms: [pantalla, display, monitor]
+        excludes: [televisiones, laptops]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca del monitor}
+            size_inches: {type: number, minimum: 10, maximum: 60, description: Diagonal en pulgadas}
+            resolution: {type: string, enum: [hd, full_hd, 2k, 4k], description: Resolución nativa}
+            panel: {type: string, enum: [ips, va, tn, oled], description: Tipo de panel}
+            refresh_hz: {type: integer, minimum: 30, maximum: 500, description: Tasa de refresco}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado del monitor}
+          required: [brand, size_inches]
+          additionalProperties: false
+
+      - code: CMP:PER
+        name: Periféricos
+        description: >-
+          Periféricos de cómputo: teclados, ratones, webcams y diademas.
+        synonyms: [teclado, ratón, mouse, webcam, diadema]
+        excludes: [componentes internos, monitores]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [teclado, raton, webcam, diadema, otro], description: Tipo de periférico}
+            brand: {type: string, description: Marca del periférico}
+            connectivity: {type: string, enum: [usb, bluetooth, inalambrico, otro], description: Conexión}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+      - code: CMP:PRT
+        name: Partes y componentes
+        description: >-
+          Partes y componentes internos para armar o reparar computadoras.
+        synonyms: [refacciones, componentes, cpu, gpu, motherboard]
+        excludes: [periféricos externos, laptops completas]
+        attr_schema:
+          type: object
+          properties:
+            component_type: {type: string, enum: [cpu, gpu, ram, motherboard, fuente, otro], description: Tipo de componente}
+            brand: {type: string, description: Marca del componente}
+            model: {type: string, description: Modelo del componente}
+            condition: {type: string, enum: [nuevo, usado], description: Estado del componente}
+          required: [component_type, condition]
+          additionalProperties: false
+
+      - code: CMP:ALM
+        name: Almacenamiento
+        description: >-
+          Almacenamiento: discos SSD, discos duros, NAS y memorias.
+        synonyms: [ssd, hdd, disco duro, nas, microsd]
+        excludes: [memoria ram, laptops]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [ssd, hdd, nas, microsd, otro], description: Tipo de almacenamiento}
+            capacity_gb: {type: integer, minimum: 1, description: Capacidad en GB}
+            interface: {type: string, enum: [sata, nvme, usb, otro], description: Interfaz de conexión}
+            brand: {type: string, description: Marca del dispositivo}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind, capacity_gb]
+          additionalProperties: false
+
+  - code: TEL
+    name: Telefonía y móviles
+    description: >-
+      Teléfonos, tablets, relojes inteligentes y accesorios móviles.
+    synonyms: [celular, móvil, smartphone, telefonía]
+    excludes: [accesorios de cómputo, televisiones]
+    subcategories:
+      - code: TEL:SMT
+        name: Smartphones
+        description: >-
+          Teléfonos inteligentes y celulares nuevos o usados.
+        synonyms: [celular, smartphone, móvil, teléfono]
+        excludes: [tablets, relojes inteligentes]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca del teléfono}
+            model: {type: string, description: Modelo del teléfono}
+            storage_gb: {type: integer, minimum: 1, description: Almacenamiento en GB}
+            ram_gb: {type: integer, minimum: 1, description: Memoria RAM en GB}
+            unlocked: {type: boolean, description: Libre de compañía}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado}
+          required: [brand, model, condition]
+          additionalProperties: false
+
+      - code: TEL:TAB
+        name: Tablets
+        description: >-
+          Tablets y tabletas digitalizadoras para estudio o trabajo.
+        synonyms: [tablet, tableta, ipad]
+        excludes: [smartphones, laptops]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca de la tablet}
+            model: {type: string, description: Modelo de la tablet}
+            storage_gb: {type: integer, minimum: 1, description: Almacenamiento en GB}
+            screen_inches: {type: number, minimum: 5, maximum: 20, description: Pantalla en pulgadas}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado}
+          required: [brand, model]
+          additionalProperties: false
+
+      - code: TEL:ACC
+        name: Accesorios para móviles
+        description: >-
+          Fundas, cargadores, cables y soportes para teléfonos y tablets.
+        synonyms: [funda, cargador, cable, soporte]
+        excludes: [cargadores de laptop, audífonos]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [funda, cargador, cable, soporte, otro], description: Tipo de accesorio}
+            compatible_brand: {type: string, description: Marca compatible}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+      - code: TEL:WCH
+        name: Relojes inteligentes
+        description: >-
+          Relojes inteligentes y pulseras de actividad.
+        synonyms: [smartwatch, reloj, pulsera de actividad]
+        excludes: [relojes mecánicos, smartphones]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca del reloj}
+            model: {type: string, description: Modelo del reloj}
+            screen_inches: {type: number, minimum: 1, maximum: 3, description: Pantalla en pulgadas}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado}
+          required: [brand, model]
+          additionalProperties: false
+
+  - code: AUD
+    name: Audio y video
+    description: >-
+      Equipos de audio, audífonos, cámaras y televisiones.
+    synonyms: [audio, sonido, video, entretenimiento]
+    excludes: [periféricos de cómputo, telefonía]
+    subcategories:
+      - code: AUD:PAR
+        name: Bocinas
+        description: >-
+          Bocinas, barras de sonido y equipos de audio para casa.
+        synonyms: [bocina, altavoz, barra de sonido, estéreo]
+        excludes: [audífonos, televisiones]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca del equipo de audio}
+            kind: {type: string, enum: [bluetooth, barra, portatil, estereo, otro], description: Tipo de bocina}
+            power_watts: {type: number, minimum: 1, description: Potencia en watts}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+      - code: AUD:AUR
+        name: Audífonos
+        description: >-
+          Audífonos y diademas, con cable o inalámbricos.
+        synonyms: [audífonos, auriculares, diadema, headphones]
+        excludes: [bocinas]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca de los audífonos}
+            kind: {type: string, enum: [intrauriculares, over_ear, inalambricos, con_cable], description: Tipo de audífonos}
+            connectivity: {type: string, enum: [bluetooth, cable, otro], description: Conexión}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+      - code: AUD:CAM
+        name: Cámaras y video
+        description: >-
+          Cámaras fotográficas y de video para aficionados o profesionales.
+        synonyms: [cámara, videocámara, dslr, mirrorless]
+        excludes: [cámaras de seguridad, webcams]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca de la cámara}
+            model: {type: string, description: Modelo de la cámara}
+            sensor_mp: {type: number, minimum: 1, description: Megapixeles del sensor}
+            video_resolution: {type: string, enum: [hd, full_hd, 2k, 4k], description: Resolución de video}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado}
+          required: [brand, condition]
+          additionalProperties: false
+
+      - code: AUD:TVS
+        name: Televisiones
+        description: >-
+          Televisiones y pantallas de video para casa.
+        synonyms: [televisión, tv, smart tv, pantalla]
+        excludes: [monitores de cómputo, proyectores]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca de la televisión}
+            size_inches: {type: number, minimum: 10, maximum: 120, description: Diagonal en pulgadas}
+            resolution: {type: string, enum: [hd, full_hd, 4k, 8k], description: Resolución nativa}
+            smart: {type: boolean, description: Tiene funciones inteligentes}
+            condition: {type: string, enum: [nuevo, usado, reacondicionado], description: Estado}
+          required: [brand, size_inches]
+          additionalProperties: false
+
+  - code: CAS
+    name: Casa y hogar
+    description: >-
+      Muebles, electrodomésticos, utensilios de cocina y artículos de jardín.
+    synonyms: [hogar, casa, muebles, electrodomésticos]
+    excludes: [bienes raíces, herramientas industriales]
+    subcategories:
+      - code: CAS:MUE
+        name: Muebles
+        description: >-
+          Muebles para casa y oficina: salas, recámaras y escritorios.
+        synonyms: [mueble, sofá, cama, escritorio, silla]
+        excludes: [electrodomésticos, muebles de jardín]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [sofa, cama, escritorio, silla, estante, otro], description: Tipo de mueble}
+            material: {type: string, enum: [madera, metal, tela, plastico, otro], description: Material principal}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind, condition]
+          additionalProperties: false
+
+      - code: CAS:ELE
+        name: Electrodomésticos
+        description: >-
+          Electrodomésticos para el hogar: refrigeradores, lavadoras y más.
+        synonyms: [electrodoméstico, refrigerador, lavadora, microondas, aire acondicionado]
+        excludes: [utensilios de cocina, muebles]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [refrigerador, lavadora, microondas, aire, otro], description: Tipo de electrodoméstico}
+            brand: {type: string, description: Marca del aparato}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind, condition]
+          additionalProperties: false
+
+      - code: CAS:UTR
+        name: Utensilios de cocina
+        description: >-
+          Ollas, sartenes, cubiertos y vajilla para cocina.
+        synonyms: [olla, sartén, cubiertos, vajilla]
+        excludes: [electrodomésticos, muebles]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [olla, sarten, cubiertos, vajilla, otro], description: Tipo de utensilio}
+            material: {type: string, description: Material del utensilio}
+            pieces: {type: integer, minimum: 1, description: Número de piezas}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+      - code: CAS:JAR
+        name: Jardín y exterior
+        description: >-
+          Artículos de jardín, exterior, parrillas y asadores.
+        synonyms: [jardín, parrilla, asador, herramienta de jardín]
+        excludes: [muebles de interior, electrodomésticos]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [herramienta, parrilla, mueble, asador, otro], description: Tipo de artículo}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+  - code: VEH
+    name: Vehículos y movilidad
+    description: >-
+      Automóviles, motocicletas, bicicletas y refacciones.
+    synonyms: [vehículo, auto, transporte, movilidad]
+    excludes: [bienes raíces, servicios de reparación]
+    subcategories:
+      - code: VEH:AUT
+        name: Autos
+        description: >-
+          Automóviles, camionetas y vehículos utilitarios.
+        synonyms: [auto, coche, camioneta, automóvil]
+        excludes: [motocicletas, bicicletas, refacciones]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca del vehículo}
+            model: {type: string, description: Modelo del vehículo}
+            year: {type: integer, minimum: 1980, maximum: 2030, description: Año del modelo}
+            km: {type: integer, minimum: 0, description: Kilometraje}
+            transmission: {type: string, enum: [manual, automatica], description: Transmisión}
+            fuel: {type: string, enum: [gasolina, diesel, hibrido, electrico], description: Combustible}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [brand, model, year, condition]
+          additionalProperties: false
+
+      - code: VEH:MTZ
+        name: Motocicletas
+        description: >-
+          Motocicletas y scooters para ciudad o carretera.
+        synonyms: [moto, motocicleta, scooter, motoneta]
+        excludes: [bicicletas, autos]
+        attr_schema:
+          type: object
+          properties:
+            brand: {type: string, description: Marca de la motocicleta}
+            model: {type: string, description: Modelo de la motocicleta}
+            year: {type: integer, minimum: 1980, maximum: 2030, description: Año del modelo}
+            cc: {type: integer, minimum: 50, maximum: 2000, description: Cilindrada}
+            km: {type: integer, minimum: 0, description: Kilometraje}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [brand, model, year, condition]
+          additionalProperties: false
+
+      - code: VEH:REF
+        name: Refacciones
+        description: >-
+          Refacciones y partes para automóviles y motocicletas.
+        synonyms: [refacción, repuesto, autoparte]
+        excludes: [vehículos completos, herramientas]
+        attr_schema:
+          type: object
+          properties:
+            part_type: {type: string, description: Tipo de refacción}
+            compatible_brand: {type: string, description: Marca compatible}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [part_type, condition]
+          additionalProperties: false
+
+      - code: VEH:BCS
+        name: Bicicletas
+        description: >-
+          Bicicletas completas para montaña, ruta o ciudad.
+        synonyms: [bicicleta, bici, mountain bike]
+        excludes: [refacciones de bicicleta, motocicletas]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [montana, ruta, urbana, electrica], description: Tipo de bicicleta}
+            brand: {type: string, description: Marca de la bicicleta}
+            wheel_size_in: {type: number, minimum: 10, maximum: 30, description: Diámetro de rueda en pulgadas}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind, condition]
+          additionalProperties: false
+
+  - code: BEN
+    name: Bienes raíces
+    description: >-
+      Casas, departamentos, locales y oficinas en venta o renta.
+    synonyms: [inmueble, propiedad, casa, departamento, terreno]
+    excludes: [muebles, servicios de construcción]
+    subcategories:
+      - code: BEN:REN
+        name: Renta
+        description: >-
+          Casas, departamentos y locales disponibles en renta.
+        synonyms: [renta, alquiler, arrendamiento]
+        excludes: [venta, renta temporal]
+        attr_schema:
+          type: object
+          properties:
+            property_type: {type: string, enum: [casa, departamento, terreno, local, oficina], description: Tipo de inmueble}
+            rooms: {type: integer, minimum: 0, maximum: 20, description: Número de recámaras}
+            bathrooms: {type: integer, minimum: 0, maximum: 20, description: Número de baños}
+            area_m2: {type: number, minimum: 1, description: Superficie en metros cuadrados}
+            furnished: {type: boolean, description: Se renta amueblado}
+          required: [property_type, rooms]
+          additionalProperties: false
+
+      - code: BEN:VTA
+        name: Venta
+        description: >-
+          Casas, departamentos y terrenos en venta.
+        synonyms: [venta, compraventa, en venta]
+        excludes: [renta, renta temporal]
+        attr_schema:
+          type: object
+          properties:
+            property_type: {type: string, enum: [casa, departamento, terreno, local, oficina], description: Tipo de inmueble}
+            rooms: {type: integer, minimum: 0, maximum: 20, description: Número de recámaras}
+            bathrooms: {type: integer, minimum: 0, maximum: 20, description: Número de baños}
+            area_m2: {type: number, minimum: 1, description: Superficie en metros cuadrados}
+            parking: {type: boolean, description: Incluye estacionamiento}
+          required: [property_type, area_m2]
+          additionalProperties: false
+
+      - code: BEN:TMP
+        name: Renta temporal
+        description: >-
+          Rentas por temporada, estancias cortas y alojamiento vacacional.
+        synonyms: [renta temporal, estancia, vacacional, alojamiento]
+        excludes: [renta anual, venta]
+        attr_schema:
+          type: object
+          properties:
+            property_type: {type: string, enum: [casa, departamento, habitacion, oficina], description: Tipo de inmueble}
+            rooms: {type: integer, minimum: 0, maximum: 20, description: Número de recámaras}
+            max_guests: {type: integer, minimum: 1, maximum: 50, description: Huéspedes máximos}
+            furnished: {type: boolean, description: Se renta amueblado}
+          required: [property_type, rooms]
+          additionalProperties: false
+
+      - code: BEN:ESP
+        name: Espacios de oficina
+        description: >-
+          Oficinas, locales comerciales, bodegas y espacios de coworking.
+        synonyms: [oficina, local comercial, coworking, bodega]
+        excludes: [vivienda, renta temporal]
+        attr_schema:
+          type: object
+          properties:
+            property_type: {type: string, enum: [oficina, local, bodega, coworking], description: Tipo de espacio}
+            area_m2: {type: number, minimum: 1, description: Superficie en metros cuadrados}
+            private_office: {type: boolean, description: Incluye oficina privada}
+            furnished: {type: boolean, description: Se renta amueblado}
+          required: [property_type, area_m2]
+          additionalProperties: false
+
+  - code: SRV
+    name: Servicios profesionales
+    description: >-
+      Reparación, diseño, desarrollo de software, clases y tutorías.
+    synonyms: [servicio, profesional, freelance, técnico]
+    excludes: [empleos, productos]
+    subcategories:
+      - code: SRV:REP
+        name: Reparación
+        description: >-
+          Servicios de reparación y mantenimiento de equipos y hogar.
+        synonyms: [reparación, mantenimiento, técnico]
+        excludes: [refacciones, empleos]
+        attr_schema:
+          type: object
+          properties:
+            service: {type: string, enum: [computo, electrodomesticos, vehiculos, hogar, otro], description: Área del servicio}
+            mode: {type: string, enum: [presencial, remoto], description: Modalidad de atención}
+            warranty_days: {type: integer, minimum: 0, description: Días de garantía}
+          required: [service, mode]
+          additionalProperties: false
+
+      - code: SRV:DSN
+        name: Diseño
+        description: >-
+          Servicios de diseño gráfico, web, de interiores e industrial.
+        synonyms: [diseño, diseño gráfico, diseño web, interiorismo]
+        excludes: [desarrollo de software, impresión]
+        attr_schema:
+          type: object
+          properties:
+            discipline: {type: string, enum: [grafico, interiores, web, industrial], description: Disciplina de diseño}
+            mode: {type: string, enum: [presencial, remoto], description: Modalidad de entrega}
+            delivery_days: {type: integer, minimum: 1, description: Días de entrega}
+          required: [discipline, mode]
+          additionalProperties: false
+
+      - code: SRV:DEV
+        name: Desarrollo de software
+        description: >-
+          Desarrollo de software, aplicaciones web y móviles.
+        synonyms: [programación, software, app, desarrollo]
+        excludes: [diseño web, soporte técnico]
+        attr_schema:
+          type: object
+          properties:
+            modality: {type: string, enum: [backend, frontend, movil, fullstack], description: Especialidad}
+            mode: {type: string, enum: [presencial, remoto], description: Modalidad de trabajo}
+            stack: {type: array, items: {type: string}, description: Tecnologías utilizadas}
+          required: [modality, mode]
+          additionalProperties: false
+
+      - code: SRV:CLA
+        name: Clases y tutorías
+        description: >-
+          Clases particulares, tutorías y cursos para todos los niveles.
+        synonyms: [clase, tutoría, curso, instructor]
+        excludes: [empleos, servicios de reparación]
+        attr_schema:
+          type: object
+          properties:
+            subject: {type: string, description: Materia o tema}
+            level: {type: string, enum: [primaria, secundaria, universidad, adultos], description: Nivel educativo}
+            mode: {type: string, enum: [presencial, en_linea], description: Modalidad}
+            duration_min: {type: integer, minimum: 15, description: Duración de la sesión en minutos}
+          required: [subject, level, mode]
+          additionalProperties: false
+
+  - code: EMP
+    name: Empleos y oficios
+    description: >-
+      Vacantes de tecnología, ventas, administración y oficios.
+    synonyms: [empleo, trabajo, vacante, oferta laboral]
+    excludes: [servicios freelance, cursos]
+    subcategories:
+      - code: EMP:TEC
+        name: Tecnología
+        description: >-
+          Empleos y vacantes en tecnología y desarrollo de software.
+        synonyms: [empleo, vacante, tecnología, desarrollador]
+        excludes: [servicios freelance, cursos]
+        attr_schema:
+          type: object
+          properties:
+            role: {type: string, description: Puesto o rol}
+            seniority: {type: string, enum: [junior, semi_senior, senior, lead], description: Nivel de experiencia}
+            modality: {type: string, enum: [presencial, hibrido, remoto], description: Modalidad}
+            salary_min: {type: number, minimum: 0, description: Salario mínimo mensual}
+            salary_max: {type: number, minimum: 0, description: Salario máximo mensual}
+          required: [role, modality]
+          additionalProperties: false
+
+      - code: EMP:VEN
+        name: Ventas
+        description: >-
+          Empleos en ventas y atención a clientes.
+        synonyms: [ventas, vendedor, atención a clientes]
+        excludes: [servicios freelance]
+        attr_schema:
+          type: object
+          properties:
+            role: {type: string, description: Puesto o rol}
+            modality: {type: string, enum: [presencial, hibrido, remoto], description: Modalidad}
+            salary_min: {type: number, minimum: 0, description: Salario mínimo mensual}
+            salary_max: {type: number, minimum: 0, description: Salario máximo mensual}
+          required: [role, modality]
+          additionalProperties: false
+
+      - code: EMP:ADM
+        name: Administración
+        description: >-
+          Empleos administrativos y de oficina.
+        synonyms: [administración, asistente, secretaria, oficina]
+        excludes: [oficios, servicios freelance]
+        attr_schema:
+          type: object
+          properties:
+            role: {type: string, description: Puesto o rol}
+            modality: {type: string, enum: [presencial, hibrido, remoto], description: Modalidad}
+            schedule: {type: string, enum: [tiempo_completo, medio_tiempo, por_horas], description: Horario}
+          required: [role, modality]
+          additionalProperties: false
+
+      - code: EMP:TAL
+        name: Oficios y talleres
+        description: >-
+          Empleos de oficios y talleres: electricistas, plomeros y mecánicos.
+        synonyms: [oficio, electricista, plomero, carpintero, mecánico]
+        excludes: [servicios profesionales, empleos de oficina]
+        attr_schema:
+          type: object
+          properties:
+            trade: {type: string, enum: [electricista, plomero, carpintero, mecanico, otro], description: Oficio}
+            modality: {type: string, enum: [presencial, hibrido, remoto], description: Modalidad}
+            schedule: {type: string, enum: [tiempo_completo, medio_tiempo, por_horas], description: Horario}
+          required: [trade, modality]
+          additionalProperties: false
+
+  - code: VST
+    name: Vestimenta y accesorios
+    description: >-
+      Ropa, calzado, joyería, bolsos y mochilas.
+    synonyms: [ropa, moda, calzado, accesorios]
+    excludes: [deportes, muebles]
+    subcategories:
+      - code: VST:RPA
+        name: Ropa
+        description: >-
+          Ropa y prendas de vestir para toda ocasión.
+        synonyms: [ropa, camisa, pantalón, vestido, prenda]
+        excludes: [calzado, accesorios]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [camisa, pantalon, vestido, abrigo, otro], description: Tipo de prenda}
+            size: {type: string, enum: [xs, s, m, l, xl, otro], description: Talla}
+            color: {type: string, description: Color principal}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind, size]
+          additionalProperties: false
+
+      - code: VST:CAL
+        name: Calzado
+        description: >-
+          Calzado para todo uso: tenis, botas, zapatos y sandalias.
+        synonyms: [calzado, zapatos, tenis, botas]
+        excludes: [ropa, accesorios]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [tenis, botas, zapatos, sandalias, otro], description: Tipo de calzado}
+            size: {type: number, minimum: 15, maximum: 35, description: Talla}
+            brand: {type: string, description: Marca del calzado}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind, size]
+          additionalProperties: false
+
+      - code: VST:JYA
+        name: Joyería
+        description: >-
+          Joyería y bisutería: anillos, collares, pulseras y aretes.
+        synonyms: [joyería, anillo, collar, pulsera, aretes]
+        excludes: [relojes, bolsos]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [anillo, collar, pulsera, aretes, otro], description: Tipo de pieza}
+            material: {type: string, enum: [oro, plata, acero, bisuteria, otro], description: Material}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+      - code: VST:BLS
+        name: Bolsos y mochilas
+        description: >-
+          Bolsos, mochilas, carteras y maletas.
+        synonyms: [bolso, mochila, cartera, maleta]
+        excludes: [joyería, calzado]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [bolso, mochila, cartera, maleta, otro], description: Tipo de artículo}
+            material: {type: string, description: Material del artículo}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+  - code: DEP
+    name: Deportes y fitness
+    description: >-
+      Equipo y accesorios de fitness, ciclismo, montaña y deportes de equipo.
+    synonyms: [deporte, fitness, ejercicio, entrenamiento]
+    excludes: [bicicletas completas, ropa deportiva]
+    subcategories:
+      - code: DEP:FTS
+        name: Fitness
+        description: >-
+          Equipo y accesorios de fitness, pesas y yoga.
+        synonyms: [fitness, pesas, yoga, cardio, gimnasio]
+        excludes: [bicicletas, equipo de montaña]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [pesas, cardio, yoga, accesorio, otro], description: Tipo de equipo}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+      - code: DEP:CCS
+        name: Ciclismo
+        description: >-
+          Componentes y accesorios de ciclismo: cuadros, ruedas y cascos.
+        synonyms: [ciclismo, bicicleta, refacción, casco, accesorio]
+        excludes: [bicicletas completas, motocicletas]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [cuadro, rueda, componente, accesorio, otro], description: Tipo de artículo}
+            brand: {type: string, description: Marca del artículo}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind, condition]
+          additionalProperties: false
+
+      - code: DEP:MTN
+        name: Montaña y campismo
+        description: >-
+          Equipo de montaña y campismo: tiendas, mochilas y sleeping bags.
+        synonyms: [campismo, montaña, tienda de campaña, sleeping, mochila]
+        excludes: [fitness, deportes de equipo]
+        attr_schema:
+          type: object
+          properties:
+            kind: {type: string, enum: [tienda, mochila, sleeping, saco, otro], description: Tipo de equipo}
+            capacity: {type: integer, minimum: 1, description: Capacidad de personas}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [kind]
+          additionalProperties: false
+
+      - code: DEP:EQP
+        name: Equipo deportivo
+        description: >-
+          Equipo para deportes de equipo y de contacto.
+        synonyms: [fútbol, básquet, tenis, box, equipo deportivo]
+        excludes: [fitness, ciclismo]
+        attr_schema:
+          type: object
+          properties:
+            sport: {type: string, enum: [futbol, basquet, tenis, box, otro], description: Deporte}
+            kind: {type: string, description: Tipo de equipo}
+            condition: {type: string, enum: [nuevo, usado], description: Estado}
+          required: [sport]
+          additionalProperties: false

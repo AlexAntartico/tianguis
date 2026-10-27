@@ -20,6 +20,9 @@ dependencies = [
   "alembic>=1.14",
   "pgvector>=0.3.6",
   "redis>=5.2",
+  # Seed de taxonomía (Fase 1): YAML + validación de attr_schema (JSON Schema).
+  "pyyaml>=6.0",
+  "jsonschema>=4.23",
 ]
 
 [project.optional-dependencies]
@@ -34,6 +37,9 @@ dev = [
   "syrupy>=4.7",
   "testcontainers[postgres,redis]>=4.8",
   "twine>=5.1",
+  # Stubs para mypy estricto (yaml/jsonschema se usan en el seed de taxonomía).
+  "types-PyYAML>=6.0.12",
+  "types-jsonschema>=4.23",
 ]
 
 [project.urls]
