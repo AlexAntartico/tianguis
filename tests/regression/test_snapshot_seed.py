@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 from dataclasses import asdict
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -29,7 +30,8 @@ from tests.integration.conftest import (  # noqa: F401 (fixtures compartidos)
     postgres_dsn,
 )
 from tests.support import canonical_json
-from tianguis.db.seed import seed_taxonomy
+from tianguis.db import seed as seed_module
+from tianguis.db.seed import SeedResult, seed_taxonomy
 from tianguis.domain.models import Category
 from tianguis.domain.taxonomy import load_taxonomy
 
@@ -70,3 +72,20 @@ async def test_snapshot_seed__idempotent_catalog_matches_golden(
     }
 
     assert canonical_json(payload) == snapshot
+
+
+def test_snapshot_seed__cli_output_matches_golden(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Congela el contrato observable del CLI (código de salida y stdout)."""
+
+    async def fake_seed(_dsn: str, _path: Path) -> SeedResult:
+        return SeedResult(inserted=52, updated=0, unchanged=0)
+
+    monkeypatch.setattr(seed_module, "_seed_from_dsn", fake_seed)
+
+    exit_code = seed_module.main(["--dsn", "postgresql+asyncpg://u:p@h/db"])
+
+    assert canonical_json({"exit_code": exit_code, "stdout": capsys.readouterr().out}) == snapshot
