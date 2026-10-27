@@ -1,0 +1,71 @@
+"""Pruebas unitarias de ``upgrade()``/``downgrade()`` reales vía SQL offline.
+
+``alembic.command.upgrade(cfg, "head", sql=True)`` ejecuta ``migrations/env.py``
+en modo offline (``run_migrations_offline``) y emite a stdout el DDL que
+produce el cuerpo REAL de ``upgrade()`` (``0001_initial_schema.py:27``), sin
+tocar ninguna base de datos: la URL es un dummy ``postgresql+asyncpg`` que solo
+sirve para resolver el dialecto. ``command.downgrade`` con ``sql=True`` exige
+un rango explícito ``desde:hasta`` (se usa ``0001:base``) y ejercita el cuerpo
+real de ``downgrade()`` (``0001_initial_schema.py:202``).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+
+pytestmark = pytest.mark.unit
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+#: URL dummy: el modo offline la usa para el dialecto y nunca abre conexión.
+DUMMY_URL = "postgresql+asyncpg://u:p@localhost:9/tianguis"
+
+EXPECTED_TABLES = ("categories", "agents", "ads", "messages", "moderation_log")
+
+
+def _offline_config() -> Config:
+    """Config de Alembic con la URL dummy inyectada (modo offline, sin DB)."""
+    cfg = Config(str(REPO_ROOT / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", DUMMY_URL)
+    return cfg
+
+
+def test_upgrade__offline_sql_creates_extension_tables_indexes_and_check(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """El cuerpo real de ``upgrade()`` emite el esquema completo acordado (§5)."""
+    command.upgrade(_offline_config(), "head", sql=True)
+
+    sql = capsys.readouterr().out
+
+    assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
+    for table in EXPECTED_TABLES:
+        assert f"CREATE TABLE {table} (" in sql
+    assert (
+        "CREATE INDEX ix_ads_subcat_status_created "
+        "ON ads (subcat_code, status, created_at DESC)" in sql
+    )
+    assert "CREATE INDEX ix_ads_attributes ON ads USING gin (attributes)" in sql
+    assert "CREATE INDEX ix_messages_to_agent_created ON messages (to_agent, created_at)" in sql
+    assert "ck_ads_status CHECK (status IN ('pending','live','rejected','closed'))" in sql
+
+
+def test_downgrade__offline_sql_drops_the_five_tables_and_indexes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """El cuerpo real de ``downgrade()`` elimina tablas e índices y conserva vector."""
+    command.downgrade(_offline_config(), "0001:base", sql=True)
+
+    sql = capsys.readouterr().out
+
+    for table in EXPECTED_TABLES:
+        assert f"DROP TABLE {table}" in sql
+    assert "DROP INDEX ix_ads_attributes" in sql
+    assert "DROP INDEX ix_ads_subcat_status_created" in sql
+    assert "DROP INDEX ix_messages_to_agent_created" in sql
+    # Decisión fija de la Fase 1: la extensión vector NO se elimina.
+    assert "DROP EXTENSION" not in sql
