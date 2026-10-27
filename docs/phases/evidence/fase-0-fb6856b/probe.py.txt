@@ -1,0 +1,37 @@
+import os, sys, socket, subprocess, re
+from pathlib import Path
+from collections import Counter
+import pytest
+sys.path.insert(0, os.getcwd())
+class Audit:
+    def pytest_collection_finish(self, session):
+        counts=Counter(); bad=[]
+        for item in session.items:
+            marks={m.name for m in item.iter_markers()} & {'unit','integration','regression'}
+            expected=item.nodeid.split('/')[1]
+            counts.update(marks)
+            if marks != {expected}: bad.append(item.nodeid)
+        print('MARKERS',dict(counts),'INVALID',bad)
+pytest.main(['--collect-only','-q'], plugins=[Audit()])
+from tianguis.config import Settings
+keys={line.split('=',1)[0] for line in Path('.env.example').read_text().splitlines() if '=' in line and not line.startswith('#')}
+required={'TIANGUIS_'+x.upper() for x in Settings.model_fields}
+required.update(re.findall(r'\$\{(\w+)', Path('docker-compose.yml').read_text()))
+print('ENV_MISSING',sorted(required-keys))
+files=subprocess.check_output(['git','ls-files','-z']).decode().split('\0')
+patterns=[r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----',r'AKIA[0-9A-Z]{16}',r'glpat-[A-Za-z0-9_-]{20,}',r'gh[pousr]_[A-Za-z0-9]{30,}',r'sk-[A-Za-z0-9]{32,}']
+hits=[]
+for f in filter(None,files):
+    t=Path(f).read_text(errors='replace')
+    for n,line in enumerate(t.splitlines(),1):
+        if any(re.search(p,line) for p in patterns): hits.append(f'{f}:{n}')
+print('SECRET_PATTERN_HITS',hits)
+print('TRACKED_ENV',[f for f in files if f=='.env' or f.endswith('.pem') or f.endswith('.key')])
+print('ENV_IGNORE',subprocess.check_output(['git','check-ignore','.env']).decode().strip())
+def denied(*a,**k): raise AssertionError('Network attempted')
+socket.socket.connect=denied
+socket.socket.connect_ex=denied
+socket.socket.bind=denied
+socket.create_connection=denied
+print('MCP_NETWORK_BLOCKED')
+raise SystemExit(pytest.main(['tests/integration/test_mcp_client.py','-q']))

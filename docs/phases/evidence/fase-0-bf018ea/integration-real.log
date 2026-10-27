@@ -1,0 +1,14 @@
+python -m pytest -m integration
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /tmp/tianguis-verify-bf018ea
+configfile: pyproject.toml
+testpaths: tests
+plugins: asyncio-1.4.1, cov-7.1.0, syrupy-6.1.1, anyio-4.15.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 64 items / 58 deselected / 6 selected
+
+tests/integration/test_infra.py ..                                       [ 33%]
+tests/integration/test_mcp_client.py ....                                [100%]
+
+======================= 6 passed, 58 deselected in 3.78s =======================

@@ -1,0 +1,47 @@
+# serializer version: 1
+# name: test_build_test_app__app_identity_snapshot
+  '''
+  {
+    "name": "tianguis",
+    "tool_registered": "test_echo",
+    "transport": "/mcp"
+  }
+  '''
+# ---
+# name: test_mcp_test_client__call_tool_snapshot
+  '''
+  {
+    "content_types": [
+      "TextContent"
+    ],
+    "is_error": false,
+    "text": "caso dorado"
+  }
+  '''
+# ---
+# name: test_mcp_test_client__initialize_snapshot
+  '''
+  {
+    "capabilities": [
+      "experimental",
+      "prompts",
+      "resources",
+      "tools"
+    ],
+    "protocol_version": "2025-11-25",
+    "server": "tianguis"
+  }
+  '''
+# ---
+# name: test_mcp_test_client__list_tools_snapshot
+  '''
+  {
+    "tools": [
+      {
+        "description": "Devuelve el texto recibido (solo pruebas).",
+        "name": "test_echo"
+      }
+    ]
+  }
+  '''
+# ---

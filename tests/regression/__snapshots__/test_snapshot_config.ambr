@@ -1,0 +1,29 @@
+# serializer version: 1
+# name: test_get_settings__cached_environment_snapshot
+  '''
+  {
+    "app_name": "tianguis-snapshot",
+    "environment": "dev",
+    "mcp_port": 8765,
+    "same_instance": true
+  }
+  '''
+# ---
+# name: test_settings__default_public_json_snapshot
+  '''
+  {
+    "app_name": "tianguis",
+    "database_driver": "postgresql+asyncpg",
+    "environment": "dev",
+    "log_level": "INFO",
+    "mcp": {
+      "host": "127.0.0.1",
+      "json_response": true,
+      "port": 8000,
+      "stateless_http": true
+    },
+    "redis_scheme": "redis",
+    "secrets_masked_in_repr": true
+  }
+  '''
+# ---

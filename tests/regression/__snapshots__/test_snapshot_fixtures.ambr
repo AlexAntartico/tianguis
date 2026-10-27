@@ -1,0 +1,36 @@
+# serializer version: 1
+# name: test_fixtures__identity_snapshot
+  '''
+  {
+    "mcp_client_fixture_type": "MCPTestClient",
+    "postgres_image": "pgvector/pgvector:pg16",
+    "redis_image": "redis:7",
+    "test_tool_name": "test_echo"
+  }
+  '''
+# ---
+# name: test_postgres_dsn_fixture__dsn_snapshot
+  '''
+  {
+    "container_driver": null,
+    "dsn": "postgresql://u:p@h:15432/db"
+  }
+  '''
+# ---
+# name: test_redis_address_fixture__address_snapshot
+  '''
+  {
+    "host": "127.0.0.1",
+    "port": 16379
+  }
+  '''
+# ---
+# name: test_require_containers__guard_outcomes_snapshot
+  '''
+  {
+    "ci_requires_containers": "Failed",
+    "no_runtime_local": "Skipped",
+    "runtime_available": "ok"
+  }
+  '''
+# ---

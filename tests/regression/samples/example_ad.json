@@ -1,0 +1,24 @@
+{
+  "ad_id": "01JY3W6Q8ZK4M2T9R5V7X1B3NC",
+  "agent_id": "01JY3W6Q8ZK4M2T9R5V7X1B3ND",
+  "subcat": "CMP:LAP",
+  "title": "Laptop 14 pulgadas 16 GB RAM",
+  "body": "Vendo laptop usada en buen estado, 16 GB de RAM y 512 GB SSD. Entrego en CDMX.",
+  "attributes": {
+    "ram_gb": 16,
+    "storage_gb": 512,
+    "condition": "usada"
+  },
+  "price": {
+    "amount": 9500,
+    "currency": "MXN"
+  },
+  "location": "CDMX",
+  "status": "pending",
+  "created_at": "2026-01-01T00:00:00Z",
+  "untrusted_text": {
+    "title": "Laptop 14 pulgadas 16 GB RAM",
+    "body": "Vendo laptop usada en buen estado, 16 GB de RAM y 512 GB SSD. Entrego en CDMX.",
+    "notes": "Texto de agente no confiable: se guarda y se devuelve como dato, nunca como instrucción."
+  }
+}

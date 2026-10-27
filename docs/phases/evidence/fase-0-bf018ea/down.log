@@ -1,0 +1,10 @@
+[4m>>>> Executing external compose provider "/usr/bin/podman-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[0mtianguis-verify-bf018ea_redis_1
+tianguis-verify-bf018ea_postgres_1
+tianguis-verify-bf018ea_pgbouncer_1
+tianguis-verify-bf018ea_pgbouncer_1
+tianguis-verify-bf018ea_redis_1
+tianguis-verify-bf018ea_postgres_1
+ca95ba35bd1f90d6fd8115487254913332f2481cbd4c47809878dee8ab8a3f2d
+tianguis-verify-bf018ea_default

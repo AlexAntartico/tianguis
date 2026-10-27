@@ -1,0 +1,19 @@
+import os,sys,socket
+import pytest
+sys.path.insert(0,os.getcwd())
+class Guard:
+    attempts=[]
+    original={}
+    def denied(self,*a,**k):
+        self.attempts.append('network')
+        raise AssertionError('network blocked')
+    def pytest_runtest_call(self,item):
+        for name in ('connect','connect_ex','bind'):
+            self.original[name]=getattr(socket.socket,name)
+            setattr(socket.socket,name,self.denied)
+    def pytest_runtest_teardown(self,item):
+        for name,value in self.original.items(): setattr(socket.socket,name,value)
+    def pytest_sessionfinish(self,session):
+        print('UNIT_NETWORK_ATTEMPTS',self.attempts)
+        if self.attempts: session.exitstatus=1
+raise SystemExit(pytest.main(['-m','unit','-q'],plugins=[Guard()]))

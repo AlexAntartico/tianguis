@@ -1,0 +1,74 @@
+# Stack de desarrollo de tianguis: Postgres 16 + pgvector, Redis 7 y PgBouncer.
+# Uso: cp .env.example .env && make up   (ver README.md)
+name: tianguis
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tianguis}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tianguis}
+      POSTGRES_DB: ${POSTGRES_DB:-tianguis}
+    ports:
+      - "127.0.0.1:${POSTGRES_EXPOSED_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tianguis} -d ${POSTGRES_DB:-tianguis}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "127.0.0.1:${REDIS_EXPOSED_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # PgBouncer delante de Postgres: la app se conecta aquí por defecto
+  # (TIANGUIS_DATABASE_URL en el puerto 6432 del host). Pool en modo transaction.
+  # La imagen escucha en 5432 dentro del contenedor y el host publica 6432.
+  # Incluye postgresql-client, así que pg_isready sirve como healthcheck.
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.26.1-p0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_USER: ${POSTGRES_USER:-tianguis}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-tianguis}
+      DB_HOST: postgres
+      DB_NAME: ${POSTGRES_DB:-tianguis}
+      POOL_MODE: transaction
+      AUTH_TYPE: scram-sha-256
+      MAX_CLIENT_CONN: "500"
+      DEFAULT_POOL_SIZE: "25"
+      UNIX_SOCKET_DIR: /var/run/pgbouncer
+    ports:
+      - "127.0.0.1:${PGBOUNCER_PORT:-6432}:5432"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -p 5432 -d ${POSTGRES_DB:-tianguis} -U ${POSTGRES_USER:-tianguis}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  pgdata:
+  redisdata:

@@ -1,0 +1,16 @@
+# serializer version: 1
+# name: test_create_app__server_metadata_snapshot
+  '''
+  {
+    "name": "tianguis",
+    "tools": [],
+    "transport": {
+      "host": "127.0.0.1",
+      "json_response": true,
+      "port": 8000,
+      "stateless_http": true,
+      "streamable_http_path": "/mcp"
+    }
+  }
+  '''
+# ---

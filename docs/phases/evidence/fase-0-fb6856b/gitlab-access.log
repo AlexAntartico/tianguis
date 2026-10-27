@@ -1,0 +1,4 @@
+GET https://gitlab.com/api/v4/projects/tianguis1%2Ftianguis/pipelines?ref=fase-0&per_page=5
+GitLab API token configured: False
+GitLab API HTTP 404
+Sin glab ni conector GitLab disponible. No se obtuvo pipeline del SHA corregido.

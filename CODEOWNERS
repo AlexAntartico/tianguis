@@ -1,7 +1,7 @@
 # Requiere GitLab Premium para hacer obligatoria la aprobación (https://docs.gitlab.com/user/project/codeowners/)
-*                       @<USER>
-/.gitlab-ci.yml         @<USER>
-/.gitlab/               @<USER>
-/pyproject.toml         @<USER>
-/src/tianguis/security/ @<USER>
-/alembic/               @<USER>
+*                                @<USER>
+/.gitlab-ci.yml                  @<USER>
+/.gitlab/                        @<USER>
+/pyproject.toml                  @<USER>
+/src/tianguis/mcp_server/auth.py @<USER>
+/migrations/                     @<USER>

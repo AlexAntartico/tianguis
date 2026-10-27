@@ -1,0 +1,3 @@
+MYPY {'python_version': '3.12', 'strict': True, 'files': ['src'], 'mypy_path': 'src', 'plugins': ['pydantic.mypy'], 'overrides': [{'module': ['testcontainers.*', 'syrupy.*'], 'ignore_missing_imports': True}]}
+CI_LINT ['make lint'] CI_TEST ['make test']
+CI_REQUIRE_CONTAINERS 1

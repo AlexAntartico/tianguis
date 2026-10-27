@@ -1,0 +1,18 @@
+import os, sys
+import pytest
+sys.path.insert(0, os.getcwd())
+# Import first so measurement covers the test body rather than module collection.
+import tests.unit.test_integration_fixtures as target
+import docker
+calls=[]
+original=docker.DockerClient.from_env
+def tracked(*a,**k):
+    calls.append('DockerClient.from_env')
+    raise RuntimeError('network blocked by audit')
+docker.DockerClient.from_env=tracked
+try:
+    target.test_containers_available__returns_bool()
+    print('UNIT_RESULT passed')
+    print('EXTERNAL_RUNTIME_FACTORY_CALLS',calls)
+finally:
+    docker.DockerClient.from_env=original

@@ -12,19 +12,28 @@ requires-python = ">=3.12"
 authors = [{ name = "Alex Garcia" }]
 classifiers = ["Programming Language :: Python :: 3.12", "Framework :: AsyncIO"]
 dependencies = [
-  "mcp",
-  "pydantic>=2",
-  "sqlalchemy[asyncio]>=2",
-  "asyncpg",
-  "alembic",
-  "pgvector",
-  "redis>=5",
+  "mcp>=1.30,<2",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.5",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "asyncpg>=0.30",
+  "alembic>=1.14",
+  "pgvector>=0.3.6",
+  "redis>=5.2",
 ]
 
 [project.optional-dependencies]
 dev = [
-  "pytest", "pytest-asyncio", "testcontainers[postgres,redis]",
-  "ruff", "mypy", "build", "twine", "psycopg2-binary",
+  "build>=1.2",
+  "mypy>=1.13",
+  "pre-commit>=4.0",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+  "syrupy>=4.7",
+  "testcontainers[postgres,redis]>=4.8",
+  "twine>=5.1",
 ]
 
 [project.urls]
@@ -34,35 +43,65 @@ Source = "https://gitlab.com/tianguis1/tianguis"
 [tool.hatch.build.targets.wheel]
 packages = ["src/tianguis"]
 
+# --- Calidad: ruff -----------------------------------------------------------
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tianguis"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S105", "S106"]
+
+# --- Calidad: mypy (estricto sobre src/) -------------------------------------
 
 [tool.mypy]
 python_version = "3.12"
 strict = true
+files = ["src"]
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["testcontainers.*"]
+module = ["testcontainers.*", "syrupy.*"]
 ignore_missing_imports = true
 
+# --- Pruebas: pytest ---------------------------------------------------------
+
 [tool.pytest.ini_options]
+minversion = "8.0"
 testpaths = ["tests"]
 asyncio_mode = "auto"
-addopts = "-ra --strict-markers"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --strict-config"
 markers = [
   "unit: pruebas rápidas sin servicios externos",
-  "integration: requieren Postgres/Redis vía testcontainers",
-  "regression: regresiones de bugs conocidos",
+  "integration: requieren Postgres/Redis vía testcontainers o el cliente MCP",
+  "regression: regresiones y snapshots de salida observable",
   "security: pruebas de seguridad (tests/security)",
   "load: pruebas de carga (tests/load), no corren en CI por defecto",
+]
+
+# --- Pruebas: cobertura ------------------------------------------------------
+
+[tool.coverage.run]
+branch = true
+source = ["tianguis"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+skip_covered = false
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+  "@overload",
+  "if __name__ == .__main__.:",
 ]

@@ -1,0 +1,35 @@
+# Entorno local
+.env
+.env.*
+!.env.example
+.venv/
+.bootstrap/
+.tmp/
+.cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+
+# Herramientas
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pre-commit-cache/
+htmlcov/
+coverage.xml
+.coverage
+.coverage.*
+
+# Editores / SO
+.idea/
+.vscode/
+.DS_Store
+
+# Datos locales
+pgdata/
+redisdata/

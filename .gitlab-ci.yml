@@ -1,12 +1,20 @@
 # CI de tianguis. Docs: https://docs.gitlab.com/ci/yaml/
-stages: [lint, test, secret-detection, build, publish]
+#
+# Jobs obligatorios de la fase 0:
+#   - `lint` ejecuta `make lint` (ruff check + ruff format --check + mypy estricto).
+#   - `test` ejecuta `make test` (unit + integration + regression con cobertura);
+#     usa docker:dind para que testcontainers levante Postgres/Redis reales.
+#
+# dind requiere un runner con `privileged = true` (los runners compartidos de
+# GitLab.com lo permiten; en runners propios hay que habilitarlo).
+stages: [lint, test, security, build, publish]
 
 include:
   - template: Security/SAST.gitlab-ci.yml
   - template: Security/Secret-Detection.gitlab-ci.yml
 
 default:
-  image: python:3.12   # incluye make (slim no)
+  image: python:3.12 # incluye make (slim no)
   interruptible: true
   before_script:
     - python -m pip install -U pip
@@ -14,6 +22,7 @@ default:
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PYTHONDONTWRITEBYTECODE: "1"
   SECRET_DETECTION_ENABLED: "true"
 
 cache:
@@ -28,27 +37,15 @@ workflow:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
     - if: $CI_COMMIT_TAG
 
-# Jobs de seguridad: sin before_script de Python (usan imagenes de analizadores)
-sast:
-  stage: test
-  before_script: []
-
-secret_detection:
-  stage: secret-detection
-  before_script: []
+# --- Calidad y pruebas -------------------------------------------------------
 
 lint:
   stage: lint
   script:
-    - make lint   # ruff check, ruff format --check, mypy --strict
+    - make lint
 
-unit:
+test:
   stage: test
-  script: [make unit]
-
-integration:
-  stage: test
-  image: python:3.12   # imagen completa (incluye cliente docker no requerido; testcontainers usa la API)
   services:
     - name: docker:dind
       alias: docker
@@ -58,14 +55,36 @@ integration:
     DOCKER_HOST: "tcp://docker:2375"
     DOCKER_TLS_CERTDIR: ""
     DOCKER_DRIVER: overlay2
-    TESTCONTAINERS_HOST_OVERRIDE: "docker"   # contenedores publicados en el host del servicio dind
-    # Ryuk: dejarlo activo por defecto; si falla en dind, poner "true" (NO VERIFICADO para Python)
-    # TESTCONTAINERS_RYUK_DISABLED: "true"
-  script: [make integration]
+    TESTCONTAINERS_HOST_OVERRIDE: "docker"
+    # Backstop: si dind no está disponible, los tests de integración fallan en
+    # lugar de hacer skip silencioso (los fixtures respetan esta variable).
+    TIANGUIS_REQUIRE_CONTAINERS: "1"
+  before_script:
+    - python -m pip install -U pip
+    - pip install -e ".[dev]"
+    # Guard explícito: el SDK de Docker (vía testcontainers) debe hablar con dind.
+    - python -c "from docker import DockerClient; DockerClient.from_env().ping()"
+  script:
+    - make test
+  coverage: '/^TOTAL.*\s+(\d+(?:\.\d+)?)%/'
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - coverage.xml
 
-regression:
-  stage: test
-  script: [make regression]
+# Jobs de seguridad: sin before_script de Python (usan imágenes de analizadores).
+sast:
+  stage: security
+  needs: []
+  before_script: []
+
+secret_detection:
+  stage: security
+  needs: []
+  before_script: []
+
+# --- Empaquetado y publicación (release, no parte de la fase 0) --------------
 
 build:
   stage: build
@@ -109,4 +128,4 @@ publish-pypi:
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+rc\d+$/
       when: never
     - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/ && $CI_COMMIT_REF_PROTECTED == "true"
-      when: manual   # aprobación humana explícita
+      when: manual # aprobación humana explícita

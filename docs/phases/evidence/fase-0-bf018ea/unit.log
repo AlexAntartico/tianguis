@@ -1,0 +1,18 @@
+python -m pytest -m unit
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /tmp/tianguis-verify-bf018ea
+configfile: pyproject.toml
+testpaths: tests
+plugins: asyncio-1.4.1, cov-7.1.0, syrupy-6.1.1, anyio-4.15.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 64 items / 20 deselected / 44 selected
+
+tests/unit/test_app.py ....                                              [  9%]
+tests/unit/test_config.py ...........                                    [ 34%]
+tests/unit/test_integration_fixtures.py ...............                  [ 68%]
+tests/unit/test_mcp_test_client.py .........                             [ 88%]
+tests/unit/test_smoke.py .                                               [ 90%]
+tests/unit/test_support.py ....                                          [100%]
+
+====================== 44 passed, 20 deselected in 0.71s =======================
