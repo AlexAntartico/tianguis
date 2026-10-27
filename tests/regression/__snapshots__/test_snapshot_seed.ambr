@@ -591,7 +591,7 @@
       {
         "attr_schema_sha256": "746571b57da9978d2de90322a549cd0398704ee1643c47084c62135d43448679",
         "code": "SRV:CLA",
-        "description": "Clases particulares, tutorías y cursos para todos los niveles.",
+        "description": "Clases particulares, tutorías y cursos de primaria, secundaria, universidad y adultos.",
         "excludes": [
           "empleos",
           "servicios de reparación"

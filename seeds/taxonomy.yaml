@@ -551,7 +551,8 @@ categories:
       - code: SRV:CLA
         name: Clases y tutorías
         description: >-
-          Clases particulares, tutorías y cursos para todos los niveles.
+          Clases particulares, tutorías y cursos de primaria, secundaria,
+          universidad y adultos.
         synonyms: [clase, tutoría, curso, instructor]
         excludes: [empleos, servicios de reparación]
         attr_schema:
