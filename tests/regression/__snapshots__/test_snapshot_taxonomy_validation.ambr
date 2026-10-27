@@ -1,0 +1,332 @@
+# serializer version: 1
+# name: test_snapshot_taxonomy_validation__corpus_verdicts_match_golden
+  '''
+  [
+    {
+      "input": "CMP",
+      "is_valid_category": true,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "ok": true,
+        "returned": "CMP"
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMP:LAP",
+      "is_valid_category": false,
+      "is_valid_subcat": true,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "ok": true,
+        "returned": "CMP:LAP"
+      }
+    },
+    {
+      "input": "A2Z",
+      "is_valid_category": true,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "ok": true,
+        "returned": "A2Z"
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "A2Z:999",
+      "is_valid_category": false,
+      "is_valid_subcat": true,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "ok": true,
+        "returned": "A2Z:999"
+      }
+    },
+    {
+      "input": "ZZZ:ZZZ",
+      "is_valid_category": false,
+      "is_valid_subcat": true,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "ok": true,
+        "returned": "ZZZ:ZZZ"
+      }
+    },
+    {
+      "input": "999",
+      "is_valid_category": true,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "ok": true,
+        "returned": "999"
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMP",
+      "is_valid_category": true,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "ok": true,
+        "returned": "CMP"
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CM",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMPX",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMO",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMI",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CM0",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CM1",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "cmp",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "cmp:lap",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMP:",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": ":LAP",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMPLAP",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMP::LAP",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMP:LAP:EXTRA",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMP:LAPX",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CM:LAP",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "CMP:LAP ",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": " CMP:LAP",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    },
+    {
+      "input": "",
+      "is_valid_category": false,
+      "is_valid_subcat": false,
+      "validate_category": {
+        "code": "INVALID_CAT",
+        "ok": false
+      },
+      "validate_subcat": {
+        "code": "INVALID_SUBCAT",
+        "ok": false
+      }
+    }
+  ]
+  '''
+# ---
