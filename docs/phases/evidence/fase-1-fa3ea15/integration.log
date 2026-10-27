@@ -1,0 +1,20 @@
+python -m pytest -m integration
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: <REPO_ROOT>
+configfile: pyproject.toml
+testpaths: tests
+plugins: syrupy-6.1.1, anyio-4.15.1, cov-7.1.0, asyncio-1.4.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 323 items / 285 deselected / 38 selected
+
+tests/integration/test_infra.py ..                                       [  5%]
+tests/integration/test_mcp_client.py ....                                [ 15%]
+tests/integration/test_migration.py .....                                [ 28%]
+tests/integration/test_migration_offline_entrypoint.py ..                [ 34%]
+tests/integration/test_repositories.py ...........                       [ 63%]
+tests/integration/test_seed_null_semantics.py ..                         [ 68%]
+tests/integration/test_taxonomy_coverage_p1.py .....                     [ 81%]
+tests/integration/test_taxonomy_seed.py .......                          [100%]
+
+====================== 38 passed, 285 deselected in 7.41s ======================
