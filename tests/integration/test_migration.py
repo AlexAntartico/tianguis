@@ -1,13 +1,18 @@
 """Pruebas de integración de la migración inicial (``0001_initial_schema``).
 
-Ejercita ``alembic upgrade head`` → ``downgrade base`` → ``upgrade head``
-contra el contenedor Postgres 16 + pgvector real. Los comandos de alembic se
-invocan desde fixtures síncronos (sin loop activo, como exige
-``migrations/env.py``); la inspección del esquema se hace con asyncpg.
+Corrección P2b de la verificación Codex: las pruebas ya no dependen del orden.
+Cada prueba asegura su propio estado con :func:`_ensure_head` (``upgrade head``
+es idempotente: Alembic no hace nada si ya está en ``head``) y el ciclo completo
+``upgrade → downgrade → upgrade`` vive en una única prueba autocontenida
+(:func:`test_migration_cycle__upgrade_downgrade_upgrade_is_self_contained`) que
+restaura ``head`` al final. Los comandos de alembic se invocan de forma síncrona
+(sin loop activo, como exige ``migrations/env.py``); la inspección del esquema se
+hace con asyncpg.
 """
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import asyncpg
@@ -41,25 +46,23 @@ def _alembic_config(url: str) -> Config:
     return cfg
 
 
-@pytest.fixture(scope="module")
-def after_first_upgrade(async_database_url: str) -> str:
-    """Aplica ``upgrade head`` por primera vez (síncrono: sin loop activo)."""
-    command.upgrade(_alembic_config(async_database_url), "head")
-    return async_database_url
+async def _ensure_head(url: str) -> None:
+    """Deja la base en ``head`` (no-op si ya está ahí): pruebas sin orden implícito.
+
+    Corre en un hilo aparte porque ``migrations/env.py`` usa ``asyncio.run`` y no
+    puede ejecutarse dentro del loop del test.
+    """
+    await asyncio.to_thread(command.upgrade, _alembic_config(url), "head")
 
 
-@pytest.fixture(scope="module")
-def after_downgrade(after_first_upgrade: str) -> str:
-    """Baja a ``base`` después de la primera subida."""
-    command.downgrade(_alembic_config(after_first_upgrade), "base")
-    return after_first_upgrade
+async def _upgrade(url: str) -> None:
+    """Aplica ``upgrade head`` de forma explícita (hilo aparte, sin loop activo)."""
+    await asyncio.to_thread(command.upgrade, _alembic_config(url), "head")
 
 
-@pytest.fixture(scope="module")
-def after_second_upgrade(after_downgrade: str) -> str:
-    """Vuelve a aplicar ``upgrade head`` tras el downgrade."""
-    command.upgrade(_alembic_config(after_downgrade), "head")
-    return after_downgrade
+async def _downgrade(url: str) -> None:
+    """Baja a ``base`` de forma explícita (hilo aparte, sin loop activo)."""
+    await asyncio.to_thread(command.downgrade, _alembic_config(url), "base")
 
 
 async def _table_names(conn: asyncpg.Connection) -> set[str]:
@@ -75,8 +78,9 @@ async def _index_defs(conn: asyncpg.Connection) -> dict[str, str]:
 
 
 async def test_upgrade_head__creates_five_tables_and_vector_extension(
-    postgres_dsn: str, after_first_upgrade: str
+    postgres_dsn: str, async_database_url: str
 ) -> None:
+    await _ensure_head(async_database_url)
     conn = await asyncpg.connect(postgres_dsn)
     try:
         tables = await _table_names(conn)
@@ -91,8 +95,9 @@ async def test_upgrade_head__creates_five_tables_and_vector_extension(
 
 
 async def test_upgrade_head__creates_the_three_required_indexes(
-    postgres_dsn: str, after_first_upgrade: str
+    postgres_dsn: str, async_database_url: str
 ) -> None:
+    await _ensure_head(async_database_url)
     conn = await asyncpg.connect(postgres_dsn)
     try:
         index_defs = await _index_defs(conn)
@@ -111,8 +116,9 @@ async def test_upgrade_head__creates_the_three_required_indexes(
 
 
 async def test_upgrade_head__embedding_column_has_vector_udt(
-    postgres_dsn: str, after_first_upgrade: str
+    postgres_dsn: str, async_database_url: str
 ) -> None:
+    await _ensure_head(async_database_url)
     conn = await asyncpg.connect(postgres_dsn)
     try:
         udt_name = await conn.fetchval(
@@ -125,38 +131,45 @@ async def test_upgrade_head__embedding_column_has_vector_udt(
         await conn.close()
 
 
-async def test_downgrade_base__drops_the_five_tables_and_indexes(
-    postgres_dsn: str, after_downgrade: str
+async def test_migration_cycle__upgrade_downgrade_upgrade_is_self_contained(
+    postgres_dsn: str, async_database_url: str
 ) -> None:
-    conn = await asyncpg.connect(postgres_dsn)
+    """Ciclo completo en una sola prueba: baja a base, verifica y restaura head.
+
+    Sustituye a las antiguas ``after_downgrade``/``after_second_upgrade`` con
+    fixtures de módulo cacheados (corrección P2b): ese diseño hacía depender el
+    resultado del orden de ejecución. Aquí el estado se prepara y se restaura
+    dentro de la propia prueba.
+    """
     try:
-        tables = await _table_names(conn)
+        await _downgrade(async_database_url)
+        conn = await asyncpg.connect(postgres_dsn)
+        try:
+            tables = await _table_names(conn)
+            assert not (set(EXPECTED_TABLES) & tables)
 
-        assert not (set(EXPECTED_TABLES) & tables)
+            index_defs = await _index_defs(conn)
+            assert not (set(EXPECTED_INDEXES) & set(index_defs))
+        finally:
+            await conn.close()
 
-        index_defs = await _index_defs(conn)
-        assert not (set(EXPECTED_INDEXES) & set(index_defs))
+        await _upgrade(async_database_url)
+        conn = await asyncpg.connect(postgres_dsn)
+        try:
+            tables = await _table_names(conn)
+            assert set(EXPECTED_TABLES) <= tables
+
+            index_defs = await _index_defs(conn)
+            assert set(EXPECTED_INDEXES) <= set(index_defs)
+        finally:
+            await conn.close()
     finally:
-        await conn.close()
-
-
-async def test_upgrade_head_again__recreates_the_five_tables(
-    postgres_dsn: str, after_second_upgrade: str
-) -> None:
-    conn = await asyncpg.connect(postgres_dsn)
-    try:
-        tables = await _table_names(conn)
-
-        assert set(EXPECTED_TABLES) <= tables
-
-        index_defs = await _index_defs(conn)
-        assert set(EXPECTED_INDEXES) <= set(index_defs)
-    finally:
-        await conn.close()
+        # Restaura el estado compartido pase lo que pase (orden independiente).
+        await _upgrade(async_database_url)
 
 
 async def test_constraints__check_and_foreign_keys_are_enforced_against_postgres(
-    postgres_dsn: str, after_second_upgrade: str
+    postgres_dsn: str, async_database_url: str
 ) -> None:
     """La migración manual crea el CHECK de status y las FK, y Postgres los exige.
 
@@ -164,6 +177,7 @@ async def test_constraints__check_and_foreign_keys_are_enforced_against_postgres
     (con ``SAVEPOINT`` anidados para los statements que deben fallar): no
     contamina el esquema ni los datos compartidos por el resto de la suite.
     """
+    await _ensure_head(async_database_url)
     conn = await asyncpg.connect(postgres_dsn)
     transaction = conn.transaction()
     await transaction.start()
