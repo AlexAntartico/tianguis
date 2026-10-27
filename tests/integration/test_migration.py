@@ -134,7 +134,7 @@ async def test_upgrade_head__embedding_column_has_vector_udt(
 async def test_migration_cycle__upgrade_downgrade_upgrade_is_self_contained(
     postgres_dsn: str, async_database_url: str
 ) -> None:
-    """Ciclo completo en una sola prueba: baja a base, verifica y restaura head.
+    """Ciclo completo: prepara head, baja a base, verifica y restaura head.
 
     Sustituye a las antiguas ``after_downgrade``/``after_second_upgrade`` con
     fixtures de módulo cacheados (corrección P2b): ese diseño hacía depender el
@@ -142,6 +142,14 @@ async def test_migration_cycle__upgrade_downgrade_upgrade_is_self_contained(
     dentro de la propia prueba.
     """
     try:
+        await _ensure_head(async_database_url)
+        conn = await asyncpg.connect(postgres_dsn)
+        try:
+            tables = await _table_names(conn)
+            assert set(EXPECTED_TABLES) <= tables
+        finally:
+            await conn.close()
+
         await _downgrade(async_database_url)
         conn = await asyncpg.connect(postgres_dsn)
         try:
