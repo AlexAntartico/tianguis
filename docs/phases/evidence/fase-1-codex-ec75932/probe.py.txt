@@ -1,0 +1,43 @@
+import asyncio, itertools, json
+from pathlib import Path
+from alembic import command
+from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.autogenerate import compare_metadata
+from sqlalchemy import text
+from testcontainers.postgres import PostgresContainer
+from tianguis.db.session import build_engine, build_sessionmaker
+from tianguis.db.seed import seed_taxonomy
+from tianguis.domain.models import Base
+from tianguis.domain.taxonomy import ALPHABET, is_valid_segment, is_valid_subcat, load_taxonomy
+from jsonschema import Draft202012Validator
+root=Path('<REPO_ROOT>')
+tax=load_taxonomy()
+assert all(is_valid_segment(''.join(x)) for x in itertools.product(ALPHABET, repeat=3))
+bad=['CMP:LAP\n','CMP:LAP\x00','ＣMP:LAP','CMP：LAP','CMP:L\u200bP']
+for ch in 'OI01':
+ for i in [0,1,2,4,5,6]:
+  code=list('CMP:LAP'); code[i]=ch; bad.append(''.join(code))
+assert all(not is_valid_subcat(s) for s in bad)
+for row in tax.rows():
+ if row.attr_schema: Draft202012Validator.check_schema(row.attr_schema)
+print('KEYS: 32768 valid segments; 29 invalid edge cases rejected; SCHEMAS: 42 valid', flush=True)
+schema=next(r.attr_schema for r in tax.rows() if r.code=='SRV:CLA')
+print('SRV:CLA preparatoria errors:', [e.message for e in Draft202012Validator(schema).iter_errors(dict(subject='Matemáticas',level='preparatoria',mode='en_linea'))], flush=True)
+async def probe(url):
+ engine=build_engine(url)
+ try:
+  async with engine.connect() as conn:
+   diff=await conn.run_sync(lambda c:compare_metadata(MigrationContext.configure(c,opts={'compare_type':True,'compare_server_default':True}), Base.metadata))
+   print('ORM_MIGRATION_DIFF',str(diff),flush=True)
+  async with build_sessionmaker(engine)() as session:
+   print('SEED_1',await seed_taxonomy(session,tax),flush=True); await session.commit()
+   print('SEED_2',await seed_taxonomy(session,tax),flush=True); await session.commit()
+   result=await session.execute(text("SELECT count(*), count(*) FILTER (WHERE attr_schema IS NULL), count(*) FILTER (WHERE attr_schema = 'null'::jsonb) FROM categories WHERE parent_code IS NULL"))
+   print('ROOTS total / SQL_NULL / JSON_NULL:', result.one(),flush=True)
+ finally: await engine.dispose()
+with PostgresContainer('pgvector/pgvector:pg16',driver=None) as pg:
+ cfg=Config(str(root/'alembic.ini')); url=pg.get_connection_url().replace('postgresql://','postgresql+asyncpg://'); cfg.set_main_option('sqlalchemy.url',url)
+ command.upgrade(cfg,'head'); command.upgrade(cfg,'head'); print('UPGRADE TWICE OK',flush=True)
+ asyncio.run(probe(url))
+ command.downgrade(cfg,'base'); command.downgrade(cfg,'base'); command.upgrade(cfg,'head'); print('DOWN TWICE / UP OK',flush=True)
