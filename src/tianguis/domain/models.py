@@ -69,7 +69,7 @@ class Category(Base):
     description: Mapped[str] = mapped_column(Text)
     synonyms: Mapped[list[str]] = mapped_column(ARRAY(Text()), server_default=text("'{}'::text[]"))
     excludes: Mapped[list[str]] = mapped_column(ARRAY(Text()), server_default=text("'{}'::text[]"))
-    attr_schema: Mapped[dict[str, Any] | None] = mapped_column(JSONB())
+    attr_schema: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     embedding: Mapped[list[float] | None] = mapped_column(Vector())
 
 

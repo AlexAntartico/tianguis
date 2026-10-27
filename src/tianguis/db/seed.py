@@ -25,7 +25,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tianguis.config import get_settings
@@ -124,6 +124,12 @@ async def seed_taxonomy(session: AsyncSession, taxonomy: Taxonomy) -> SeedResult
     No hace ``commit``: el llamador controla la transacción (el CLI hace commit
     al terminar, los tests usan una transacción con rollback).
     """
+    # Bases sembradas antes del fix P2a guardaban las raíces como JSON 'null';
+    # se normaliza a SQL NULL antes del diff para que una re-siembra repare las
+    # filas legacy y las marque como ``unchanged`` (ambas lecturas son ``None``).
+    await session.execute(
+        text("UPDATE categories SET attr_schema = NULL WHERE attr_schema = 'null'::jsonb")
+    )
     rows = taxonomy.rows()
     codes = [row.code for row in rows]
     result = await session.execute(select(Category).where(Category.code.in_(codes)))
