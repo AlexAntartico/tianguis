@@ -1,0 +1,24 @@
+python -m pytest -m regression
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: <REPO_ROOT>
+configfile: pyproject.toml
+testpaths: tests
+plugins: syrupy-6.1.1, anyio-4.15.1, cov-7.1.0, asyncio-1.4.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 297 items / 270 deselected / 27 selected
+
+tests/regression/test_snapshot_config.py ..                              [  7%]
+tests/regression/test_snapshot_example_ad.py ...                         [ 18%]
+tests/regression/test_snapshot_fixtures.py ......                        [ 40%]
+tests/regression/test_snapshot_mcp_server.py .                           [ 44%]
+tests/regression/test_snapshot_mcp_test_client.py ....                   [ 59%]
+tests/regression/test_snapshot_repositories.py .....                     [ 77%]
+tests/regression/test_snapshot_schema.py .                               [ 81%]
+tests/regression/test_snapshot_seed.py ...                               [ 92%]
+tests/regression/test_snapshot_taxonomy.py .                             [ 96%]
+tests/regression/test_snapshot_taxonomy_validation.py .                  [100%]
+
+--------------------------- snapshot report summary ----------------------------
+23 snapshots passed.
+====================== 27 passed, 270 deselected in 9.66s ======================

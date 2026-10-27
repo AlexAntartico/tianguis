@@ -15,9 +15,11 @@ Reglas de trabajo y política de pruebas: [`AGENTS.md`](AGENTS.md).
 
 ## Estado del proyecto
 
-**Fase 0 completada**: esqueleto, calidad, CI y pruebas semilla. Todavía **no hay
-lógica de negocio** (ni esquema de datos ni herramientas del contrato MCP).
-Siguiente: Fase 1 (esquema de datos, migraciones y taxonomía).
+**Fase 1 completada**: esquema de datos con migraciones Alembic (5 tablas y
+extensión `pgvector`), taxonomía inicial `CAT:SUB` (10 categorías, 42
+subcategorías, con `attr_schema` por subcategoría), comando de seed idempotente
+(`make seed`) y repositorios async de taxonomía y anuncios. Todavía **no hay
+herramientas del contrato MCP** (§4): llegan en la Fase 2.
 
 ## Stack
 
