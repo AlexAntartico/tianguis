@@ -30,7 +30,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, Final
+from typing import Annotated, Any, Final
 
 import structlog
 from jsonschema import Draft202012Validator
@@ -38,7 +38,7 @@ from jsonschema.exceptions import ValidationError as JsonValidationError
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.fastmcp.tools.base import Tool
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -534,7 +534,7 @@ async def close_ad_impl(services: ToolServices, *, ad_id: str) -> str:
 
 
 class StableJsonErrorTool(Tool):
-    """Tool cuyo error de negocio viaja como JSON puro (plan D1).
+    """Tool cuyo error de negocio viaja como JSON puro (plan D1; D18 sustituye a D12).
 
     ``Tool.run`` del SDK envuelve TODA excepción con el prefijo
     ``"Error executing tool <name>: "``; el contrato D1 exige que el contenido
@@ -542,9 +542,18 @@ class StableJsonErrorTool(Tool):
     envoltorio re-lanza el :class:`TianguisError` original (cuyo ``str`` ya es
     ese JSON) en lugar del ``ToolError`` prefijado.
 
-    Cualquier otro fallo inesperado (p. ej. caída de Redis/Postgres) se
-    convierte en ``INTERNAL`` con detail fijo: el cliente jamás recibe texto
-    de infraestructura ni rutas (D1/D8); el detalle se queda en el log.
+    Cuando la causa es :class:`pydantic.ValidationError` (validación de
+    argumentos en la frontera del SDK; plan D18), se normaliza a
+    ``TianguisError(SCHEMA_VIOLATION, "invalid arguments")``: detail FIJO y
+    saneado — sin prefijo del SDK, sin eco de ``input_value`` ni nombres de
+    campos externos — con UNA línea de log ``tool_call``
+    (``result=SCHEMA_VIOLATION``, ``error_type="ValidationError"``).
+
+    Los :class:`ToolError` del SDK lanzados directamente (sin causa propia) se
+    re-lanzan tal cual; cualquier otro fallo inesperado (p. ej. caída de
+    Redis/Postgres) se convierte en ``INTERNAL`` con detail fijo: el cliente
+    jamás recibe texto de infraestructura ni rutas (D1/D8); el detalle se
+    queda en el log.
     """
 
     async def run(
@@ -560,8 +569,19 @@ class StableJsonErrorTool(Tool):
             cause = exc.__cause__
             if isinstance(cause, TianguisError):
                 raise cause from None
-            if cause is None or isinstance(cause, (ToolError, ValidationError)):
-                # Errores del propio SDK (validación de argumentos, etc.).
+            if isinstance(cause, ValidationError):
+                # Validación de argumentos de la frontera del SDK (D18):
+                # SCHEMA_VIOLATION con detail fijo y saneado, sin eco del input.
+                structlog.get_logger(_TOOLS_LOGGER).error(
+                    "tool_call",
+                    tool=self.name,
+                    agent_id=None,
+                    result=SCHEMA_VIOLATION,
+                    error_type="ValidationError",
+                )
+                raise TianguisError(SCHEMA_VIOLATION, "invalid arguments") from None
+            if cause is None or isinstance(cause, ToolError):
+                # ToolError directo del SDK o de la función (sin causa propia).
                 raise
             structlog.get_logger(_TOOLS_LOGGER).error(
                 "tool_call",
@@ -616,7 +636,7 @@ def register_tools(app: FastMCP[Any], services: ToolServices) -> None:
         subcat: str,
         filters: dict[str, Any] | None = None,
         cursor: str | None = None,
-        limit: int = 25,
+        limit: Annotated[int, Field(strict=True)] = 25,
     ) -> str:
         """search_ads(subcat, filters?, cursor?, limit<=25) → lista compacta + next_cursor."""
         return await search_ads_impl(
@@ -627,7 +647,9 @@ def register_tools(app: FastMCP[Any], services: ToolServices) -> None:
         """get_ad(ad_id) → metadatos + untrusted_text separado."""
         return await get_ad_impl(services, ad_id=ad_id)
 
-    async def my_ads(cursor: str | None = None, limit: int = 25) -> str:
+    async def my_ads(
+        cursor: str | None = None, limit: Annotated[int, Field(strict=True)] = 25
+    ) -> str:
         """my_ads(cursor?, limit<=25) → gestión de los propios anuncios."""
         return await my_ads_impl(services, cursor=cursor, limit=limit)
 

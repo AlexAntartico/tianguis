@@ -25,6 +25,7 @@ from tianguis.config import Settings
 from tianguis.db.cache import TaxonomyCache
 from tianguis.db.repositories import AdsRepository
 from tianguis.domain.models import Ad, Category
+from tianguis.mcp_server.app import build_server
 from tianguis.mcp_server.auth import (
     AgentAuth,
     set_current_agent,
@@ -1261,20 +1262,68 @@ async def test_stable_json_error_tool__maps_unexpected_error_to_internal() -> No
     assert "Error executing tool" not in text
 
 
-async def test_stable_json_error_tool__keeps_sdk_tool_error_untouched() -> None:
-    """ToolError del SDK (validación de argumentos) conserva su comportamiento."""
+async def test_stable_json_error_tool__validation_error_is_schema_violation() -> None:
+    """F2-03 (D18): ValidationError de argumentos del SDK → SCHEMA_VIOLATION saneado.
 
-    def sdk_style(a: int) -> str:
+    Falta un requerido (``run({})``) y tipo incorrecto (``run({"a": "x"})``)
+    producen ``TianguisError`` con código ``SCHEMA_VIOLATION`` y detail FIJO
+    ``invalid arguments``: sin prefijo ``Error executing tool``, sin texto de
+    pydantic (``validation errors``) y sin eco de ``input_value``.
+    """
+
+    def f(a: int) -> str:
         return "x"
 
-    tool = StableJsonErrorTool.from_function(sdk_style, name="sdk_style", description="d")
+    tool = StableJsonErrorTool.from_function(f, name="f", description="d")
 
-    with pytest.raises(ToolError) as excinfo:
-        await tool.run({})  # falta 'a': ValidationError de pydantic → prefijo del SDK
+    for arguments in ({}, {"a": "x"}):
+        with pytest.raises(TianguisError) as excinfo:
+            await tool.run(arguments)
 
-    assert type(excinfo.value) is ToolError
-    assert str(excinfo.value).startswith("Error executing tool sdk_style:")
-    assert "INTERNAL" not in str(excinfo.value)
+        assert excinfo.value.code == SCHEMA_VIOLATION
+        text = str(excinfo.value)
+        assert text == '{"error":{"code":"SCHEMA_VIOLATION","detail":"invalid arguments"}}'
+        assert "validation errors" not in text
+        assert "input_value" not in text
+        assert "Error executing tool" not in text
+        assert "Field required" not in text
+
+
+async def test_register_tools__strict_limit_rejects_coercions_at_boundary() -> None:
+    """F2-03 (D18): ``limit`` estricto en la frontera de search_ads/my_ads.
+
+    ``limit=True`` y ``limit="2"`` NO se coercionan: pydantic (strict) los
+    rechaza → ValidationError del SDK → SCHEMA_VIOLATION ``invalid arguments``
+    ANTES de tocar la DB/servicios. Con ``limit`` 1 y 25 la validación de
+    argumentos PASA: el error es el del guard (UNAUTHORIZED sin agente), no
+    de la frontera de argumentos.
+    """
+    components = build_server(Settings(_env_file=None))
+    tools = components.app._tool_manager._tools
+    arguments_by_tool: dict[str, list[dict[str, Any]]] = {
+        "search_ads": [{"subcat": "CMP:LAP", "limit": True}, {"subcat": "CMP:LAP", "limit": "2"}],
+        "my_ads": [{"limit": True}, {"limit": "2"}],
+    }
+    try:
+        for name, invalid in arguments_by_tool.items():
+            tool = tools[name]
+            with _current_agent():
+                for arguments in invalid:
+                    exc, payload = await _error_code(tool.run, arguments)
+                    assert exc.code == SCHEMA_VIOLATION, (name, arguments, str(exc))
+                    assert payload == {
+                        "error": {"code": "SCHEMA_VIOLATION", "detail": "invalid arguments"}
+                    }
+            # Sin agente: 1 y 25 pasan la frontera y el error es el del guard.
+            for limit in (1, 25):
+                arguments = {"limit": limit}
+                if name == "search_ads":
+                    arguments = {"subcat": "CMP:LAP", "limit": limit}
+                exc, _payload = await _error_code(tool.run, arguments)
+                assert exc.code == UNAUTHORIZED, (name, limit, str(exc))
+    finally:
+        await components.engine.dispose()
+        await components.redis.aclose()
 
 
 async def test_stable_json_error_tool__keeps_tool_error_raised_by_fn_untouched() -> None:

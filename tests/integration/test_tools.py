@@ -24,6 +24,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from mcp.types import CallToolResult
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
 from tests.integration.mcp_test_client import MCPTestClient
@@ -766,3 +767,105 @@ async def test_post_search_get_my_ads__untrusted_boundary(
         assert error["code"] == SCHEMA_VIOLATION
         assert error["detail"] == "attribute 'ram_gb': expected integer"
         _assert_markers_only_inside_untrusted_text(error, "MRK_E")
+
+
+# --- 14. F2-03 (D18): argumentos inválidos → SCHEMA_VIOLATION estable -----------------
+
+
+async def _assert_invalid_argument(result: CallToolResult, *, detail: str) -> None:
+    """Argumento inválido: isError + JSON SCHEMA_VIOLATION saneado (D18).
+
+    El texto del error jamás lleva prefijo del SDK, texto de pydantic
+    (``validation errors``), eco del input (``input_value``) ni URLs del SDK
+    (``errors.pydantic``).
+    """
+    assert result.isError is True
+    text = result.content[0].text  # type: ignore[union-attr]
+    assert "Error executing tool" not in text
+    assert "validation errors" not in text
+    assert "input_value" not in text
+    assert "errors.pydantic" not in text
+    assert "Traceback" not in text
+    assert json.loads(text) == {"error": {"code": SCHEMA_VIOLATION, "detail": detail}}
+
+
+async def _count_ads(components: ServerComponents) -> int:
+    """Filas de la tabla ``ads`` (para probar que nada inválido escribe)."""
+    async with components.sessionmaker() as session:
+        result = await session.execute(text("SELECT count(*) FROM ads"))
+        return int(result.scalar_one())
+
+
+async def test_tools__strict_arguments_over_http(
+    seeded_services: tuple[str, str],
+) -> None:
+    """F2-03 (D18): validación REAL del transporte; sin coerciones de limit.
+
+    - ``post_ad`` incompleto y ``subcat`` objeto → SCHEMA_VIOLATION
+      ``invalid arguments`` (ValidationError de la frontera del SDK,
+      normalizada; nunca llega a la herramienta).
+    - ``search_ads`` con ``limit=true``/``"2"`` → SCHEMA_VIOLATION
+      ``invalid arguments`` (frontera estricta: pydantic los rechaza ANTES
+      de tocar la DB); ``limit=0``/``26`` pasan la frontera y los rechaza el
+      guard con detail propio ``limit must be between 1 and 25``.
+    - ``limit=1`` y ``limit=25`` → éxito real (isError False).
+    - Ningún request inválido escribe en la base: el conteo de ``ads`` es
+      igual antes y después de toda la ráfaga inválida.
+    """
+    async_url, redis_url = seeded_services
+    async with (
+        _components(async_url, redis_url) as components,
+        _agent(await _create_agent(components, "agent-strict-args")),
+    ):
+        client = MCPTestClient(components.app)
+
+        ads_before = await _count_ads(components)
+
+        # Ráfaga inválida completa: ninguna debe escribir en la base.
+        # post_ad incompleto (faltan title/body/attributes): frontera del SDK.
+        await _assert_invalid_argument(
+            await client.call_tool("post_ad", {"subcat": "CMP:LAP"}),
+            detail="invalid arguments",
+        )
+        # subcat como objeto externo: ValidationError de la frontera; jamás
+        # se refleja el objeto en el error.
+        await _assert_invalid_argument(
+            await client.call_tool(
+                "post_ad",
+                {"subcat": {"x": 1}, "title": "t", "body": "b", "attributes": {}},
+            ),
+            detail="invalid arguments",
+        )
+        # Coerciones prohibidas en la frontera estricta (limit bool/string).
+        await _assert_invalid_argument(
+            await client.call_tool("search_ads", {"subcat": "CMP:LAP", "limit": True}),
+            detail="invalid arguments",
+        )
+        await _assert_invalid_argument(
+            await client.call_tool("search_ads", {"subcat": "CMP:LAP", "limit": "2"}),
+            detail="invalid arguments",
+        )
+        # Rango: pasan la frontera y los rechaza _validate_tool_limit (guard).
+        await _assert_invalid_argument(
+            await client.call_tool("search_ads", {"subcat": "CMP:LAP", "limit": 0}),
+            detail="limit must be between 1 and 25",
+        )
+        await _assert_invalid_argument(
+            await client.call_tool("search_ads", {"subcat": "CMP:LAP", "limit": 26}),
+            detail="limit must be between 1 and 25",
+        )
+        # my_ads: la misma frontera estricta.
+        await _assert_invalid_argument(
+            await client.call_tool("my_ads", {"limit": True}),
+            detail="invalid arguments",
+        )
+
+        # Ninguna escritura: el conteo de ads no cambió.
+        assert await _count_ads(components) == ads_before
+
+        # Límites válidos: la validación de argumentos pasa y hay éxito real.
+        for limit in (1, 25):
+            result = await client.call_tool("search_ads", {"subcat": "CMP:LAP", "limit": limit})
+            assert result.isError is False, limit
+            mine = await client.call_tool("my_ads", {"limit": limit})
+            assert mine.isError is False, limit

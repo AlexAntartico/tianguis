@@ -27,6 +27,7 @@ from tianguis.config import Settings
 from tianguis.db.cache import TaxonomyCache
 from tianguis.db.repositories import AdsRepository
 from tianguis.domain.models import Ad, Category
+from tianguis.mcp_server.app import build_server
 from tianguis.mcp_server.auth import AgentAuth, set_current_agent
 from tianguis.mcp_server.auth import _current_agent as _agent_var
 from tianguis.mcp_server.errors import TianguisError
@@ -607,3 +608,58 @@ async def test_tools__untrusted_text_golden(snapshot: SnapshotAssertion) -> None
     }
 
     assert canonical_json(observable) == snapshot
+
+
+# --- F2-03 (D18): dorado de los errores de argumentos inválidos ---------------------
+
+
+async def _boundary_error(tool: Any, arguments: dict[str, Any]) -> str:
+    """Ejecuta un tool registrado esperando ``TianguisError``; devuelve su JSON."""
+    with pytest.raises(TianguisError) as excinfo:
+        await tool.run(arguments)
+    return str(excinfo.value)
+
+
+async def test_tools__argument_errors_golden(snapshot: SnapshotAssertion) -> None:
+    """F2-03 (D18): congela los payloads de error del corpus de argumentos inválidos.
+
+    Corpus fijo contra los wrappers REALES registrados por ``register_tools``
+    (``build_server`` sin tocar DB: la validación de la frontera ocurre antes
+    de cualquier servicio): post_ad incompleto, subcat objeto, limit=true y
+    limit="2" (search_ads) y limit=true (my_ads). Dorados compactos: JSON
+    estable SCHEMA_VIOLATION ``invalid arguments`` — sin prefijo del SDK, sin
+    texto externo, sin eco de ``input_value`` ni URLs del SDK
+    (``https://errors.pydantic...``).
+    """
+    components = build_server(Settings(_env_file=None))
+    tools = components.app._tool_manager._tools
+    try:
+        raw_errors = {
+            "post_ad_incomplete": await _boundary_error(tools["post_ad"], {"subcat": "CMP:LAP"}),
+            "post_ad_subcat_object": await _boundary_error(
+                tools["post_ad"],
+                {"subcat": {"x": 1}, "title": "t", "body": "b", "attributes": {}},
+            ),
+            "search_ads_limit_true": await _boundary_error(
+                tools["search_ads"], {"subcat": "CMP:LAP", "limit": True}
+            ),
+            "search_ads_limit_string": await _boundary_error(
+                tools["search_ads"], {"subcat": "CMP:LAP", "limit": "2"}
+            ),
+            "my_ads_limit_true": await _boundary_error(tools["my_ads"], {"limit": True}),
+        }
+    finally:
+        await components.engine.dispose()
+        await components.redis.aclose()
+
+    # Saneado: nada del SDK ni eco del input en NINGÚN payload.
+    for raw in raw_errors.values():
+        assert "Error executing tool" not in raw
+        assert "validation errors" not in raw
+        assert "input_value" not in raw
+        assert "errors.pydantic" not in raw
+        assert json.loads(raw) == {
+            "error": {"code": "SCHEMA_VIOLATION", "detail": "invalid arguments"}
+        }
+
+    assert canonical_json(raw_errors) == snapshot

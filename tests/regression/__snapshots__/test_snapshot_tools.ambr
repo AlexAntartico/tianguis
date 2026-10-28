@@ -247,6 +247,17 @@
   }
   '''
 # ---
+# name: test_tools__argument_errors_golden
+  '''
+  {
+    "my_ads_limit_true": "{\"error\":{\"code\":\"SCHEMA_VIOLATION\",\"detail\":\"invalid arguments\"}}",
+    "post_ad_incomplete": "{\"error\":{\"code\":\"SCHEMA_VIOLATION\",\"detail\":\"invalid arguments\"}}",
+    "post_ad_subcat_object": "{\"error\":{\"code\":\"SCHEMA_VIOLATION\",\"detail\":\"invalid arguments\"}}",
+    "search_ads_limit_string": "{\"error\":{\"code\":\"SCHEMA_VIOLATION\",\"detail\":\"invalid arguments\"}}",
+    "search_ads_limit_true": "{\"error\":{\"code\":\"SCHEMA_VIOLATION\",\"detail\":\"invalid arguments\"}}"
+  }
+  '''
+# ---
 # name: test_tools__untrusted_text_golden
   '''
   {
