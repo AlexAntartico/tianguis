@@ -7,7 +7,7 @@ Detecta identificadores locales que no deben versionarse:
   Windows (``C:\\...``). El patrón de Windows exige que la letra de unidad no
   esté precedida de otro carácter alfanumérico, para no confundirla con
   secuencias de escape dentro de cadenas (p. ej. ``"categories:\\n"``).
-- ``uuid``: identificadores con formato UUID v4 (8-4-4-4-12 hex). Los UUIDs
+- ``uuid``: identificadores con formato UUID (8-4-4-4-12 hex). Los UUIDs
   sintéticos de los fixtures de prueba se eximen vía ``.leakignore``.
 
 Las excepciones explícitas viven en ``.leakignore`` (una por línea):
@@ -34,7 +34,9 @@ from pathlib import Path
 #: Patrones de fuga, por nombre estable (se usan en ``.leakignore``).
 PATTERNS: dict[str, re.Pattern[str]] = {
     "ruta_absoluta": re.compile(r"/home/|/Users/|/mnt/|(?<![A-Za-z0-9])[A-Za-z]:\\"),
-    "uuid": re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"),
+    "uuid": re.compile(
+        r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.IGNORECASE
+    ),
 }
 
 #: Directorios que nunca se escanean (cachés, entornos y artefactos locales).

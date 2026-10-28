@@ -105,3 +105,17 @@ def test_check_leaks__the_real_repository_is_clean() -> None:
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "sin fugas detectadas" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "identifier",
+    [
+        "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
+        "3f2504E0-4F89-41d3-9A0c-0305e82C3301",
+    ],
+)
+def test_scan_text__uuid_case_variants_through_cli(tmp_path: Path, identifier: str) -> None:
+    _prepare_repo(tmp_path, {"id.txt": identifier})
+    result = _run_make_check_leaks(tmp_path)
+    assert result.returncode != 0
+    assert f"id.txt:1: [uuid] {identifier}" in result.stdout

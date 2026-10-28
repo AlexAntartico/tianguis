@@ -53,3 +53,11 @@ def test_leakignore__exempts_the_regression_fixture_in_the_real_repo() -> None:
 
     for pattern in ("ruta_absoluta", "uuid"):
         assert is_exempt(FIXTURE_PATH, pattern, exemptions), pattern
+
+
+def test_scan_text__uppercase_uuid_golden() -> None:
+    identifier = "3F2504E0-4F89-41D3-9A0C-0305E82C3301"
+    findings = scan_text("id.txt", identifier, [])
+    assert [(f.path, f.line_number, f.pattern, f.line) for f in findings] == [
+        ("id.txt", 1, "uuid", identifier)
+    ]

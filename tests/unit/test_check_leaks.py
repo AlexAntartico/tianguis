@@ -195,3 +195,14 @@ def test_main__defaults_to_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.chdir(tmp_path)
 
     assert main([]) == 0
+
+
+@pytest.mark.parametrize(
+    "identifier",
+    [
+        "3F2504E0-4F89-41D3-9A0C-0305E82C3301",
+        "3f2504E0-4F89-41d3-9A0c-0305e82C3301",
+    ],
+)
+def test_scan_text__detects_uuid_case_variants(identifier: str) -> None:
+    assert [f.pattern for f in scan_text("f.txt", identifier, [])] == ["uuid"]
