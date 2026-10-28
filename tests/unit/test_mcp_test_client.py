@@ -23,10 +23,19 @@ def test_build_test_app__wraps_real_create_app_with_single_test_tool() -> None:
     assert app.settings.streamable_http_path == "/mcp"
 
 
-async def test_build_test_app__registers_only_the_echo_tool() -> None:
+async def test_build_test_app__registers_echo_plus_fase2_tools() -> None:
+    """Desde la Fase 2 el app de pruebas expone test_echo + las 6 herramientas."""
     tools = await build_test_app().list_tools()
 
-    assert [tool.name for tool in tools] == [TEST_TOOL_NAME]
+    assert sorted(tool.name for tool in tools) == [
+        "close_ad",
+        "get_ad",
+        "list_taxonomy",
+        "my_ads",
+        "post_ad",
+        "search_ads",
+        TEST_TOOL_NAME,
+    ]
 
 
 async def test_echo__returns_received_text() -> None:
@@ -59,7 +68,7 @@ async def test_mcp_test_client__initialize_returns_server_info() -> None:
 async def test_mcp_test_client__list_tools_exposes_test_tool() -> None:
     result = await MCPTestClient(build_test_app()).list_tools()
 
-    assert [tool.name for tool in result.tools] == [TEST_TOOL_NAME]
+    assert TEST_TOOL_NAME in [tool.name for tool in result.tools]
 
 
 async def test_mcp_test_client__call_tool_roundtrip() -> None:
@@ -84,4 +93,4 @@ async def test_mcp_test_client__session_yields_initialized_session() -> None:
     async with client.session() as session:
         tools = await session.list_tools()
 
-    assert [tool.name for tool in tools.tools] == [TEST_TOOL_NAME]
+    assert TEST_TOOL_NAME in [tool.name for tool in tools.tools]

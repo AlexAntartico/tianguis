@@ -38,6 +38,30 @@
   {
     "tools": [
       {
+        "description": "Lista la taxonomía de clasificados: todas las claves (categorías CAT y subcategorías CAT:SUB) o, con 'cat', solo las subcategorías hijas de esa categoría.",
+        "name": "list_taxonomy"
+      },
+      {
+        "description": "Publica un anuncio en una subcategoría 'CAT:SUB'. Requiere title, body y attributes que respeten el attr_schema de la subcategoría; price, currency (3 letras mayúsculas) y location son opcionales. Devuelve ad_id y status 'pending'.",
+        "name": "post_ad"
+      },
+      {
+        "description": "Busca anuncios visibles (pending o live) de una subcategoría 'CAT:SUB' con paginación por cursor firmado. 'filters' es igualdad exacta sobre claves de primer nivel de attributes; limit entre 1 y 25.",
+        "name": "search_ads"
+      },
+      {
+        "description": "Devuelve los metadatos de un anuncio por ad_id. El texto del agente (title y body) viaja SIEMPRE separado en 'untrusted_text'.",
+        "name": "get_ad"
+      },
+      {
+        "description": "Lista los anuncios del agente autenticado (todos los estados) con paginación por cursor firmado; limit entre 1 y 25.",
+        "name": "my_ads"
+      },
+      {
+        "description": "Cierra un anuncio propio por ad_id. Idempotente si ya está closed; un anuncio rejected no se puede cerrar.",
+        "name": "close_ad"
+      },
+      {
         "description": "Devuelve el texto recibido (solo pruebas).",
         "name": "test_echo"
       }

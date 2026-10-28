@@ -21,7 +21,8 @@ async def test_mcp_client__lists_registered_tools(
 ) -> None:
     result = await mcp_client.list_tools()
 
-    assert [tool.name for tool in result.tools] == [test_tool_name]
+    # Desde la Fase 2 el app de pruebas expone test_echo + las 6 herramientas.
+    assert test_tool_name in [tool.name for tool in result.tools]
 
 
 async def test_mcp_client__calls_tool_roundtrip(
@@ -59,5 +60,5 @@ async def test_canonical_json__serializes_real_mcp_tool_listing(
 
     rendered = canonical_json({"tools": [tool.name for tool in result.tools]})
 
-    assert json.loads(rendered) == {"tools": [test_tool_name]}
-    assert rendered == canonical_json({"tools": [test_tool_name]})
+    assert test_tool_name in json.loads(rendered)["tools"]
+    assert rendered == canonical_json(json.loads(rendered))

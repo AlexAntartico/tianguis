@@ -1,0 +1,231 @@
+# serializer version: 1
+# name: test_ads_repository__search_visible_paging_golden_snapshot
+  '''
+  {
+    "page": [
+      {
+        "ad_id": "<uuid>",
+        "created_at": "<iso>",
+        "status": "live"
+      },
+      {
+        "ad_id": "<uuid>",
+        "created_at": "<iso>",
+        "status": "live"
+      }
+    ],
+    "position": {
+      "ad_id": "<uuid>",
+      "created_at": "<iso>"
+    }
+  }
+  '''
+# ---
+# name: test_close_ad_impl__forbidden_error_snapshot
+  '''
+  {
+    "normalized": {
+      "error": {
+        "code": "FORBIDDEN",
+        "detail": "not the ad owner"
+      }
+    },
+    "raw": "{\"error\":{\"code\":\"FORBIDDEN\",\"detail\":\"not the ad owner\"}}"
+  }
+  '''
+# ---
+# name: test_close_ad_impl__happy_path_snapshot
+  '''
+  {
+    "ad_id": "<uuid>",
+    "status": "closed"
+  }
+  '''
+# ---
+# name: test_get_ad_impl__happy_path_snapshot
+  '''
+  {
+    "ad_id": "<uuid>",
+    "attributes": {
+      "ram": 16
+    },
+    "created_at": "<iso>",
+    "status": "pending",
+    "subcat": "CMP:LAP",
+    "untrusted_text": {
+      "body": "body-1",
+      "title": "title-1"
+    }
+  }
+  '''
+# ---
+# name: test_get_ad_impl__not_found_error_snapshot
+  '''
+  {
+    "normalized": {
+      "error": {
+        "code": "NOT_FOUND",
+        "detail": "ad not found"
+      }
+    },
+    "raw": "{\"error\":{\"code\":\"NOT_FOUND\",\"detail\":\"ad not found\"}}"
+  }
+  '''
+# ---
+# name: test_get_ad_impl__unauthorized_error_snapshot
+  '''
+  {
+    "normalized": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "detail": "missing or invalid agent token"
+      }
+    },
+    "raw": "{\"error\":{\"code\":\"UNAUTHORIZED\",\"detail\":\"missing or invalid agent token\"}}"
+  }
+  '''
+# ---
+# name: test_list_taxonomy_impl__happy_path_snapshot
+  '''
+  [
+    {
+      "attr_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "ram": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ram"
+        ],
+        "type": "object"
+      },
+      "code": "CMP:LAP",
+      "description": "description CMP:LAP",
+      "name": "name CMP:LAP",
+      "parent_code": "CMP"
+    },
+    {
+      "attr_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "ram": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ram"
+        ],
+        "type": "object"
+      },
+      "code": "CMP:CEL",
+      "description": "description CMP:CEL",
+      "name": "name CMP:CEL",
+      "parent_code": "CMP"
+    }
+  ]
+  '''
+# ---
+# name: test_list_taxonomy_impl__invalid_cat_error_snapshot
+  '''
+  {
+    "normalized": {
+      "error": {
+        "code": "INVALID_CAT",
+        "detail": "invalid category code"
+      }
+    },
+    "raw": "{\"error\":{\"code\":\"INVALID_CAT\",\"detail\":\"invalid category code\"}}"
+  }
+  '''
+# ---
+# name: test_my_ads_impl__happy_path_snapshot
+  '''
+  {
+    "ads": [
+      {
+        "ad_id": "<uuid>",
+        "status": "live",
+        "title": "title-1"
+      }
+    ],
+    "next_cursor": "<cursor>"
+  }
+  '''
+# ---
+# name: test_post_ad_impl__happy_path_snapshot
+  '''
+  {
+    "ad_id": "<uuid>",
+    "status": "pending"
+  }
+  '''
+# ---
+# name: test_post_ad_impl__invalid_subcat_error_snapshot
+  '''
+  {
+    "normalized": {
+      "error": {
+        "code": "INVALID_SUBCAT",
+        "detail": "invalid subcategory code"
+      }
+    },
+    "raw": "{\"error\":{\"code\":\"INVALID_SUBCAT\",\"detail\":\"invalid subcategory code\"}}"
+  }
+  '''
+# ---
+# name: test_post_ad_impl__schema_violation_error_snapshot
+  '''
+  {
+    "normalized": {
+      "error": {
+        "code": "SCHEMA_VIOLATION",
+        "detail": "attribute 'ram': 'abc' is not of type 'number'"
+      }
+    },
+    "raw": "{\"error\":{\"code\":\"SCHEMA_VIOLATION\",\"detail\":\"attribute 'ram': 'abc' is not of type 'number'\"}}"
+  }
+  '''
+# ---
+# name: test_search_ads_impl__happy_path_snapshot
+  '''
+  {
+    "ads": [
+      {
+        "ad_id": "<uuid>",
+        "currency": "MXN",
+        "location": "CDMX",
+        "price": 100.0,
+        "status": "live",
+        "title": "title-1"
+      }
+    ],
+    "next_cursor": "<cursor>"
+  }
+  '''
+# ---
+# name: test_search_ads_impl__rate_limited_error_snapshot
+  '''
+  {
+    "normalized": {
+      "error": {
+        "code": "RATE_LIMITED",
+        "detail": "rate limit exceeded",
+        "retry_after": "<seconds>"
+      }
+    },
+    "raw": "{\"error\":{\"code\":\"RATE_LIMITED\",\"detail\":\"rate limit exceeded\",\"retry_after\":8}}"
+  }
+  '''
+# ---
+# name: test_serve_main__uvicorn_invocation_golden_snapshot
+  '''
+  {
+    "app_type": "BearerAuthMiddleware",
+    "host": "127.0.0.1",
+    "log_config": null,
+    "port": 8321
+  }
+  '''
+# ---

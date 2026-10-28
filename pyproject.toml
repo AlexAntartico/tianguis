@@ -25,6 +25,8 @@ dependencies = [
   "jsonschema>=4.23",
   # Logs estructurados de la Fase 2 (docs/ARCHITECTURE.md §7: structlog).
   "structlog>=24.1",
+  # Sirve el Streamable HTTP (dependencia transitiva de mcp, declarada para serve.py).
+  "uvicorn>=0.32",
 ]
 
 [project.optional-dependencies]

@@ -13,7 +13,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Final
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tianguis.domain.models import Ad, Agent, Category
@@ -148,6 +148,88 @@ class AdsRepository:
             page = rows[:limit]
             last = page[-1]
             return page, _encode_cursor(last.created_at, last.id)
+        return rows, None
+
+    async def search_visible(
+        self,
+        subcat_code: str,
+        *,
+        limit: int = 25,
+        cursor: tuple[datetime, uuid.UUID] | None = None,
+        filters: dict[str, Any] | None = None,
+    ) -> tuple[list[Ad], tuple[datetime, uuid.UUID] | None]:
+        """Anuncios con status IN ('pending','live') de la subcategoría (D5).
+
+        Keyset por (created_at DESC, id DESC). ``filters``: igualdad exacta por
+        contención JSONB (Ad.attributes.contains(filters)) solo si es dict no vacío.
+        Devuelve (filas, posición_del_último) donde la posición es None si no hay
+        más resultados. ``limit`` se valida con _validate_limit.
+        """
+        _validate_limit(limit)
+        conditions: list[ColumnElement[bool]] = [
+            Ad.subcat_code == subcat_code,
+            Ad.status.in_(("pending", "live")),
+        ]
+        if filters:
+            conditions.append(Ad.attributes.contains(filters))
+        if cursor is not None:
+            cursor_created_at, cursor_id = cursor
+            conditions.append(
+                or_(
+                    Ad.created_at < cursor_created_at,
+                    and_(Ad.created_at == cursor_created_at, Ad.id < cursor_id),
+                )
+            )
+        stmt = (
+            select(Ad)
+            .where(*conditions)
+            .order_by(Ad.created_at.desc(), Ad.id.desc())
+            .limit(limit + 1)
+        )
+        result = await self._session.execute(stmt)
+        return self._page_with_position(list(result.scalars().all()), limit)
+
+    async def list_by_agent(
+        self,
+        agent_id: uuid.UUID,
+        *,
+        limit: int = 25,
+        cursor: tuple[datetime, uuid.UUID] | None = None,
+    ) -> tuple[list[Ad], tuple[datetime, uuid.UUID] | None]:
+        """Anuncios del agente (todos los estados), mismo keyset que search_visible."""
+        _validate_limit(limit)
+        conditions: list[ColumnElement[bool]] = [Ad.agent_id == agent_id]
+        if cursor is not None:
+            cursor_created_at, cursor_id = cursor
+            conditions.append(
+                or_(
+                    Ad.created_at < cursor_created_at,
+                    and_(Ad.created_at == cursor_created_at, Ad.id < cursor_id),
+                )
+            )
+        stmt = (
+            select(Ad)
+            .where(*conditions)
+            .order_by(Ad.created_at.desc(), Ad.id.desc())
+            .limit(limit + 1)
+        )
+        result = await self._session.execute(stmt)
+        return self._page_with_position(list(result.scalars().all()), limit)
+
+    @staticmethod
+    def _page_with_position(
+        rows: list[Ad], limit: int
+    ) -> tuple[list[Ad], tuple[datetime, uuid.UUID] | None]:
+        """Corta la página a ``limit`` y devuelve la posición del último elemento.
+
+        La consulta trae ``limit + 1`` filas: si llega más de ``limit`` hay
+        página siguiente y la posición es ``(created_at, id)`` del último de la
+        página; si no, la posición es ``None``.
+        """
+        if len(rows) > limit:
+            page = rows[:limit]
+            last = page[-1]
+            return page, (last.created_at, last.id)
         return rows, None
 
 
