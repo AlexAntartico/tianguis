@@ -14,6 +14,7 @@ from typing import Any
 
 import pytest
 
+from tianguis.db import cache as cache_module
 from tianguis.db import seed as seed_module
 from tianguis.db.seed import (
     SeedChanges,
@@ -36,6 +37,11 @@ from tianguis.domain.taxonomy import (
 )
 
 pytestmark = pytest.mark.unit
+
+
+async def _fake_invalidate_ok(_redis_url: str) -> int:
+    """Invalidación de caché de éxito para los tests de ``main``."""
+    return 0
 
 
 class _FakeResult:
@@ -290,12 +296,18 @@ def test_main__prints_counts_and_returns_zero(
     async def fake_seed(_dsn: str, _path: Path) -> SeedResult:
         return SeedResult(inserted=52, updated=0, unchanged=0)
 
+    async def fake_invalidate(_redis_url: str) -> int:
+        return 1
+
     monkeypatch.setattr(seed_module, "_seed_from_dsn", fake_seed)
+    monkeypatch.setattr(seed_module, "_invalidate_cache", fake_invalidate)
 
     exit_code = main(["--dsn", "postgresql+asyncpg://u:p@h/db"])
 
     assert exit_code == 0
-    assert capsys.readouterr().out == "taxonomy seed: inserted=52 updated=0 unchanged=0\n"
+    assert capsys.readouterr().out == (
+        "taxonomy seed: inserted=52 updated=0 unchanged=0\ntaxonomy cache: deleted_keys=1\n"
+    )
 
 
 def test_main__uses_explicit_dsn_and_file(
@@ -310,6 +322,7 @@ def test_main__uses_explicit_dsn_and_file(
         return SeedResult(inserted=1, updated=0, unchanged=0)
 
     monkeypatch.setattr(seed_module, "_seed_from_dsn", fake_seed)
+    monkeypatch.setattr(seed_module, "_invalidate_cache", _fake_invalidate_ok)
     taxonomy_file = tmp_path / "taxonomy.yaml"
 
     main(["--dsn", "postgresql+asyncpg://u:p@h/db", "--file", str(taxonomy_file)])
@@ -328,12 +341,110 @@ def test_main__defaults_to_settings_dsn_and_repository_seed(
         return SeedResult(inserted=0, updated=0, unchanged=52)
 
     monkeypatch.setattr(seed_module, "_seed_from_dsn", fake_seed)
+    monkeypatch.setattr(seed_module, "_invalidate_cache", _fake_invalidate_ok)
     monkeypatch.setenv("TIANGUIS_DATABASE_URL", "postgresql+asyncpg://u:p@h/db")
 
     main([])
 
     assert captured["dsn"] == "postgresql+asyncpg://u:p@h/db"
     assert captured["path"] == DEFAULT_TAXONOMY_PATH
+
+
+def test_main__passes_explicit_redis_url_to_invalidation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """La opción ``--redis-url`` llega a la invalidación de la caché (D7)."""
+    captured: dict[str, object] = {}
+
+    async def fake_seed(_dsn: str, _path: Path) -> SeedResult:
+        return SeedResult(inserted=0, updated=0, unchanged=52)
+
+    async def fake_invalidate(redis_url: str) -> int:
+        captured["redis_url"] = redis_url
+        return 0
+
+    monkeypatch.setattr(seed_module, "_seed_from_dsn", fake_seed)
+    monkeypatch.setattr(seed_module, "_invalidate_cache", fake_invalidate)
+
+    main(["--dsn", "postgresql+asyncpg://u:p@h/db", "--redis-url", "redis://h:6379/2"])
+
+    assert captured == {"redis_url": "redis://h:6379/2"}
+
+
+def test_main__defaults_redis_url_from_settings(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: dict[str, object] = {}
+
+    async def fake_seed(_dsn: str, _path: Path) -> SeedResult:
+        return SeedResult(inserted=0, updated=0, unchanged=52)
+
+    async def fake_invalidate(redis_url: str) -> int:
+        captured["redis_url"] = redis_url
+        return 0
+
+    monkeypatch.setattr(seed_module, "_seed_from_dsn", fake_seed)
+    monkeypatch.setattr(seed_module, "_invalidate_cache", fake_invalidate)
+    monkeypatch.setenv("TIANGUIS_REDIS_URL", "redis://settings-host:6379/0")
+
+    main(["--dsn", "postgresql+asyncpg://u:p@h/db"])
+
+    assert captured == {"redis_url": "redis://settings-host:6379/0"}
+
+
+def test_main__warns_and_succeeds_when_cache_invalidation_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Redis caído tras un seed exitoso: warning en stderr, salida 0 (D7)."""
+
+    async def fake_seed(_dsn: str, _path: Path) -> SeedResult:
+        return SeedResult(inserted=1, updated=0, unchanged=51)
+
+    async def failing_invalidate(_redis_url: str) -> int:
+        raise OSError("redis caído")
+
+    monkeypatch.setattr(seed_module, "_seed_from_dsn", fake_seed)
+    monkeypatch.setattr(seed_module, "_invalidate_cache", failing_invalidate)
+
+    exit_code = main(["--dsn", "postgresql+asyncpg://u:p@h/db"])
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert "taxonomy seed: inserted=1" in captured.out
+    assert "taxonomy cache: no invalidada" in captured.err
+
+
+async def test_invalidate_cache__deletes_key_and_closes_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``_invalidate_cache`` borra la llave de taxonomía y cierra el cliente."""
+    calls: dict[str, object] = {}
+
+    class _FakeRedis:
+        async def delete(self, key: str) -> int:
+            calls["key"] = key
+            return 1
+
+        async def aclose(self) -> None:
+            calls["closed"] = True
+
+    class _FakeRedisCls:
+        @classmethod
+        def from_url(cls, url: str, **_kwargs: object) -> _FakeRedis:
+            calls["url"] = url
+            return _FakeRedis()
+
+    monkeypatch.setattr(seed_module.redis_asyncio, "Redis", _FakeRedisCls)
+
+    deleted = await seed_module._invalidate_cache("redis://h:6379/0")
+
+    assert deleted == 1
+    assert calls == {
+        "url": "redis://h:6379/0",
+        "key": cache_module.CACHE_KEY,
+        "closed": True,
+    }
 
 
 def test_main__rejects_unknown_arguments() -> None:

@@ -1,0 +1,55 @@
+# serializer version: 1
+# name: test_taxonomy_entry__golden_snapshot
+  '''
+  {
+    "cache_key": "tianguis:taxonomy:v1",
+    "root": {
+      "code": "CMP",
+      "description": "Categoría de cómputo",
+      "name": "Cómputo"
+    },
+    "subcategory": {
+      "attr_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "ram": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ram"
+        ],
+        "type": "object"
+      },
+      "code": "CMP:LAP",
+      "description": "Laptops nuevas y usadas",
+      "name": "Laptops",
+      "parent_code": "CMP"
+    },
+    "with_lists": {
+      "attr_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "ram": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "ram"
+        ],
+        "type": "object"
+      },
+      "code": "CMP:CEL",
+      "description": "Teléfonos móviles",
+      "excludes": [
+        "tablet"
+      ],
+      "name": "Celulares",
+      "parent_code": "CMP",
+      "synonyms": [
+        "smartphone"
+      ]
+    }
+  }
+  '''
+# ---
