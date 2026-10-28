@@ -31,6 +31,60 @@ def test_settings__defaults_are_dev_safe() -> None:
     assert settings.redis_url.get_secret_value().startswith("redis://")
 
 
+def test_settings__fase2_defaults() -> None:
+    """Defaults de la Fase 2: pepper/clave de cursor enmascarados, límites sanos."""
+    settings = _settings()
+
+    assert settings.token_pepper.get_secret_value()
+    assert settings.cursor_signing_key.get_secret_value()
+    assert settings.rate_limit_max == 60
+    assert settings.rate_limit_window_seconds == 60.0
+    assert settings.taxonomy_cache_ttl_seconds == 300
+
+
+def test_settings__fase2_secrets_are_masked_in_repr() -> None:
+    settings = _settings()
+
+    rendered = repr(settings)
+
+    assert settings.token_pepper.get_secret_value() not in rendered
+    assert settings.cursor_signing_key.get_secret_value() not in rendered
+
+
+def test_settings__reads_fase2_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cada variable nueva de la Fase 2 se lee del entorno (prefijo TIANGUIS_)."""
+    monkeypatch.setenv("TIANGUIS_TOKEN_PEPPER", "pepper-real")
+    monkeypatch.setenv("TIANGUIS_CURSOR_SIGNING_KEY", "clave-real")
+    monkeypatch.setenv("TIANGUIS_RATE_LIMIT_MAX", "5")
+    monkeypatch.setenv("TIANGUIS_RATE_LIMIT_WINDOW_SECONDS", "30.5")
+    monkeypatch.setenv("TIANGUIS_TAXONOMY_CACHE_TTL_SECONDS", "10")
+
+    settings = _settings()
+
+    assert settings.token_pepper.get_secret_value() == "pepper-real"
+    assert settings.cursor_signing_key.get_secret_value() == "clave-real"
+    assert settings.rate_limit_max == 5
+    assert settings.rate_limit_window_seconds == 30.5
+    assert settings.taxonomy_cache_ttl_seconds == 10
+
+
+@pytest.mark.parametrize(
+    ("field", "raw"),
+    [
+        ("rate_limit_max", "0"),
+        ("rate_limit_window_seconds", "0"),
+        ("taxonomy_cache_ttl_seconds", "0"),
+    ],
+)
+def test_settings__rejects_invalid_fase2_values(
+    monkeypatch: pytest.MonkeyPatch, field: str, raw: str
+) -> None:
+    monkeypatch.setenv(f"TIANGUIS_{field.upper()}", raw)
+
+    with pytest.raises(ValidationError):
+        _settings()
+
+
 def test_settings__secrets_are_masked_in_repr() -> None:
     settings = _settings()
 

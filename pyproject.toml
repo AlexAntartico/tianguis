@@ -23,6 +23,8 @@ dependencies = [
   # Seed de taxonomía (Fase 1): YAML + validación de attr_schema (JSON Schema).
   "pyyaml>=6.0",
   "jsonschema>=4.23",
+  # Logs estructurados de la Fase 2 (docs/ARCHITECTURE.md §7: structlog).
+  "structlog>=24.1",
 ]
 
 [project.optional-dependencies]
