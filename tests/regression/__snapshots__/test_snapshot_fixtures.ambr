@@ -1,4 +1,26 @@
 # serializer version: 1
+# name: test_external_services_resolution__golden_snapshot
+  '''
+  {
+    "no_env": {
+      "postgres": null,
+      "redis": null
+    },
+    "postgres_fixture_external": "postgresql://u:p@h:55432/db",
+    "redis_fixture_external": [
+      "127.0.0.1",
+      56379
+    ],
+    "with_env": {
+      "postgres": "postgresql://u:p@h:55432/db",
+      "redis": [
+        "127.0.0.1",
+        56379
+      ]
+    }
+  }
+  '''
+# ---
 # name: test_fixtures__identity_snapshot
   '''
   {

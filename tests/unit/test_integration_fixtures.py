@@ -179,10 +179,60 @@ def test_postgres_container_fixture__skips_without_runtime(
         next(generator)
 
 
-def test_postgres_dsn_fixture__returns_container_connection_url() -> None:
+def test_postgres_dsn_fixture__returns_container_connection_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sin URL externa, resuelve el contenedor (histórico) vía ``request``."""
+    monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", True)
     fake = SimpleNamespace(get_connection_url=lambda: "postgresql://u:p@h:15432/db")
+    request = SimpleNamespace(getfixturevalue=lambda name: fake)
 
-    assert ictx.postgres_dsn.__wrapped__(fake) == "postgresql://u:p@h:15432/db"
+    generator = ictx.postgres_dsn.__wrapped__(request)
+
+    assert next(generator) == "postgresql://u:p@h:15432/db"
+    generator.close()
+
+
+def test_postgres_dsn_fixture__prefers_external_url_without_containers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Con ``TIANGUIS_TEST_POSTGRES_URL`` definida no toca testcontainers."""
+    monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", False)
+    monkeypatch.setenv("TIANGUIS_TEST_POSTGRES_URL", "postgresql://u:p@h:55432/db")
+
+    def _no_containers(name: str) -> Any:
+        raise AssertionError("no debe resolver el fixture postgres_container")
+
+    generator = ictx.postgres_dsn.__wrapped__(SimpleNamespace(getfixturevalue=_no_containers))
+
+    assert next(generator) == "postgresql://u:p@h:55432/db"
+    generator.close()
+
+
+def test_postgres_dsn_fixture__skips_without_runtime_or_external_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", False)
+    monkeypatch.delenv("TIANGUIS_TEST_POSTGRES_URL", raising=False)
+    monkeypatch.delenv("TIANGUIS_REQUIRE_CONTAINERS", raising=False)
+
+    generator = ictx.postgres_dsn.__wrapped__(SimpleNamespace(getfixturevalue=lambda n: None))
+
+    with pytest.raises(pytest.skip.Exception):
+        next(generator)
+
+
+def test_external_postgres_url__reads_env_and_falls_back_to_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("TIANGUIS_TEST_POSTGRES_URL", raising=False)
+    assert ictx.external_postgres_url() is None
+
+    monkeypatch.setenv("TIANGUIS_TEST_POSTGRES_URL", "postgresql://u:p@h/db")
+    assert ictx.external_postgres_url() == "postgresql://u:p@h/db"
+
+    monkeypatch.setenv("TIANGUIS_TEST_POSTGRES_URL", "")
+    assert ictx.external_postgres_url() is None
 
 
 def test_redis_container_fixture__requires_runtime_and_yields_container(
@@ -200,13 +250,64 @@ def test_redis_container_fixture__requires_runtime_and_yields_container(
     assert container.started is False
 
 
-def test_redis_address_fixture__returns_host_and_port_tuple() -> None:
+def test_redis_address_fixture__returns_host_and_port_tuple(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sin URL externa, resuelve el contenedor (histórico) vía ``request``."""
+    monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", True)
     fake = SimpleNamespace(
         get_container_host_ip=lambda: "127.0.0.1",
         get_exposed_port=lambda port: "16379",
     )
+    request = SimpleNamespace(getfixturevalue=lambda name: fake)
 
-    assert ictx.redis_address.__wrapped__(fake) == ("127.0.0.1", 16379)
+    generator = ictx.redis_address.__wrapped__(request)
+
+    assert next(generator) == ("127.0.0.1", 16379)
+    generator.close()
+
+
+def test_redis_address_fixture__prefers_external_url_without_containers(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Con ``TIANGUIS_TEST_REDIS_URL`` definida no toca testcontainers."""
+    monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", False)
+    monkeypatch.setenv("TIANGUIS_TEST_REDIS_URL", "redis://127.0.0.1:56379/0")
+
+    def _no_containers(name: str) -> Any:
+        raise AssertionError("no debe resolver el fixture redis_container")
+
+    generator = ictx.redis_address.__wrapped__(SimpleNamespace(getfixturevalue=_no_containers))
+
+    assert next(generator) == ("127.0.0.1", 56379)
+    generator.close()
+
+
+def test_parse_redis_url__valid_urls() -> None:
+    assert ictx.parse_redis_url("redis://127.0.0.1:6379/0") == ("127.0.0.1", 6379)
+    assert ictx.parse_redis_url("redis://redis-host:16379") == ("redis-host", 16379)
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["redis://127.0.0.1", "redis://:6379", "postgres://127.0.0.1:6379", "", "redis://host:abc"],
+)
+def test_parse_redis_url__rejects_invalid_urls(url: str) -> None:
+    with pytest.raises(ValueError):
+        ictx.parse_redis_url(url)
+
+
+def test_external_redis_url__reads_env_and_falls_back_to_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("TIANGUIS_TEST_REDIS_URL", raising=False)
+    assert ictx.external_redis_url() is None
+
+    monkeypatch.setenv("TIANGUIS_TEST_REDIS_URL", "redis://127.0.0.1:56379/0")
+    assert ictx.external_redis_url() == "redis://127.0.0.1:56379/0"
+
+    monkeypatch.setenv("TIANGUIS_TEST_REDIS_URL", "")
+    assert ictx.external_redis_url() is None
 
 
 # --- _isolate_tianguis_env (fixture autouse de tests/conftest.py) -------------
@@ -229,5 +330,27 @@ def test_isolate_tianguis_env__clears_tianguis_env_and_settings_cache(
 
         with pytest.raises(StopIteration):
             next(generator)
+    finally:
+        inner.undo()
+
+
+def test_isolate_tianguis_env__preserves_test_infra_vars(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Las variables TIANGUIS_TEST_* de infraestructura sobreviven al aislamiento."""
+    monkeypatch.setenv("TIANGUIS_APP_NAME", "temporal")
+    monkeypatch.setenv("TIANGUIS_TEST_POSTGRES_URL", "postgresql://u:p@h/db")
+    monkeypatch.setenv("TIANGUIS_TEST_REDIS_URL", "redis://127.0.0.1:6379/0")
+
+    inner = pytest.MonkeyPatch()
+    try:
+        generator = root_conftest._isolate_tianguis_env.__wrapped__(inner)
+        next(generator)
+
+        assert "TIANGUIS_APP_NAME" not in os.environ
+        assert os.environ["TIANGUIS_TEST_POSTGRES_URL"] == "postgresql://u:p@h/db"
+        assert os.environ["TIANGUIS_TEST_REDIS_URL"] == "redis://127.0.0.1:6379/0"
+
+        generator.close()
     finally:
         inner.undo()
