@@ -1,4 +1,27 @@
 # serializer version: 1
+# name: test_authenticate__failure_response_and_logs_golden
+  '''
+  {
+    "log_line": {
+      "error_type": "RuntimeError",
+      "event": "auth_failure",
+      "level": "error",
+      "result": "INTERNAL",
+      "timestamp": "<ts>"
+    },
+    "response": {
+      "body": {
+        "error": {
+          "code": "INTERNAL",
+          "detail": "internal error"
+        }
+      },
+      "content_type": "application/json",
+      "status": 503
+    }
+  }
+  '''
+# ---
 # name: test_bearer_auth_middleware__missing_header_same_401_snapshot
   '''
   {

@@ -5,6 +5,9 @@ Token opaco ``secrets.token_urlsafe(32)``; en la base solo se guarda
 ``hmac.compare_digest`` (tiempo constante). El middleware ASGI (puro, no
 ``BaseHTTPMiddleware`` para que las contextvars propaguen) valida el header
 ``Authorization: Bearer <token>`` y responde 401 con JSON compacto si falla.
+Un fallo de INFRAESTRUCTURA al autenticar (p. ej. SQL) responde 503 con el
+código estable ``INTERNAL`` y una única línea de log saneada: NUNCA la
+excepción, su str, DSN, parámetros SQL ni hash (F2-01).
 El agente autenticado viaja en una ``ContextVar`` que las herramientas leen
 con ``require_agent()``. Nunca se loguean tokens, hashes ni texto externo.
 """
@@ -19,14 +22,18 @@ import secrets
 import uuid
 from dataclasses import dataclass
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from tianguis.db.repositories import AgentsRepository
-from tianguis.mcp_server.errors import UNAUTHORIZED, TianguisError, error_payload
+from tianguis.mcp_server.errors import INTERNAL, UNAUTHORIZED, TianguisError, error_payload
 
 #: Mensaje corto (sin datos sensibles) del 401 del middleware.
 UNAUTHORIZED_DETAIL = "missing or invalid agent token"
+
+#: Mensaje corto (sin datos sensibles) del 503 del middleware (F2-01).
+INTERNAL_DETAIL = "internal error"
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,7 +137,10 @@ class BearerAuthMiddleware:
     """Middleware ASGI puro (NO ``BaseHTTPMiddleware``) para ``Authorization: Bearer``.
 
     Token ausente/inválido o agente inactivo → 401 con JSON compacto de
-    ``UNAUTHORIZED`` y el app NO se llama. Con agente válido fija la
+    ``UNAUTHORIZED`` y el app NO se llama. Fallo de INFRAESTRUCTURA en
+    ``authenticate`` (p. ej. SQL) → 503 con JSON compacto de ``INTERNAL``,
+    UNA línea de log ``auth_failure`` saneada (solo ``result`` y
+    ``error_type``) y el app NO se llama (F2-01). Con agente válido fija la
     ``ContextVar`` y la restaura (``.reset()``) en un ``finally``.
     """
 
@@ -145,7 +155,27 @@ class BearerAuthMiddleware:
         token = parse_bearer(_authorization_header(scope))
         agent: AgentAuth | None = None
         if token is not None:
-            agent = await self._service.authenticate(token)
+            try:
+                agent = await self._service.authenticate(token)
+            except Exception as exc:
+                # F2-01: fallo de infraestructura (p. ej. SQL). Log y respuesta
+                # SANEADOS: nunca la excepción, su str, el DSN, los parámetros
+                # SQL ni el hash calculado.
+                structlog.get_logger("tianguis.auth").error(
+                    "auth_failure", result="INTERNAL", error_type=type(exc).__name__
+                )
+                body = json.dumps(
+                    error_payload(INTERNAL, INTERNAL_DETAIL), separators=(",", ":")
+                ).encode("utf-8")
+                await send(
+                    {
+                        "type": "http.response.start",
+                        "status": 503,
+                        "headers": [(b"content-type", b"application/json")],
+                    }
+                )
+                await send({"type": "http.response.body", "body": body})
+                return
         if agent is None:
             body = json.dumps(
                 error_payload(UNAUTHORIZED, UNAUTHORIZED_DETAIL), separators=(",", ":")

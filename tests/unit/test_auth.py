@@ -366,3 +366,76 @@ def test_bearer_auth_middleware__valid_token_calls_app_and_sets_contextvar() -> 
     assert sent[0]["status"] == 200
     # restaurada después de la llamada
     assert get_current_agent() is None
+
+
+# --- BearerAuthMiddleware: fallo de infraestructura (F2-01) ----------------------
+
+
+#: Hash falso de 64 hex: NUNCA debe reflejarse en respuesta ni logs (F2-01).
+FAKE_HASH = "deadbeef" * 8
+#: DSN falso: NUNCA debe reflejarse en respuesta ni logs (F2-01).
+FAKE_DSN = "postgresql://u:p@h/db"
+#: Body exacto esperado del 503 INTERNAL del middleware (F2-01).
+INTERNAL_BODY = '{"error":{"code":"INTERNAL","detail":"internal error"}}'
+
+
+class _ExplodingService(AuthService):
+    """AuthService falso: ``authenticate`` lanza la excepción dada (F2-01).
+
+    La excepción sintética contiene un hash falso, un DSN falso y la palabra
+    ``agents`` para verificar que nada de eso escapa en la respuesta o el log.
+    """
+
+    def __init__(self, exc: Exception) -> None:
+        self._exc = exc
+        super().__init__(_FakeSessionMaker(_FakeSession({})), pepper=PEPPER)  # type: ignore[arg-type]
+
+    async def authenticate(self, token: str) -> AgentAuth | None:
+        raise self._exc
+
+
+def test_bearer_auth_middleware__database_error_is_sanitized(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """F2-01: excepción en ``authenticate`` → 503 INTERNAL sin hash/DSN ni app.
+
+    El servicio fake lanza ``RuntimeError`` con hash/DSN sintéticos: la
+    respuesta es 503 con el JSON exacto ``{"error":{"code":"INTERNAL",
+    "detail":"internal error"}}``, el app downstream NO se invoca, la
+    ContextVar queda sin agente y la única línea de log (``auth_failure``)
+    no refleja hash, DSN, pepper ni la excepción.
+    """
+    exc = RuntimeError(
+        f"select * from agents where token_hash={FAKE_HASH} dsn={FAKE_DSN}"  # noqa: S608 (sintético, no se ejecuta)
+    )
+    app = _RecordingApp()
+    middleware = BearerAuthMiddleware(app, service=_ExplodingService(exc))
+
+    sent, called = _run_asgi(
+        middleware, _http_scope({"Authorization": f"Bearer {new_agent_token()}"})
+    )
+    # el app downstream NO fue invocado
+    assert called is False
+    assert app.calls == 0
+    # respuesta 503 con el JSON exacto de INTERNAL
+    start = sent[0]
+    assert start["type"] == "http.response.start"
+    assert start["status"] == 503
+    assert (b"content-type", b"application/json") in start["headers"]
+    body = sent[1]
+    assert body["type"] == "http.response.body"
+    body_text = body["body"].decode("utf-8")
+    assert body_text == INTERNAL_BODY
+    # el body NO contiene el hash falso ni el DSN falso
+    assert "deadbeef" not in body_text
+    assert "postgresql://" not in body_text
+    # la ContextVar queda sin agente
+    assert get_current_agent() is None
+    # UNA línea de log saneada con evento, result y error_type
+    out = capsys.readouterr().out
+    assert out.count("auth_failure") == 1
+    assert "RuntimeError" in out
+    # el log NO contiene hash, DSN ni pepper
+    assert "deadbeef" not in out
+    assert "postgresql://" not in out
+    assert "pepper" not in out
