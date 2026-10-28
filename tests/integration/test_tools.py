@@ -34,6 +34,7 @@ from tianguis.mcp_server.app import ServerComponents, build_server
 from tianguis.mcp_server.auth import AgentAuth, _current_agent, set_current_agent
 from tianguis.mcp_server.errors import (
     FORBIDDEN,
+    INTERNAL,
     INVALID_CAT,
     INVALID_SUBCAT,
     NOT_FOUND,
@@ -628,3 +629,29 @@ async def test_error_payloads__all_codes_without_stack_trace(
             assert "Traceback" not in text
             payload = json.loads(text)
             assert payload["error"]["code"] == code, text
+
+
+# --- 12. Fallo inesperado (Redis caído) → INTERNAL estable -----------------------
+
+
+async def test_unexpected_failure__stable_internal_payload(
+    seeded_services: tuple[str, str],
+) -> None:
+    """Con Redis inalcanzable el error es INTERNAL: JSON estable, sin detalle."""
+    async_url, _redis_url = seeded_services
+    async with (
+        _components(async_url, "redis://127.0.0.1:1/0") as components,
+        _agent(await _create_agent(components, "agent-internal")),
+    ):
+        client = MCPTestClient(components.app)
+
+        result = await client.call_tool("list_taxonomy", {})
+        text = result.content[0].text  # type: ignore[union-attr]
+
+        assert result.isError is True
+        assert "Traceback" not in text
+        assert "127.0.0.1" not in text
+        assert "redis" not in text.lower()
+        assert "Error executing tool" not in text
+        error = json.loads(text)["error"]
+        assert error == {"code": INTERNAL, "detail": "internal error"}

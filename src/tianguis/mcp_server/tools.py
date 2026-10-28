@@ -27,6 +27,7 @@ from jsonschema import Draft202012Validator
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.fastmcp.tools.base import Tool
+from pydantic import ValidationError
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -39,6 +40,7 @@ from tianguis.mcp_server.auth import AgentAuth, require_agent
 from tianguis.mcp_server.cursors import CursorError, decode_cursor, encode_cursor
 from tianguis.mcp_server.errors import (
     FORBIDDEN,
+    INTERNAL,
     INVALID_CAT,
     INVALID_SUBCAT,
     NOT_FOUND,
@@ -438,6 +440,10 @@ class StableJsonErrorTool(Tool):
     del ``isError`` sea EXACTAMENTE el JSON compacto del payload. Este
     envoltorio re-lanza el :class:`TianguisError` original (cuyo ``str`` ya es
     ese JSON) en lugar del ``ToolError`` prefijado.
+
+    Cualquier otro fallo inesperado (p. ej. caída de Redis/Postgres) se
+    convierte en ``INTERNAL`` con detail fijo: el cliente jamás recibe texto
+    de infraestructura ni rutas (D1/D8); el detalle se queda en el log.
     """
 
     async def run(
@@ -453,7 +459,17 @@ class StableJsonErrorTool(Tool):
             cause = exc.__cause__
             if isinstance(cause, TianguisError):
                 raise cause from None
-            raise
+            if cause is None or isinstance(cause, (ToolError, ValidationError)):
+                # Errores del propio SDK (validación de argumentos, etc.).
+                raise
+            structlog.get_logger(_TOOLS_LOGGER).error(
+                "tool_call",
+                tool=self.name,
+                agent_id=None,
+                result=INTERNAL,
+                error_type=type(cause).__name__,
+            )
+            raise TianguisError(INTERNAL, "internal error") from None
 
 
 def _add_tool(app: FastMCP[Any], fn: Any, *, name: str, description: str) -> None:

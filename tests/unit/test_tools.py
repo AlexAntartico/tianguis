@@ -17,6 +17,7 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from mcp.server.fastmcp.exceptions import ToolError
 from pydantic import SecretStr
 from sqlalchemy.dialects import postgresql
 
@@ -34,6 +35,7 @@ from tianguis.mcp_server.auth import (
 from tianguis.mcp_server.cursors import decode_cursor, encode_cursor
 from tianguis.mcp_server.errors import (
     FORBIDDEN,
+    INTERNAL,
     INVALID_CAT,
     INVALID_SUBCAT,
     NOT_FOUND,
@@ -44,6 +46,7 @@ from tianguis.mcp_server.errors import (
 )
 from tianguis.mcp_server.ratelimit import RateLimitResult
 from tianguis.mcp_server.tools import (
+    StableJsonErrorTool,
     ToolServices,
     _compact,
     _prune,
@@ -1051,3 +1054,86 @@ async def test_list_by_agent__returns_position_of_last_when_more_pages() -> None
 
     assert rows == ads[:2]
     assert position == (ads[1].created_at, ads[1].id)
+
+
+# --- StableJsonErrorTool: mapeo de errores a JSON estable (D1/INTERNAL) ----------
+
+
+async def test_stable_json_error_tool__reraises_tianguis_error_without_sdk_prefix() -> None:
+    """El TianguisError original sale tal cual (JSON compacto, sin prefijo)."""
+
+    async def guarded() -> str:
+        raise TianguisError(NOT_FOUND, "ad not found")
+
+    tool = StableJsonErrorTool.from_function(guarded, name="guarded", description="d")
+
+    with pytest.raises(TianguisError) as excinfo:
+        await tool.run({})
+
+    assert excinfo.value.code == NOT_FOUND
+    assert json.loads(str(excinfo.value)) == {
+        "error": {"code": "NOT_FOUND", "detail": "ad not found"}
+    }
+    assert "Error executing tool" not in str(excinfo.value)
+
+
+async def test_stable_json_error_tool__maps_unexpected_error_to_internal() -> None:
+    """Un fallo inesperado (p. ej. Redis caído) llega como INTERNAL sin detalle."""
+
+    async def broken() -> str:
+        raise RuntimeError("Error 111 connecting to 127.0.0.1:56379")
+
+    tool = StableJsonErrorTool.from_function(broken, name="broken", description="d")
+
+    with pytest.raises(TianguisError) as excinfo:
+        await tool.run({})
+
+    assert excinfo.value.code == INTERNAL
+    text = str(excinfo.value)
+    assert json.loads(text) == {"error": {"code": "INTERNAL", "detail": "internal error"}}
+    assert "127.0.0.1" not in text
+    assert "Error executing tool" not in text
+
+
+async def test_stable_json_error_tool__keeps_sdk_tool_error_untouched() -> None:
+    """ToolError del SDK (validación de argumentos) conserva su comportamiento."""
+
+    def sdk_style(a: int) -> str:
+        return "x"
+
+    tool = StableJsonErrorTool.from_function(sdk_style, name="sdk_style", description="d")
+
+    with pytest.raises(ToolError) as excinfo:
+        await tool.run({})  # falta 'a': ValidationError de pydantic → prefijo del SDK
+
+    assert type(excinfo.value) is ToolError
+    assert str(excinfo.value).startswith("Error executing tool sdk_style:")
+    assert "INTERNAL" not in str(excinfo.value)
+
+
+async def test_stable_json_error_tool__keeps_tool_error_raised_by_fn_untouched() -> None:
+    """ToolError lanzado por la función (sin causa propia) no se mapea a INTERNAL."""
+
+    async def direct() -> str:
+        raise ToolError("fallo directo del SDK")
+
+    tool = StableJsonErrorTool.from_function(direct, name="direct", description="d")
+
+    with pytest.raises(ToolError) as excinfo:
+        await tool.run({})
+
+    assert type(excinfo.value) is ToolError
+    assert "INTERNAL" not in str(excinfo.value)
+
+
+async def test_stable_json_error_tool__success_passes_through() -> None:
+    """Sin error, ``run`` devuelve el resultado de la función."""
+
+    async def fine() -> str:
+        return '{"ok":true}'
+
+    tool = StableJsonErrorTool.from_function(fine, name="fine", description="d")
+
+    result = await tool.run({})
+
+    assert result == '{"ok":true}'

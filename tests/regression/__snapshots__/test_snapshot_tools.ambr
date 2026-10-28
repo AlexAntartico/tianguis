@@ -229,3 +229,13 @@
   }
   '''
 # ---
+# name: test_stable_json_error_tool__internal_error_snapshot
+  '''
+  {
+    "error": {
+      "code": "INTERNAL",
+      "detail": "internal error"
+    }
+  }
+  '''
+# ---

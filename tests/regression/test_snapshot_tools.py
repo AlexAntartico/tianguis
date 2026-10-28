@@ -29,8 +29,10 @@ from tianguis.db.repositories import AdsRepository
 from tianguis.domain.models import Ad, Category
 from tianguis.mcp_server.auth import AgentAuth, set_current_agent
 from tianguis.mcp_server.auth import _current_agent as _agent_var
+from tianguis.mcp_server.errors import TianguisError
 from tianguis.mcp_server.ratelimit import RateLimitResult
 from tianguis.mcp_server.tools import (
+    StableJsonErrorTool,
     ToolServices,
     close_ad_impl,
     get_ad_impl,
@@ -504,3 +506,23 @@ def test_serve_main__uvicorn_invocation_golden_snapshot(
 
     assert canonical_json(recorded) == snapshot
     assert recorded["app_type"] == "BearerAuthMiddleware"
+
+
+# --- INTERNAL: fallo inesperado mapeado a JSON estable (D1) --------------------------
+
+
+async def test_stable_json_error_tool__internal_error_snapshot(
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Congela el payload INTERNAL: fallo inesperado sin detalle de infraestructura."""
+
+    async def broken() -> str:
+        raise RuntimeError("Error 111 connecting to 127.0.0.1:56379")
+
+    tool = StableJsonErrorTool.from_function(broken, name="broken", description="d")
+    with pytest.raises(TianguisError) as excinfo:
+        await tool.run({})
+
+    observable = json.loads(str(excinfo.value))
+    assert "127.0.0.1" not in str(excinfo.value)
+    assert canonical_json(observable) == snapshot
