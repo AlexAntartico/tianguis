@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: <REPO>
+configfile: pyproject.toml
+testpaths: tests
+plugins: syrupy-6.1.1, anyio-4.15.1, cov-7.1.0, asyncio-1.4.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 297 items / 57 deselected / 240 selected
+
+tests/unit/test_app.py ....                                              [  1%]
+tests/unit/test_config.py ...........                                    [  6%]
+tests/unit/test_db_fixtures.py .........                                 [ 10%]
+tests/unit/test_integration_fixtures.py .................                [ 17%]
+tests/unit/test_mcp_test_client.py .........                             [ 20%]
+tests/unit/test_models.py ...............                                [ 27%]
+tests/unit/test_repositories.py .................................        [ 40%]
+tests/unit/test_seed.py .......................                          [ 50%]
+tests/unit/test_session.py ..                                            [ 51%]
+tests/unit/test_smoke.py .                                               [ 51%]
+tests/unit/test_support.py ....                                          [ 53%]
+tests/unit/test_taxonomy_keys.py ....................................... [ 69%]
+...................................                                      [ 84%]
+tests/unit/test_taxonomy_loader.py ..................................... [ 99%]
+.                                                                        [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.15-final-0 _______________
+
+Coverage JSON written to file <TMP>/tianguis-fase1-unit.json
+====================== 240 passed, 57 deselected in 6.63s ======================

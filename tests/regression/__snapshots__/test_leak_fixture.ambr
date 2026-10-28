@@ -1,0 +1,37 @@
+# serializer version: 1
+# name: test_scan_text__fixture_findings_match_golden
+  '''
+  [
+    {
+      "line": "home: /home/alice/proyectos/app/.env",
+      "line_number": 3,
+      "path": "tests/regression/samples/leaky_fixture.txt",
+      "pattern": "ruta_absoluta"
+    },
+    {
+      "line": "mac: /Users/bob/Library/Application Support/config.yml",
+      "line_number": 4,
+      "path": "tests/regression/samples/leaky_fixture.txt",
+      "pattern": "ruta_absoluta"
+    },
+    {
+      "line": "mount: /mnt/datos/backup-2026",
+      "line_number": 5,
+      "path": "tests/regression/samples/leaky_fixture.txt",
+      "pattern": "ruta_absoluta"
+    },
+    {
+      "line": "win: C:\\Users\\carol\\Documentos\\claves.txt",
+      "line_number": 6,
+      "path": "tests/regression/samples/leaky_fixture.txt",
+      "pattern": "ruta_absoluta"
+    },
+    {
+      "line": "request_id: 3f2504e0-4f89-41d3-9a0c-0305e82c3301",
+      "line_number": 7,
+      "path": "tests/regression/samples/leaky_fixture.txt",
+      "pattern": "uuid"
+    }
+  ]
+  '''
+# ---

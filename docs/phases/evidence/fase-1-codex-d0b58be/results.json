@@ -1,0 +1,11 @@
+{
+  "source": 0,
+  "lint": 0,
+  "test": 0,
+  "cycle-isolated": 0,
+  "cycle-order": 0,
+  "cycle-order-reverse": 0,
+  "mutation-none-as-null": 1,
+  "mutation-legacy-normalization": 1,
+  "mutation-downgrade": 1
+}

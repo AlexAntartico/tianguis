@@ -1,0 +1,11 @@
+# Fixture con fugas conocidas para el test de regresión del escáner.
+# NO es un ejemplo de estilo: cada línea con fuga es intencional.
+home: /home/alice/proyectos/app/.env
+mac: /Users/bob/Library/Application Support/config.yml
+mount: /mnt/datos/backup-2026
+win: C:\Users\carol\Documentos\claves.txt
+request_id: 3f2504e0-4f89-41d3-9a0c-0305e82c3301
+ok_relativa: src/tianguis/config.py
+ok_placeholder: <repo>/docs/ARCHITECTURE.md y <user>@example.com
+ok_escape: "categories:\n"
+ok_url: https://gitlab.com/tianguis1/tianguis

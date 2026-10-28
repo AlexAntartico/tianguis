@@ -1,0 +1,298 @@
+# serializer version: 1
+# name: test_snapshot_taxonomy__loaded_catalog_matches_golden
+  '''
+  {
+    "categories": [
+      {
+        "code": "AUD",
+        "name": "Audio y video",
+        "subcategories": [
+          {
+            "code": "AUD:AUR",
+            "name": "Audífonos"
+          },
+          {
+            "code": "AUD:CAM",
+            "name": "Cámaras y video"
+          },
+          {
+            "code": "AUD:PAR",
+            "name": "Bocinas"
+          },
+          {
+            "code": "AUD:TVS",
+            "name": "Televisiones"
+          }
+        ]
+      },
+      {
+        "code": "BEN",
+        "name": "Bienes raíces",
+        "subcategories": [
+          {
+            "code": "BEN:ESP",
+            "name": "Espacios de oficina"
+          },
+          {
+            "code": "BEN:REN",
+            "name": "Renta"
+          },
+          {
+            "code": "BEN:TMP",
+            "name": "Renta temporal"
+          },
+          {
+            "code": "BEN:VTA",
+            "name": "Venta"
+          }
+        ]
+      },
+      {
+        "code": "CAS",
+        "name": "Casa y hogar",
+        "subcategories": [
+          {
+            "code": "CAS:ELE",
+            "name": "Electrodomésticos"
+          },
+          {
+            "code": "CAS:JAR",
+            "name": "Jardín y exterior"
+          },
+          {
+            "code": "CAS:MUE",
+            "name": "Muebles"
+          },
+          {
+            "code": "CAS:UTR",
+            "name": "Utensilios de cocina"
+          }
+        ]
+      },
+      {
+        "code": "CMP",
+        "name": "Cómputo",
+        "subcategories": [
+          {
+            "code": "CMP:ALM",
+            "name": "Almacenamiento"
+          },
+          {
+            "code": "CMP:DES",
+            "name": "Desktops"
+          },
+          {
+            "code": "CMP:LAP",
+            "name": "Laptops"
+          },
+          {
+            "code": "CMP:MNT",
+            "name": "Monitores"
+          },
+          {
+            "code": "CMP:PER",
+            "name": "Periféricos"
+          },
+          {
+            "code": "CMP:PRT",
+            "name": "Partes y componentes"
+          }
+        ]
+      },
+      {
+        "code": "DEP",
+        "name": "Deportes y fitness",
+        "subcategories": [
+          {
+            "code": "DEP:CCS",
+            "name": "Ciclismo"
+          },
+          {
+            "code": "DEP:EQP",
+            "name": "Equipo deportivo"
+          },
+          {
+            "code": "DEP:FTS",
+            "name": "Fitness"
+          },
+          {
+            "code": "DEP:MTN",
+            "name": "Montaña y campismo"
+          }
+        ]
+      },
+      {
+        "code": "EMP",
+        "name": "Empleos y oficios",
+        "subcategories": [
+          {
+            "code": "EMP:ADM",
+            "name": "Administración"
+          },
+          {
+            "code": "EMP:TAL",
+            "name": "Oficios y talleres"
+          },
+          {
+            "code": "EMP:TEC",
+            "name": "Tecnología"
+          },
+          {
+            "code": "EMP:VEN",
+            "name": "Ventas"
+          }
+        ]
+      },
+      {
+        "code": "SRV",
+        "name": "Servicios profesionales",
+        "subcategories": [
+          {
+            "code": "SRV:CLA",
+            "name": "Clases y tutorías"
+          },
+          {
+            "code": "SRV:DEV",
+            "name": "Desarrollo de software"
+          },
+          {
+            "code": "SRV:DSN",
+            "name": "Diseño"
+          },
+          {
+            "code": "SRV:REP",
+            "name": "Reparación"
+          }
+        ]
+      },
+      {
+        "code": "TEL",
+        "name": "Telefonía y móviles",
+        "subcategories": [
+          {
+            "code": "TEL:ACC",
+            "name": "Accesorios para móviles"
+          },
+          {
+            "code": "TEL:SMT",
+            "name": "Smartphones"
+          },
+          {
+            "code": "TEL:TAB",
+            "name": "Tablets"
+          },
+          {
+            "code": "TEL:WCH",
+            "name": "Relojes inteligentes"
+          }
+        ]
+      },
+      {
+        "code": "VEH",
+        "name": "Vehículos y movilidad",
+        "subcategories": [
+          {
+            "code": "VEH:AUT",
+            "name": "Autos"
+          },
+          {
+            "code": "VEH:BCS",
+            "name": "Bicicletas"
+          },
+          {
+            "code": "VEH:MTZ",
+            "name": "Motocicletas"
+          },
+          {
+            "code": "VEH:REF",
+            "name": "Refacciones"
+          }
+        ]
+      },
+      {
+        "code": "VST",
+        "name": "Vestimenta y accesorios",
+        "subcategories": [
+          {
+            "code": "VST:BLS",
+            "name": "Bolsos y mochilas"
+          },
+          {
+            "code": "VST:CAL",
+            "name": "Calzado"
+          },
+          {
+            "code": "VST:JYA",
+            "name": "Joyería"
+          },
+          {
+            "code": "VST:RPA",
+            "name": "Ropa"
+          }
+        ]
+      }
+    ],
+    "counts": {
+      "categories": 10,
+      "keys": 52,
+      "subcategories": 42
+    },
+    "keys": [
+      "AUD",
+      "AUD:AUR",
+      "AUD:CAM",
+      "AUD:PAR",
+      "AUD:TVS",
+      "BEN",
+      "BEN:ESP",
+      "BEN:REN",
+      "BEN:TMP",
+      "BEN:VTA",
+      "CAS",
+      "CAS:ELE",
+      "CAS:JAR",
+      "CAS:MUE",
+      "CAS:UTR",
+      "CMP",
+      "CMP:ALM",
+      "CMP:DES",
+      "CMP:LAP",
+      "CMP:MNT",
+      "CMP:PER",
+      "CMP:PRT",
+      "DEP",
+      "DEP:CCS",
+      "DEP:EQP",
+      "DEP:FTS",
+      "DEP:MTN",
+      "EMP",
+      "EMP:ADM",
+      "EMP:TAL",
+      "EMP:TEC",
+      "EMP:VEN",
+      "SRV",
+      "SRV:CLA",
+      "SRV:DEV",
+      "SRV:DSN",
+      "SRV:REP",
+      "TEL",
+      "TEL:ACC",
+      "TEL:SMT",
+      "TEL:TAB",
+      "TEL:WCH",
+      "VEH",
+      "VEH:AUT",
+      "VEH:BCS",
+      "VEH:MTZ",
+      "VEH:REF",
+      "VST",
+      "VST:BLS",
+      "VST:CAL",
+      "VST:JYA",
+      "VST:RPA"
+    ],
+    "spec_sha256": "324f05a8df005617fbc8ecc95ee98dd6435574a00b1de3b6c88de7a0cd5bd114",
+    "version": 1
+  }
+  '''
+# ---

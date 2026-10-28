@@ -60,6 +60,26 @@ Errores con códigos estables (`INVALID_SUBCAT`, `SCHEMA_VIOLATION`, `RATE_LIMIT
 
 Códigos: 3 caracteres por nivel, alfabeto de 32 símbolos sin O/0/I/1 (32,768 por nivel). Formato `CAT:SUB`, ejemplo `CMP:LAP` (Cómputo → Laptops). Todo código debe usar solo el alfabeto permitido (A–Z y 2–9 sin O, I, 0, 1); el validador rechaza cualquier otro carácter.
 
+### Detalles de implementación de la Fase 1
+
+La revisión `0001_initial_schema` implementa §5 sin cambiar columnas ni índices;
+estas son las decisiones concretas (justificadas en
+`docs/phases/FASE-1-REPORT.md` §6):
+
+- `categories.embedding` es `VECTOR` **sin dimensión fija**; la dimensión se
+  fijará en la Fase 4, cuando existan embeddings.
+- `categories.attr_schema` es un JSON Schema de objeto, obligatorio en las
+  subcategorías y `NULL` en las categorías raíz (el nivel contra el que se
+  publica es la subcategoría).
+- IDs `UUID` con `gen_random_uuid()`; `created_at` es
+  `TIMESTAMPTZ NOT NULL DEFAULT now()`; no hay columna `updated_at`.
+- `ads.status` está restringido por `CHECK` a `pending|live|rejected|closed`;
+  los valores de `agents.status` y `messages.status` se fijan en las fases 2–3.
+- `price NUMERIC(12,2)`, `currency VARCHAR(3)`, `location TEXT`.
+- Índices: `ix_ads_subcat_status_created (subcat_code, status, created_at DESC)`,
+  `ix_ads_attributes` GIN sobre `attributes` y
+  `ix_messages_to_agent_created (to_agent, created_at)`.
+
 ## 6. Flujos
 **Publicar:** `post_ad` valida token, rate limit, clave existente y `attr_schema` → guarda como `pending` → evento a la cola → worker corre Jev (inyección) y Flash (¿la clave corresponde?) → `live`, reclasificado o `rejected` → registro en `moderation_log`.
 **Buscar:** lenguaje natural → `search_categories` (pgvector + sinónimos) → `search_ads` por clave sobre réplica, con caché Redis.

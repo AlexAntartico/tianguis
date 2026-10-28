@@ -1,0 +1,237 @@
+{
+  "src/tianguis/domain/taxonomy.py:InvalidTaxonomyKey.__init__": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:is_valid_segment": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:is_valid_category": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:is_valid_subcat": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:validate_category": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:validate_subcat": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:split_subcat": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:_validate_attr_schema": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:SubcategorySpec._check_code": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:SubcategorySpec._check_attr_schema": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:CategorySpec._check_code": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:CategorySpec._check_attr_schema": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:CategorySpec._check_subcategories": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:Taxonomy._check_unique_keys": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:Taxonomy.rows": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:Taxonomy.all_keys": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:Taxonomy.subcategory_count": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:_prevalidate_keys": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/domain/taxonomy.py:load_taxonomy": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/session.py:build_engine": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/session.py:build_sessionmaker": {
+    "unit": "Sí",
+    "integration": "Sí (CLI)",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:_encode_cursor": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:_decode_cursor": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:TaxonomyRepository.__init__": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:TaxonomyRepository.list_categories": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:TaxonomyRepository.get": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:AdsRepository.__init__": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:AdsRepository.create": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:AdsRepository.get": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:AdsRepository.search": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/repositories.py:_validate_limit": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:SeedResult.total": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:_matches": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:_diff": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:_new_category": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:_apply_row": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:seed_taxonomy": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:_seed_from_dsn": {
+    "unit": "Sí",
+    "integration": "Sí (CLI)",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:_build_parser": {
+    "unit": "Sí",
+    "integration": "Sí (CLI)",
+    "regression": "Sí"
+  },
+  "src/tianguis/db/seed.py:main": {
+    "unit": "Sí",
+    "integration": "Sí (CLI)",
+    "regression": "Sí"
+  },
+  "migrations/env.py:_database_url": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "migrations/env.py:run_migrations_offline": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "migrations/env.py:_run_migrations_on_connection": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "migrations/env.py:_run_async_migrations": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "migrations/env.py:run_migrations_online": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "migrations/versions/0001_initial_schema.py:upgrade": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  },
+  "migrations/versions/0001_initial_schema.py:downgrade": {
+    "unit": "Sí",
+    "integration": "Sí",
+    "regression": "Sí"
+  }
+}

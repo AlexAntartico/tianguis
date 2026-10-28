@@ -40,9 +40,9 @@ no representa un fallo demostrado del pipeline.
 
 ```bash
 # Desde el repositorio original
-git clone --no-hardlinks --branch fase-0 . /tmp/tianguis-verify-fb6856b
-.venv/bin/python -m venv /tmp/tianguis-verify-fb6856b/.venv
-cd /tmp/tianguis-verify-fb6856b
+git clone --no-hardlinks --branch fase-0 . <TMP>/tianguis-verify-fb6856b
+./.venv/bin/python -m venv <TMP>/tianguis-verify-fb6856b/.venv
+cd <TMP>/tianguis-verify-fb6856b
 source .venv/bin/activate
 cp .env.example .env
 make install
@@ -50,7 +50,7 @@ COMPOSE_PROJECT_NAME=tianguis-verify-fb6856b make up
 make lint
 make unit
 make regression
-export DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
+export DOCKER_HOST=unix://<RUNTIME>/podman/podman.sock
 export TESTCONTAINERS_RYUK_DISABLED=true
 export TIANGUIS_REQUIRE_CONTAINERS=1
 make integration
@@ -81,7 +81,7 @@ productivas; `domain/` aún es un esqueleto y la cobertura no sustituye la matri
   Cada item tiene exclusivamente el marcador de su directorio. `make test`
   selecciona los tres. CI está configurado con `make lint`, `make test`, dind y
   `TIANGUIS_REQUIRE_CONTAINERS=1`; [config](evidence/fase-0-fb6856b/config.log).
-- **Guard de CI:** `DOCKER_HOST=unix:///tmp/tianguis-runtime-inexistente.sock
+- **Guard de CI:** `DOCKER_HOST=unix://<TMP>/tianguis-runtime-inexistente.sock
   TIANGUIS_REQUIRE_CONTAINERS=1 make integration` produjo exit 2 de make:
   `4 passed, 62 deselected, 2 errors`, no skips. [guard](evidence/fase-0-fb6856b/guard.log).
 - **mypy:** `strict=true`, `files=["src"]`, ejecución efectiva `mypy src`.

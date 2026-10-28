@@ -1,0 +1,33 @@
+# serializer version: 1
+# name: test_build_sessionmaker__observable_config_matches_the_golden
+  '''
+  {
+    "class": "AsyncSession",
+    "kw_bind_is_the_fixture_engine": true,
+    "kw_expire_on_commit": false,
+    "live_select_1": 1,
+    "session_bind_is_the_fixture_engine": true
+  }
+  '''
+# ---
+# name: test_seed_from_dsn__two_real_runs_match_golden_and_engines_are_disposed
+  '''
+  {
+    "all_engines_disposed": true,
+    "engines_created": 2,
+    "engines_disposed": 2,
+    "first_run": {
+      "inserted": 52,
+      "total": 52,
+      "unchanged": 0,
+      "updated": 0
+    },
+    "second_run": {
+      "inserted": 0,
+      "total": 52,
+      "unchanged": 52,
+      "updated": 0
+    }
+  }
+  '''
+# ---

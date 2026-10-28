@@ -1,0 +1,24 @@
+# Excepciones explícitas de `make check-leaks` (scripts/check_leaks.py).
+#
+# Formato: `patron:glob` exime ese patrón solo en esas rutas; `glob` a secas
+# (o `all:glob`) exime todos los patrones. Globs estilo repo: `dir/**` es
+# prefijo recursivo. Los comentarios empiezan con `#`.
+#
+# Justificación de cada excepción:
+
+# UUIDs sintéticos deterministas usados como datos de prueba (fixtures con
+# valores fijos para paginación y snapshots, p. ej. 11111111-1111-4111-8111-...).
+# No son identificadores reales de ningún entorno.
+uuid:tests/**
+
+# Fixture de regresión con fugas de ejemplo a propósito; el test de regresión
+# (tests/regression/test_leak_fixture.py) lo escanea directamente y congela sus
+# hallazgos. Exento aquí para que el escaneo del repo no falle por el fixture.
+all:tests/regression/samples/**
+
+# Corpus sintético de fugas de los tests del propio escáner (ejemplos como
+# /home/alice/... o el UUID de RFC 4122) y su snapshot dorado, que reproduce
+# esos hallazgos. No son rutas ni identificadores reales.
+all:tests/unit/test_check_leaks.py
+all:tests/integration/test_check_leaks_cli.py
+all:tests/regression/__snapshots__/test_leak_fixture.ambr

@@ -1,0 +1,28 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_________ test_upgrade_head__creates_five_tables_and_vector_extension __________
+
+postgres_dsn = 'postgresql://***:***@localhost:40833/test'
+after_first_upgrade = 'postgresql://***:***@localhost:40833/test'
+
+    async def test_upgrade_head__creates_five_tables_and_vector_extension(
+        postgres_dsn: str, after_first_upgrade: str
+    ) -> None:
+        conn = await asyncpg.connect(postgres_dsn)
+        try:
+            tables = await _table_names(conn)
+    
+>           assert set(EXPECTED_TABLES) <= tables
+E           AssertionError: assert {'ads', 'agen...deration_log'} <= {'alembic_version'}
+E             
+E             Extra items in the left set:
+E             'agents'
+E             'ads'
+E             'moderation_log'
+E             'categories'
+E             'messages'
+
+tests/integration/test_migration.py:84: AssertionError
+=========================== short test summary info ============================
+FAILED tests/integration/test_migration.py::test_upgrade_head__creates_five_tables_and_vector_extension
+1 failed, 1 passed in 2.88s

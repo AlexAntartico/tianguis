@@ -1,0 +1,49 @@
+from pathlib import Path
+import os,subprocess,tempfile,json,shutil
+root=Path('<REPO>')
+work=Path(tempfile.mkdtemp(prefix='tianguis-fase1-final-'))
+clone=work/'checkout'
+subprocess.run(['git','clone','--local','--no-hardlinks',str(root),str(clone)],check=True,capture_output=True)
+# Include exactly the current uncommitted audit/test edits if any.
+changed=subprocess.check_output(['git','diff','--name-only','HEAD'],cwd=root,text=True).splitlines()
+changed+=subprocess.check_output(['git','ls-files','--others','--exclude-standard'],cwd=root,text=True).splitlines()
+for name in changed:
+ p=root/name
+ if p.is_file():
+  q=clone/name; q.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(p,q)
+python=str(root/'.venv/bin/python'); env=os.environ.copy()
+env.update(PATH=str(root/'.venv/bin')+':'+env['PATH'],PYTHONPATH=str(clone/'src')+':'+str(clone),DOCKER_HOST='unix://<RUNTIME>/podman/podman.sock',TESTCONTAINERS_RYUK_DISABLED='true',TIANGUIS_REQUIRE_CONTAINERS='1')
+print('AUDIT_DIR='+str(work),flush=True)
+Path('<TMP>/tianguis-fase1-final-location').write_text(str(work))
+results={}
+def run(name,args,expected=0):
+ with (work/(name+'.log')).open('w') as log:
+  p=subprocess.run(args,cwd=clone,env=env,stdout=log,stderr=subprocess.STDOUT)
+ results[name]=p.returncode
+ print(name,p.returncode,'expected',expected,flush=True)
+ (work/'results.json').write_text(json.dumps(results,indent=2))
+ if p.returncode!=expected: raise SystemExit('Unexpected result: '+name)
+run('source',[python,'-c','import tianguis.domain.taxonomy as t; print(t.__file__)'])
+run('lint',['make','lint'])
+run('test',['make','test'])
+cycle='tests/integration/test_migration.py::test_migration_cycle__upgrade_downgrade_upgrade_is_self_contained'
+head='tests/integration/test_migration.py::test_upgrade_head__creates_five_tables_and_vector_extension'
+run('cycle-isolated',[python,'-m','pytest',cycle,'-q'])
+run('cycle-order',[python,'-m','pytest',cycle,head,'-q'])
+run('cycle-order-reverse',[python,'-m','pytest',head,cycle,'-q'])
+models=clone/'src/tianguis/domain/models.py'; original=models.read_text()
+models.write_text(original.replace('JSONB(none_as_null=True)','JSONB()'))
+run('mutation-none-as-null',[python,'-m','pytest','tests/unit/test_seed_null_semantics.py','tests/regression/test_seed_null_semantics.py','-q'],1)
+models.write_text(original)
+seed=clone/'src/tianguis/db/seed.py'; original=seed.read_text()
+block='    await session.execute(\n        text("UPDATE categories SET attr_schema = NULL WHERE attr_schema = \'null\'::jsonb")\n    )\n'
+assert block in original
+seed.write_text(original.replace(block,''))
+run('mutation-legacy-normalization',[python,'-m','pytest','tests/regression/test_seed_null_semantics.py','-q'],1)
+seed.write_text(original)
+migration=clone/'migrations/versions/0001_initial_schema.py'; original=migration.read_text()
+start=original.index('def downgrade() -> None:')
+migration.write_text(original[:start]+'def downgrade() -> None:\n    pass\n')
+run('mutation-downgrade',[python,'-m','pytest',cycle,'-q'],1)
+migration.write_text(original)
+print('FINAL_GATE_COMPLETE',flush=True)

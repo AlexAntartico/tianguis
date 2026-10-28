@@ -1,0 +1,388 @@
+# serializer version: 1
+# name: test_snapshot_schema__initial_migration_matches_golden
+  '''
+  {
+    "constraints": [
+      {
+        "definition": "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'live'::character varying, 'rejected'::character varying, 'closed'::character varying])::text[])))",
+        "name": "ck_ads_status",
+        "table": "ads",
+        "type": "c"
+      },
+      {
+        "definition": "FOREIGN KEY (agent_id) REFERENCES agents(id)",
+        "name": "fk_ads_agent_id_agents",
+        "table": "ads",
+        "type": "f"
+      },
+      {
+        "definition": "FOREIGN KEY (subcat_code) REFERENCES categories(code)",
+        "name": "fk_ads_subcat_code_categories",
+        "table": "ads",
+        "type": "f"
+      },
+      {
+        "definition": "PRIMARY KEY (id)",
+        "name": "pk_ads",
+        "table": "ads",
+        "type": "p"
+      },
+      {
+        "definition": "PRIMARY KEY (id)",
+        "name": "pk_agents",
+        "table": "agents",
+        "type": "p"
+      },
+      {
+        "definition": "PRIMARY KEY (version_num)",
+        "name": "alembic_version_pkc",
+        "table": "alembic_version",
+        "type": "p"
+      },
+      {
+        "definition": "FOREIGN KEY (parent_code) REFERENCES categories(code)",
+        "name": "fk_categories_parent_code_categories",
+        "table": "categories",
+        "type": "f"
+      },
+      {
+        "definition": "PRIMARY KEY (code)",
+        "name": "pk_categories",
+        "table": "categories",
+        "type": "p"
+      },
+      {
+        "definition": "FOREIGN KEY (ad_id) REFERENCES ads(id)",
+        "name": "fk_messages_ad_id_ads",
+        "table": "messages",
+        "type": "f"
+      },
+      {
+        "definition": "FOREIGN KEY (from_agent) REFERENCES agents(id)",
+        "name": "fk_messages_from_agent_agents",
+        "table": "messages",
+        "type": "f"
+      },
+      {
+        "definition": "FOREIGN KEY (to_agent) REFERENCES agents(id)",
+        "name": "fk_messages_to_agent_agents",
+        "table": "messages",
+        "type": "f"
+      },
+      {
+        "definition": "PRIMARY KEY (id)",
+        "name": "pk_messages",
+        "table": "messages",
+        "type": "p"
+      },
+      {
+        "definition": "PRIMARY KEY (id)",
+        "name": "pk_moderation_log",
+        "table": "moderation_log",
+        "type": "p"
+      }
+    ],
+    "extensions": [
+      "vector"
+    ],
+    "indexes": [
+      {
+        "definition": "CREATE UNIQUE INDEX alembic_version_pkc ON public.alembic_version USING btree (version_num)",
+        "name": "alembic_version_pkc"
+      },
+      {
+        "definition": "CREATE INDEX ix_ads_attributes ON public.ads USING gin (attributes)",
+        "name": "ix_ads_attributes"
+      },
+      {
+        "definition": "CREATE INDEX ix_ads_subcat_status_created ON public.ads USING btree (subcat_code, status, created_at DESC)",
+        "name": "ix_ads_subcat_status_created"
+      },
+      {
+        "definition": "CREATE INDEX ix_messages_to_agent_created ON public.messages USING btree (to_agent, created_at)",
+        "name": "ix_messages_to_agent_created"
+      },
+      {
+        "definition": "CREATE UNIQUE INDEX pk_ads ON public.ads USING btree (id)",
+        "name": "pk_ads"
+      },
+      {
+        "definition": "CREATE UNIQUE INDEX pk_agents ON public.agents USING btree (id)",
+        "name": "pk_agents"
+      },
+      {
+        "definition": "CREATE UNIQUE INDEX pk_categories ON public.categories USING btree (code)",
+        "name": "pk_categories"
+      },
+      {
+        "definition": "CREATE UNIQUE INDEX pk_messages ON public.messages USING btree (id)",
+        "name": "pk_messages"
+      },
+      {
+        "definition": "CREATE UNIQUE INDEX pk_moderation_log ON public.moderation_log USING btree (id)",
+        "name": "pk_moderation_log"
+      }
+    ],
+    "tables": {
+      "ads": [
+        {
+          "column": "id",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "agent_id",
+          "default": null,
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "subcat_code",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(7)"
+        },
+        {
+          "column": "title",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(200)"
+        },
+        {
+          "column": "body",
+          "default": null,
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "column": "attributes",
+          "default": "'{}'::jsonb",
+          "nullable": false,
+          "type": "jsonb"
+        },
+        {
+          "column": "price",
+          "default": null,
+          "nullable": true,
+          "type": "numeric(12,2)"
+        },
+        {
+          "column": "currency",
+          "default": null,
+          "nullable": true,
+          "type": "character varying(3)"
+        },
+        {
+          "column": "location",
+          "default": null,
+          "nullable": true,
+          "type": "text"
+        },
+        {
+          "column": "status",
+          "default": "'pending'::character varying",
+          "nullable": false,
+          "type": "character varying(16)"
+        },
+        {
+          "column": "mod_score",
+          "default": null,
+          "nullable": true,
+          "type": "double precision"
+        },
+        {
+          "column": "created_at",
+          "default": "now()",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "agents": [
+        {
+          "column": "id",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "token_hash",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(128)"
+        },
+        {
+          "column": "display_name",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(80)"
+        },
+        {
+          "column": "reputation",
+          "default": "0",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "column": "status",
+          "default": "'active'::character varying",
+          "nullable": false,
+          "type": "character varying(16)"
+        },
+        {
+          "column": "created_at",
+          "default": "now()",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "alembic_version": [
+        {
+          "column": "version_num",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(32)"
+        }
+      ],
+      "categories": [
+        {
+          "column": "code",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(7)"
+        },
+        {
+          "column": "parent_code",
+          "default": null,
+          "nullable": true,
+          "type": "character varying(7)"
+        },
+        {
+          "column": "name",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(80)"
+        },
+        {
+          "column": "description",
+          "default": null,
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "column": "synonyms",
+          "default": "'{}'::text[]",
+          "nullable": false,
+          "type": "text[]"
+        },
+        {
+          "column": "excludes",
+          "default": "'{}'::text[]",
+          "nullable": false,
+          "type": "text[]"
+        },
+        {
+          "column": "attr_schema",
+          "default": null,
+          "nullable": true,
+          "type": "jsonb"
+        },
+        {
+          "column": "embedding",
+          "default": null,
+          "nullable": true,
+          "type": "vector"
+        }
+      ],
+      "messages": [
+        {
+          "column": "id",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "ad_id",
+          "default": null,
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "from_agent",
+          "default": null,
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "to_agent",
+          "default": null,
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "body",
+          "default": null,
+          "nullable": false,
+          "type": "text"
+        },
+        {
+          "column": "status",
+          "default": "'pending'::character varying",
+          "nullable": false,
+          "type": "character varying(16)"
+        },
+        {
+          "column": "created_at",
+          "default": "now()",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        }
+      ],
+      "moderation_log": [
+        {
+          "column": "id",
+          "default": "gen_random_uuid()",
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "object_type",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(16)"
+        },
+        {
+          "column": "object_id",
+          "default": null,
+          "nullable": false,
+          "type": "uuid"
+        },
+        {
+          "column": "verdict",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(32)"
+        },
+        {
+          "column": "confidence",
+          "default": null,
+          "nullable": false,
+          "type": "double precision"
+        },
+        {
+          "column": "model",
+          "default": null,
+          "nullable": false,
+          "type": "character varying(64)"
+        },
+        {
+          "column": "created_at",
+          "default": "now()",
+          "nullable": false,
+          "type": "timestamp with time zone"
+        }
+      ]
+    }
+  }
+  '''
+# ---
