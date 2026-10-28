@@ -1,67 +1,276 @@
 # FASE 2 — REPORTE: servidor MCP funcional con herramientas núcleo
 
-> **ESTADO: BORRADOR EN CURSO.** Se completa al cerrar T7–T9.
-
 - **Rama:** `fase-2` (desde `fase-1`).
 - **Fuente de verdad:** `docs/ARCHITECTURE.md` (§4, §5, §8) y `AGENTS.md` (§7).
 - **Plan de la fase:** `docs/phases/FASE-2-PLAN.md` (decisiones D1–D10).
+- **Estado final:** `make lint` verde · `make check-leaks` verde · suite completa
+  **589 passed, 0 skips, cobertura 99.48 %** (55 snapshots) · verificación con
+  cliente MCP externo sobre HTTP real: **COMPLETA** (ver §7) · auditoría de
+  coherencia §4↔código↔snapshots: **sin hallazgos bloqueantes** (ver §3).
 
 ## 1. Resumen ejecutivo
 
-(Se completa al final.)
+La Fase 2 entrega el servidor MCP funcional para agentes de IA sobre
+Streamable HTTP, sin estado en memoria:
 
-## 2. Tareas y evidencia
+1. **Herramientas del contrato §4**: `list_taxonomy`, `post_ad`,
+   `search_ads`, `get_ad`, `my_ads`, `close_ad` — nombres y argumentos
+   exactos; respuestas JSON compactas sin campos vacíos (D6).
+2. **Autenticación por token Bearer**: `make issue-token` imprime el token
+   UNA vez; en la base solo queda `token_hash` (SHA-256 con pepper);
+   comparación en tiempo constante; middleware ASGI puro (no
+   `BaseHTTPMiddleware`, para que las contextvars propaguen).
+3. **Rate limit por agente** en Redis: ventana deslizante atómica (un solo
+   `EVAL` Lua), configurable por entorno, `retry_after` en el error.
+4. **Búsqueda con paginación por cursor opaco firmado** (HMAC-SHA256);
+   cursor alterado → `NOT_FOUND`; filtros de igualdad exacta sobre
+   `attributes` (contención JSONB); anuncios `pending` y `live` visibles
+   (D5).
+5. **Errores estables** (`INVALID_CAT`, `INVALID_SUBCAT`,
+   `SCHEMA_VIOLATION`, `RATE_LIMITED`, `UNAUTHORIZED`, `FORBIDDEN`,
+   `NOT_FOUND`, más `INTERNAL` para fallos inesperados): viajan como
+   `isError=true` con el JSON del payload como texto EXACTO (sin prefijo
+   del SDK, sin stack traces, sin detalle de infraestructura).
+6. **Caché de taxonomía en Redis** (read-through, TTL) invalidada al
+   sembrar; **logging structlog** JSON que elimina tokens/hashes/pepper/
+   `untrusted_text` (D8).
 
-(Se completa al final.)
+Hallazgos de la verificación externa que produjeron correcciones: el
+código `INTERNAL` existía (D1) pero nunca se producía — con Redis caído el
+cliente recibía texto de infraestructura con prefijo del SDK; se corrigió
+en `StableJsonErrorTool` (commit d2ca996) y se volvió a verificar de punta
+a punta.
+
+## 2. Tareas y evidencia (commits en `fase-2`)
+
+| Tarea | Commit | Contenido |
+|---|---|---|
+| T0 plan | 2573635 | `docs/phases/FASE-2-PLAN.md` con decisiones D1–D10 escritas antes de codear |
+| T2 config | 410af01 | Settings: pepper, rate limit, cursor key, TTL de caché; structlog en pyproject; `.env.example` |
+| T1 infra de pruebas | a8e569e + 3999f25 | Respaldo de servicios reales sin runtime de contenedores (D9/D11); aislamiento de variables en pruebas de fixtures |
+| T4 auth | 97a4e82 | `errors.py`, `auth.py`, `issue_token.py` (+ `make issue-token`), `AgentsRepository`; 44 pruebas nuevas |
+| T5 rate limit | b3ef333 | `ratelimit.py` (Lua atómico + espejo puro); 21 pruebas |
+| T6 caché | 4fc6e05 | `db/cache.py`, invalidación en `seed.py`; pruebas unit/integration/regression |
+| T3+T7 herramientas | 607275c | `cursors.py` (T3), `tools.py` (6 herramientas), `app.py` (fábrica + `create_http_app`), `serve.py`, `logging.py`, `search_visible`/`list_by_agent`, uvicorn declarado; snapshots del servidor regenerados (D10) |
+| Fix INTERNAL | d2ca996 | Fallos inesperados → `INTERNAL` estable (hallazgo de T9) |
+| Cierre | (este commit) | Doradas de regresión del cursor firmado y del log redactado (recomendaciones de la auditoría T8), fix del flake de la caché y este reporte |
+| Reporte | (este commit) | `docs/phases/FASE-2-REPORT.md` |
+
+Delegaciones: T3 → subagente (cursores; verde al primer intento); T4 →
+subagente (auth; verde); T5 → subagente (rate limit; verde); T7 → subagente
+(herramientas+fábrica; verde); T6 y fix INTERNAL → Lead. Cada resultado
+delegado fue revisado por el Lead (`make lint`, `make test`, lectura de
+diff) antes de aterrizar; ninguna tarea necesitó los 2 fallos de escalamiento.
 
 ## 3. Matriz función × pruebas (política §7)
 
-(Se completa al final.)
+Auditoría final de coherencia (T8, lectura exhaustiva contra §4 y los
+snapshots): **sin hallazgos bloqueantes**. Matriz por función nueva/modificada:
 
-## 4. Decisiones tomadas
+| Función | Unit | Integration | Regression |
+|---|---|---|---|
+| `errors.py`: `error_payload`, `TianguisError` | `test_errors.py` (8, todos los códigos) | sobre `UNAUTHORIZED` (401/middleware) y los 7 códigos vía herramientas | snapshots de payload de auth y de cada código en `test_snapshot_tools.py` |
+| `auth.py`: `new_agent_token`, `hash_token`, `parse_bearer`, `verify_token_hash`, `get/set_current_agent`, `require_agent`, `AuthService.authenticate`, `BearerAuthMiddleware` | `test_auth.py` (22) | `test_auth.py` (10: Postgres real + httpx ASGITransport: 401 sin/invalid token, 200 válido, fila solo con `token_hash`) | `test_snapshot_auth.py` (4: 401 congelado, forma del CLI, payload) |
+| `issue_token.py`: `main` | `test_auth.py` (args, exit 1 sin traceback) | `test_auth.py` (fila real en Postgres, stdout con el token UNA vez) | `test_snapshot_auth.py` (forma de salida, sin tokens reales) |
+| `AgentsRepository.get_by_token_hash`/`create` | vía fakes en `test_auth.py` | `test_auth.py` (Postgres real) | vía CLI en `test_snapshot_auth.py` |
+| `ratelimit.py`: `sliding_window_decision`, `SlidingWindowRateLimiter.check`, `RateLimitExceededError`, Lua | `test_ratelimit.py` (14) | `test_ratelimit.py` (5: Redis 7 real, 20 concurrentes con max=5) | `test_snapshot_ratelimit.py` (tabla dorada de la decisión + estructura) |
+| `cursors.py`: `encode_cursor`, `decode_cursor` | `test_cursors.py` (19, incl. 27 entradas que solo escapan `CursorError`) | por flujo: paginación real de `search_ads`/`my_ads` siguiendo `next_cursor` firmado (`test_tools.py`) | `test_snapshot_cursors.py` (dorada del cursor firmado exacto + invariantes de formato) |
+| `db/cache.py`: `taxonomy_entry`, `TaxonomyCache.list_all`/`list_children`, `invalidate_taxonomy_cache` | `test_cache.py` (14) | `test_cache.py` (2: seed CLI e2e + read-through contra servicios reales) + llave llena vía `list_taxonomy` | `test_snapshot_cache.py` |
+| `db/seed.py`: invalidación de caché (best-effort) | `test_seed.py` (actualizado) | `test_cache.py` (subprocess CLI real) | doradas de seed de Fase 1 (salida estable) |
+| `tools.py`: las 6 `*_impl`, `_require_agent_and_rate`, `_prune`/`_compact`, validadores | `test_tools.py` (68, fakes) | `test_tools.py` (11 escenarios de punta a punta) | `test_snapshot_tools.py` (16 pruebas: 6 happy paths + 7 códigos + INTERNAL + dorada de paginación) |
+| `tools.py`: `register_tools` | `test_app.py` (las 6 herramientas registradas) | todo el flujo vía MCPTestClient | snapshots del servidor y del cliente de pruebas (regenerados, D10) |
+| `tools.py`: `StableJsonErrorTool.run` | `test_tools.py` (5: re-lanzado, INTERNAL sin fuga, SDK intacto, éxito) | `test_unexpected_failure__stable_internal_payload` (Redis caído) | `internal_error` en `test_snapshot_tools.py` |
+| `AdsRepository.search_visible` | `test_tools.py` (6: keyset, filtros JSONB, visibilidad) | por flujo `search_ads` contra Postgres real | dorada de paginación en `test_snapshot_tools.py` |
+| `AdsRepository.list_by_agent` | `test_tools.py` (2) | por flujo `my_ads` | vía snapshot happy-path de `my_ads` |
+| `app.py`: `build_server`, `create_app`, `create_http_app`, `main` | `test_app.py` | `create_http_app` de punta a punta en T9 (§7); `build_server` en toda la integración de tools | snapshots del servidor |
+| `serve.py`: `main` | `test_app.py` (args, override host/puerto) | ejecución real en T9 (uvicorn no corre dentro de pytest: sin puertos) | dorada de la invocación de uvicorn en `test_snapshot_tools.py` |
+| `logging.py`: `redact_sensitive`, `configure_logging` | `test_logging.py` (7: cadena completa redacta y renderiza JSON) | por flujo (los `tool_call` de la integración atraviesan la cadena en serve/T9) | `test_snapshot_logging.py` (dorada de la línea redactada, sin claves sensibles) |
 
-### D11 · Infraestructura de pruebas sin runtime de contenedores (T1)
+Aclaraciones al literal de §4 (congeladas en tests y snapshots):
 
-El entorno de desarrollo de esta sesión **no tiene runtime de contenedores
-utilizables** (sin Docker; podman roto porque `newuidmap` no tiene setuid en
-este host). En lugar de renunciar a las pruebas de integración reales:
+- **`my_ads`**: §4 lista `ad_id` junto a `close_ad`; la herramienta expone
+  `(cursor?, limit=25)` — el listado propio paginado es la única lectura
+  sensata de "gestión de los propios anuncios". `close_ad` sí recibe
+  `ad_id`, exacto.
+- **Semántica de errores de taxonomía**: código mal formado →
+  `INVALID_CAT`/`INVALID_SUBCAT`; código bien formado pero inexistente →
+  `NOT_FOUND` (consistente con `post_ad`, sin distinguir mayúsculas).
+- **Errores de argumentos en la frontera MCP** (p. ej. argumento requerido
+  ausente): conservan el texto de pydantic del SDK — sin stack trace ni
+  datos internos, pero fuera del sobre `{"error":{"code"}}`; el agente
+  necesita el detalle de SUS argumentos (D12).
+- **Postgres caído durante `authenticate`**: escapa del middleware → 500
+  genérico de uvicorn (sin fuga de datos). Anotado para Fase 3 (health
+  checks).
+- **`title` en listas** (`search_ads`/`my_ads`): §4 exige `untrusted_text`
+  solo en `get_ad`; el listado compacto muestra el título como campo
+  normal de presentación (D14).
 
-- Se compilaron **PostgreSQL 16.9 + pgvector 0.8.0 y Redis 7.4.5 desde su
-  código fuente**, como usuario, fuera del repo (directorio local ignorado;
-  ver §7 para reproducirlo).
-- Los fixtures de integración (`tests/integration/conftest.py`) aceptan
-  servicios reales externos vía `TIANGUIS_TEST_POSTGRES_URL` /
-  `TIANGUIS_TEST_REDIS_URL` (prioridad sobre testcontainers; sin variable se
-  conserva el comportamiento histórico de skip/fail). **CI no cambia.**
-- El aislamiento global de pruebas conserva las variables `TIANGUIS_TEST_*`
-  porque son infraestructura de tests, no ajustes de la app.
+## 4. Comandos de verificación y salidas
 
-### Resto de decisiones (D1–D10)
+```bash
+$ make lint
+ruff check .            → All checks passed!
+ruff format --check .   → 131 files already formatted
+mypy src                → Success: no issues found in 27 source files
+
+$ make check-leaks
+check-leaks: sin fugas detectadas
+
+$ .tmp/dev-services/run-with-services.sh .venv/bin/python -m pytest \
+    -m "unit or integration or regression" -q --cov --cov-report=term
+589 passed in 153.50s (0:02:33)
+Required test coverage of 80.0% reached. Total coverage: 99.48%
+55 snapshots passed.
+```
+
+Conteos por marcador (misma suite): unit 452 · integration 74 ·
+regression 63 (los 13 `seed_*` saltan SOLO sin el wrapper de servicios,
+ver §6).
+
+## 5. Decisiones tomadas en la fase
 
 Fijadas por escrito ANTES de codear en `docs/phases/FASE-2-PLAN.md`:
 D1 errores JSON compactos con código estable vía `ToolError` (se añade
-`INTERNAL` para fallos inesperados: la lista de §4 no es cerrada y no cambia
-el contrato); D2 token Bearer con hash SHA-256 + pepper y middleware ASGI
-puro; D3 ventana deslizante atómica en Redis (Lua) configurable; D4 cursores
-opacos firmados con HMAC (cursor alterado → `NOT_FOUND`); D5 `search_ads`
-con filtros de igualdad exacta sobre `attributes` y visibilidad
-`pending|live`; D6 respuestas compactas sin campos vacíos; D7 caché de
-taxonomía read-through con invalidación al sembrar; D8 structlog sin
-tokens/hashes/`untrusted_text`; D9 respaldo de servicios reales (D11); D10
-snapshots afectados se actualizan con justificación.
+`INTERNAL` para fallos inesperados: la lista de §4 no es cerrada y no
+cambia el contrato); D2 token Bearer con hash SHA-256 + pepper y middleware
+ASGI puro; D3 ventana deslizante atómica en Redis (Lua) configurable; D4
+cursores opacos firmados con HMAC (cursor alterado → `NOT_FOUND`, sin
+código dedicado); D5 `search_ads` con filtros de igualdad exacta sobre
+`attributes` y visibilidad `pending|live` (sin worker de moderación aún,
+el agente debe encontrar lo que publica); D6 respuestas compactas sin
+campos vacíos (una búsqueda sin resultados responde `{}`); D7 caché de
+taxonomía read-through con invalidación al sembrar (best-effort: si Redis
+no responde, warning y salida 0; el TTL acota la desactualización); D8
+structlog sin tokens/hashes/`untrusted_text`; D9 respaldo de servicios
+reales en las pruebas; D10 snapshots actualizados con justificación
+(servidor y cliente de pruebas: ahora listan las 6 herramientas; config y
+fixtures de la Fase 2).
 
-## 5. Problemas abiertos
+Decisiones adicionales durante la ejecución:
 
-(Se completa al final.)
+- **D11 · Infraestructura sin runtime de contenedores** (T1): el entorno no
+  tiene Docker (podman roto: `newuidmap` sin setuid). Se compilaron
+  PostgreSQL 16.9 + pgvector 0.8.0 y Redis 7.4.5 desde fuente, como
+  usuario, fuera del repo (directorio local gitignored, excluido de
+  check-leaks). Los fixtures de integración aceptan servicios reales vía
+  `TIANGUIS_TEST_POSTGRES_URL`/`TIANGUIS_TEST_REDIS_URL` (prioridad sobre
+  testcontainers; sin variables, comportamiento histórico intacto).
+  **CI no cambia.** Ver §9 para reproducir.
+- **D12 · `StableJsonErrorTool`** (T7): el SDK 1.30 envuelve toda excepción
+  como `"Error executing tool <name>: <msg>"`. Para cumplir D1 (el texto de
+  `isError` es EXACTAMENTE el JSON del payload) se registran las
+  herramientas con una subclase de `Tool` que re-lanza el `TianguisError`
+  original. Requiere insertar en `app._tool_manager._tools` (API privada
+  del SDK; anclado por el lock del lockfile). Los `ValidationError` de
+  pydantic (argumentos mal formados) conservan el mensaje del SDK: el
+  agente necesita el detalle de SUS argumentos.
+- **D13 · `INTERNAL` efectivo** (fix tras T9): cualquier excepción
+  inesperada (p. ej. Redis/Postgres caídos) se mapea a
+  `{"error":{"code":"INTERNAL","detail":"internal error"}}`; el tipo
+  original solo va al log (`error_type`), nunca al cliente.
+- **D14 · `untrusted_text`**: `get_ad` devuelve `title`/`body` SIEMPRE en
+  `untrusted_text`, nunca en los metadatos (regla 6 de AGENTS.md). En las
+  listas (`search_ads`/`my_ads`) el `title` viaja como campo normal: es la
+  clave de presentación del listado y el texto completo sigue confinado a
+  `get_ad`.
 
-## 6. Qué debe verificar Codex
+## 6. Problemas abiertos / notas
 
-(Se completa al final.)
+1. **Redis efímero en el sandbox** (solo este entorno, no del repo): los
+   demonios de Redis lanzados con `--daemonize` dentro de una llamada de
+   bash mueren en segundos; se mantiene vivo como trabajo en primer plano
+   del harness. El wrapper del repo no cambia: su rol es probar y arrancar.
+   Postgres sí persiste entre llamadas.
+2. **Skips de regresión sin wrapper**: 13 pruebas `seed_*` de Fase 1 saltan
+   cuando no hay runtime de contenedores NI variables de servicios
+   externos (comportamiento diseñado). Con el wrapper: 0 skips.
+3. **Base de verificación**: la suite usa la base `tianguis` externa como
+   base de pruebas (migraciones up/down); la verificación externa usa una
+   base aparte (`tianguis_verify`) para no pisarse con la suite.
+4. **Snapshots de `serve.main`**: uvicorn no se arranca dentro de pytest
+   (sin puertos); su invocación queda congelada como dorado y la ejecución
+   real se verificó de punta a punta en T9 (§7).
+5. **Flake corregido en el cierre**: el test de invalidación de la caché
+   asumía Redis vacío, pero Redis DB 0 es compartido entre pruebas y otro
+   test podía dejar la llave poblada (TTL 300s > duración de la suite). El
+   test ahora borra la llave antes de empezar; suite de integración
+   verificada 3 corridas seguidas (74 passed ×3).
 
-## 7. Reproducción del entorno de integración local (sin Docker)
+## 7. Verificación con cliente MCP externo (T9) — pasos y salida
+
+Requisitos: servicios reales arriba (§9), `.env` o variables
+`TIANGUIS_DATABASE_URL`/`TIANGUIS_REDIS_URL` apuntando a ellos.
 
 ```bash
-# 1) Compilar servicios (una sola vez; ~5 min con 16 hilos):
+# 1) Base dedicada, migraciones y taxonomía:
+createdb -h 127.0.0.1 -p <puerto> -U tianguis tianguis_verify
+TIANGUIS_DATABASE_URL="postgresql+asyncpg://tianguis@127.0.0.1:<p>/tianguis_verify" \
+  .venv/bin/python -m alembic upgrade head
+TIANGUIS_DATABASE_URL="postgresql+asyncpg://tianguis@127.0.0.1:<p>/tianguis_verify" \
+  TIANGUIS_REDIS_URL="redis://127.0.0.1:<pr>/1" .venv/bin/python -m tianguis.db.seed
+# 2) Token (se imprime UNA sola vez):
+TIANGUIS_DATABASE_URL=... make issue-token --display-name agente-verificacion
+# 3) Servidor:
+TIANGUIS_DATABASE_URL=... TIANGUIS_REDIS_URL=... \
+  .venv/bin/python -m tianguis.mcp_server.serve --host 127.0.0.1 --port 8231
+# 4) Cliente externo (SDK mcp, streamablehttp_client + Bearer):
+.venv/bin/python .tmp/verify_mcp_client.py --url http://127.0.0.1:8231/mcp \
+  --token <TOKEN> --subcat CMP:LAP
+```
+
+Salida real (protocolo `2025-11-25`, JSON responses):
+
+```
+[ok] initialize: server=tianguis protocol=2025-11-25
+[ok] list_tools: ['list_taxonomy', 'post_ad', 'search_ads', 'get_ad', 'my_ads', 'close_ad']
+[ok] list_taxonomy → 52 entradas (JSON compacto)
+[ok] list_taxonomy(cat=CMP) → 6 entradas
+[ok] post_ad → {"ad_id":"2de6e396-...","status":"pending"}
+[ok] search_ads → 1 anuncio (el pending ES visible: D5)
+[ok] get_ad → metadatos + untrusted_text separado
+[ok] close_ad → {"ad_id":"...","status":"closed"}
+[ok] my_ads → el anuncio cerrado, ya no visible en search
+[ok] error estable search_ads → isError=True {"error":{"code":"INVALID_SUBCAT",...}}
+[ok] error estable cursor → isError=True {"error":{"code":"NOT_FOUND","detail":"invalid cursor"}}
+VERIFICACIÓN EXTERNA COMPLETA
+```
+
+Sin `Authorization` (curl): `401 {"error":{"code":"UNAUTHORIZED",
+"detail":"missing or invalid agent token"}}`.
+
+También se verificó en vivo el `SCHEMA_VIOLATION` con detalle de atributo
+(`attribute '': 'brand' is a required property`) y, tras tumbar Redis, el
+mapeo a `INTERNAL` sin fuga de infraestructura.
+
+## 8. Qué debe verificar Codex
+
+1. **Contrato §4 ↔ código**: nombres/argumentos de las 6 herramientas y
+   códigos de error estables (auditoría final en §3).
+2. **`StableJsonErrorTool` usa `app._tool_manager._tools`** (API privada del
+   SDK 1.30, D12): confirmar que es aceptable o proponer un gancho oficial
+   cuando el SDK lo ofrezca.
+3. **`search_visible`/`list_by_agent` en `AdsRepository`** devuelven
+   `(filas, posición)`: los cursores firmados se arman en la capa de
+   herramientas; la posición viaja como tupla, no como cursor interno.
+4. **`uvicorn` declarado en pyproject** (dependencia transitiva de `mcp`;
+   usada directamente por `serve.py`).
+5. **Snapshots regenerados** (D10): servidor y cliente de pruebas listan
+   las 6 herramientas; los de la Fase 2 son nuevos.
+6. **La suite con testcontainers en CI** debe quedar igual que en Fase 1
+   (las pruebas de integración siguen usando testcontainers cuando no hay
+   variables externas; D9/D11 solo añaden una alternativa).
+7. **`untrusted_text`** nunca aparece en logs (redactor `redact_sensitive`,
+   con dorada de regresión de la línea redactada) ni en snapshots de errores.
+8. **Pendiente para Fase 3** (observaciones de la auditoría, no bloqueantes):
+   health checks para que una caída de Postgres durante `authenticate` no
+   produzca un 500 genérico; evaluar un sobre de error propio para los
+   errores de validación de argumentos de la frontera MCP.
+
+## 9. Reproducción del entorno de integración local (sin Docker)
+
+```bash
+# 1) Compilar servicios (una sola vez; ~5 min con 16 hilos), en .tmp/dev-services:
 mkdir -p .tmp/dev-services/src && cd .tmp/dev-services/src
 curl -fsSL -o pg.tar.gz https://ftp.postgresql.org/pub/source/v16.9/postgresql-16.9.tar.gz
 tar xzf pg.tar.gz && cd postgresql-16.9
@@ -72,17 +281,11 @@ tar xzf pgvector.tar.gz && cd pgvector-0.8.0
 make -j16 PG_CONFIG="$PWD/../../pgsql/bin/pg_config" && make install PG_CONFIG="$PWD/../../pgsql/bin/pg_config" && cd ..
 curl -fsSL -o redis.tar.gz https://download.redis.io/releases/redis-7.4.5.tar.gz
 tar xzf redis.tar.gz && cd redis-7.4.5 && make -j16 redis-server redis-cli
-# 2) initdb + bases:
+# 2) initdb:
 "$PWD/../../pgsql/bin/initdb" -D "$PWD/../../pgdata" -U tianguis --auth=trust -E UTF8
-# 3) El wrapper .tmp/dev-services/run-with-services.sh arranca ambos, exporta
-#    TIANGUIS_TEST_POSTGRES_URL / TIANGUIS_TEST_REDIS_URL y corre el comando dado:
+# 3) El wrapper arranca ambos, exporta TIANGUIS_TEST_* y corre el comando dado:
 cd ../../.. && .tmp/dev-services/run-with-services.sh .venv/bin/python -m pytest -m integration -q
 ```
 
-## 8. Contenido pendiente de este borrador
-
-- T7 (herramientas + fábrica + logging), T8 (auditoría Kimi), T9 (cliente
-  MCP externo por HTTP real).
-- Conteos finales de `make test` por marcador y cobertura.
-- Matriz función × (unit/integration/regression).
-- Commits de la fase.
+Todo el material anterior es local y gitignored (excluido de
+check-leaks); no forma parte del repo ni de CI.

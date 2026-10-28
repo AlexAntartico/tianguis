@@ -124,6 +124,10 @@ def test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through(
     redis_url = f"redis://{redis_host}:{redis_port}/0"
 
     with _temporary_migrated_database(postgres_dsn) as async_url:
+        # 0) Redis es compartido entre pruebas: garantiza que la llave de la
+        #    caché no exista para que la invalidación del primer seed sea 0.
+        asyncio.run(_delete_cache_key(redis_url))
+
         # 1) Primer seed real: la caché no existe → deleted_keys=0.
         first = _run_seed_cli(async_url, redis_url)
         assert first.returncode == 0, first.stderr
@@ -132,6 +136,15 @@ def test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through(
         asyncio.run(
             _exercise_read_through_and_invalidation(async_url, redis_url, redis_host, redis_port)
         )
+
+
+async def _delete_cache_key(redis_url: str) -> None:
+    """Borra la llave de la caché del Redis compartido entre pruebas."""
+    redis = redis_async.Redis.from_url(redis_url, decode_responses=True)
+    try:
+        await redis.delete(CACHE_KEY)
+    finally:
+        await redis.aclose()
 
 
 async def _exercise_read_through_and_invalidation(
