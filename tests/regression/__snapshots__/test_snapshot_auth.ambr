@@ -22,6 +22,29 @@
   }
   '''
 # ---
+# name: test_authservice_authenticate__observable_golden
+  '''
+  {
+    "active_correct_hash": {
+      "agent_id": "<uuid>",
+      "display_name": "agente-activo",
+      "token_hash": "<hash>"
+    },
+    "inactive_agent": null,
+    "unknown_hash": null,
+    "wrong_pepper": null
+  }
+  '''
+# ---
+# name: test_authservice_init__observable_golden
+  '''
+  {
+    "pepper": "<pepper>",
+    "pepper_type": "str",
+    "sessionmaker_is_passed": true
+  }
+  '''
+# ---
 # name: test_bearer_auth_middleware__missing_header_same_401_snapshot
   '''
   {
@@ -47,6 +70,25 @@
     },
     "content_type": "application/json",
     "status": 401
+  }
+  '''
+# ---
+# name: test_get_current_agent__observable_golden
+  '''
+  {
+    "after_exit": null,
+    "after_nested_exit": "agente-regresion",
+    "nested_shows_inner": {
+      "agent_id": "<uuid>",
+      "display_name": "agente-interior",
+      "token_hash": "<hash>"
+    },
+    "with_agent": {
+      "agent_id": "<uuid>",
+      "display_name": "agente-regresion",
+      "token_hash": "<hash>"
+    },
+    "without_agent": null
   }
   '''
 # ---
@@ -80,6 +122,15 @@
         "code": "UNAUTHORIZED"
       }
     }
+  }
+  '''
+# ---
+# name: test_verify_token_hash__observable_golden
+  '''
+  {
+    "other_pepper": false,
+    "other_token": false,
+    "same_token_same_pepper": true
   }
   '''
 # ---

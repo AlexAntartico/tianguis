@@ -1,0 +1,26 @@
+# serializer version: 1
+# name: test_create_agent_in_db__observable_golden
+  '''
+  {
+    "row": {
+      "created_at": "<iso>",
+      "display_name": "agente-regresion",
+      "id": "<uuid>",
+      "status": "active",
+      "token_hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    },
+    "session": {
+      "added": 1,
+      "committed": true,
+      "engine_disposed": 1,
+      "flush_calls": 1,
+      "refreshed": 1
+    },
+    "stdout": [
+      "agente_creado: agente-regresion",
+      "agent_id: <uuid>",
+      "agent_token: <token>"
+    ]
+  }
+  '''
+# ---

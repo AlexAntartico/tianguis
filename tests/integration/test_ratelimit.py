@@ -13,7 +13,10 @@ from collections.abc import AsyncIterator
 import pytest
 import redis.asyncio as redis_async
 
-from tianguis.mcp_server.ratelimit import SlidingWindowRateLimiter
+from tianguis.mcp_server.ratelimit import (
+    SlidingWindowRateLimiter,
+    sliding_window_decision,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -94,3 +97,62 @@ async def test_sliding_window_rate_limiter_check__sets_pexpire_ttl(
     assert isinstance(ttl_ms, int)
     assert 0 < ttl_ms <= 30_000
     assert await redis_client.zcard("rl:agente-ttl") == 1
+
+
+# --- F2-05: paridad espejo↔Lua -------------------------------------------
+async def test_sliding_window_decision__real_entrypoint(
+    redis_client: redis_async.Redis,
+) -> None:
+    """Cubre ``sliding_window_decision``: PARIDAD exacta con el Lua real (F2-05).
+
+    Con reloj inyectado determinista (``now = base + i*10 ms``) corre ``check()``
+    contra Redis real Y ``sliding_window_decision`` con los mismos argumentos de
+    reloj y el MISMO estado de la ventana (tras expulsar viejos, como hace el
+    script): 20 pasos con max=5 y luego, tras vaciar la ventana con un salto del
+    reloj, 10 pasos más. Las decisiones coinciden paso a paso, incluido el
+    ``retry_after`` del Lua tras el vaciado.
+    """
+    base = 1_700_000_000.0  # epoch determinista
+    window_seconds = 1.0
+    max_calls = 5
+    key = "agente-paridad"
+    redis_key = f"rl:{key}"
+    window_ms = int(window_seconds * 1000)
+    # 20 pasos de 10 ms y, tras el salto (ventana vacía), 10 pasos más.
+    nows = [base + i * 0.01 for i in range(20)] + [base + 1.5 + j * 0.01 for j in range(10)]
+    step = {"i": 0}
+
+    limiter = SlidingWindowRateLimiter(
+        redis_client,
+        max_calls=max_calls,
+        window_seconds=window_seconds,
+        now=lambda: nows[step["i"]],
+    )
+
+    for i, now in enumerate(nows):
+        step["i"] = i
+        now_ms = int(now * 1000)
+        # Estado que verá el Lua: expulsa viejos (idéntico al script), cuenta y oldest.
+        await redis_client.zremrangebyscore(redis_key, 0, now_ms - window_ms)
+        count = await redis_client.zcard(redis_key)
+        oldest = await redis_client.zrange(redis_key, 0, 0, withscores=True)
+        oldest_score_ms = float(oldest[0][1]) if oldest else None
+
+        expected_allowed, expected_retry_ms = sliding_window_decision(
+            count=count,
+            oldest_score_ms=oldest_score_ms,
+            now_ms=now_ms,
+            window_ms=window_ms,
+            max_calls=max_calls,
+        )
+
+        result = await limiter.check(key)
+
+        assert result.allowed is expected_allowed, f"paso {i}: decisiones divergen"
+        if expected_allowed:
+            assert result.retry_after is None
+        else:
+            assert result.retry_after == pytest.approx(expected_retry_ms / 1000.0)
+
+    # La ventana se vació con el salto y volvió a permitir tras negar 15 veces.
+    assert await redis_client.zcard(redis_key) == max_calls

@@ -13,7 +13,7 @@ infraestructura compartida de la suite.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -30,7 +30,7 @@ from tests.integration.conftest import (  # noqa: F401 (fixtures compartidos)
     postgres_dsn,
 )
 from tests.support import canonical_json
-from tianguis.db.repositories import AdsRepository, TaxonomyRepository
+from tianguis.db.repositories import AdsRepository, AgentsRepository, TaxonomyRepository
 from tianguis.domain.models import Ad, Agent, Category
 
 pytestmark = pytest.mark.regression
@@ -302,4 +302,150 @@ async def test_get__golden_snapshot_found_and_missing(
         "ad_missing": await ads.get(uuid.UUID("99999999-9999-4999-8999-999999999999")),
     }
 
+    assert canonical_json(observable) == snapshot
+
+
+# --- AgentsRepository (F2-05): dorados con sesión fake determinista ---------------
+
+
+class _AgentResult:
+    """Resultado fake de ``execute`` para ``get_by_token_hash`` (``scalars().first()``)."""
+
+    def __init__(self, agent: Agent | None) -> None:
+        self._agent = agent
+
+    def scalars(self) -> _AgentResult:
+        return self
+
+    def first(self) -> Agent | None:
+        return self._agent
+
+
+class _AgentLookupSession:
+    """Sesión fake determinista: resuelve ``Agent`` por el ``token_hash`` del SELECT real.
+
+    Extrae el valor del bind ``token_hash`` de la cláusula WHERE que construye
+    ``AgentsRepository.get_by_token_hash`` (sentencia SQLALchemy REAL).
+    """
+
+    def __init__(self, agents_by_hash: dict[str, Agent]) -> None:
+        self._agents = agents_by_hash
+        self.executed: list[Any] = []
+
+    async def execute(self, stmt: Any) -> _AgentResult:
+        self.executed.append(stmt)
+        return _AgentResult(self._agents.get(stmt.whereclause.right.value))
+
+
+class _AgentCreateSession:
+    """Sesión fake determinista para ``create``: asigna defaults de DB en ``refresh``."""
+
+    def __init__(self) -> None:
+        self.added: list[Any] = []
+        self.flush_calls = 0
+        self.refreshed: list[Any] = []
+
+    def add(self, instance: Any) -> None:
+        self.added.append(instance)
+
+    async def flush(self) -> None:
+        self.flush_calls += 1
+
+    async def refresh(self, instance: Any) -> None:
+        self.refreshed.append(instance)
+        instance.id = uuid.UUID("33333333-3333-4333-8333-333333333333")
+        instance.created_at = datetime(2026, 1, 6, 9, 0, tzinfo=UTC)
+        instance.status = "active"
+
+
+#: Hash sintético FIJO del dorado (nunca el hash de un token real).
+GOLDEN_AGENT_HASH = "d" * 64
+
+#: Agente fijo que devuelve la sesión fake del dorado de ``get_by_token_hash``.
+GOLDEN_AGENT = Agent(
+    id=uuid.UUID("22222222-2222-4222-8222-222222222222"),
+    token_hash=GOLDEN_AGENT_HASH,
+    display_name="agente-regresion",
+    status="active",
+    created_at=datetime(2026, 1, 6, 8, 0, tzinfo=UTC),
+)
+
+
+def _agent_observable(agent: Agent | None) -> dict[str, Any] | None:
+    """Serializa un ``Agent`` con uuid/created_at normalizados (si no es ``None``)."""
+    if agent is None:
+        return None
+    return {
+        "id": "<uuid>" if isinstance(agent.id, uuid.UUID) else repr(agent.id),
+        "display_name": agent.display_name,
+        "token_hash": agent.token_hash,
+        "status": agent.status,
+        "created_at": "<iso>" if agent.created_at is not None else None,
+    }
+
+
+def test_agentsrepository_init__observable_golden(snapshot: SnapshotAssertion) -> None:
+    """Cubre ``AgentsRepository.__init__``: conserva la sesión recibida (dorados)."""
+    session = _AgentLookupSession({})
+    repository = AgentsRepository(session)  # type: ignore[arg-type]
+
+    observable = {
+        "repository": type(repository).__name__,
+        "session_kept": repository._session is session,
+    }
+    assert observable["session_kept"] is True
+    assert canonical_json(observable) == snapshot
+
+
+async def test_agentsrepository_get_by_token_hash__observable_golden(
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Cubre ``AgentsRepository.get_by_token_hash``: resuelve la fila o ``None``.
+
+    La sesión fake (dependencia) resuelve por hash con el SELECT real; se congela
+    el agente encontrado (uuid→``<uuid>``, created_at→``<iso>``) y ``None`` para
+    un hash inexistente.
+    """
+    session = _AgentLookupSession({GOLDEN_AGENT_HASH: GOLDEN_AGENT})
+    repository = AgentsRepository(session)  # type: ignore[arg-type]
+
+    found = await repository.get_by_token_hash(GOLDEN_AGENT_HASH)
+    missing = await repository.get_by_token_hash("f" * 64)
+
+    assert found is GOLDEN_AGENT
+    observable = {
+        "found": _agent_observable(found),
+        "missing": _agent_observable(missing),
+        "queries": len(session.executed),
+    }
+    assert canonical_json(observable) == snapshot
+
+
+async def test_agentsrepository_create__observable_golden(
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Cubre ``AgentsRepository.create``: congela la fila añadida (sin token crudo).
+
+    La sesión fake (dependencia) asigna los defaults de DB en el ``refresh``; el
+    dorado congela ``display_name``, el ``token_hash`` sintético FIJO inyectado,
+    ``status`` y los efectos de sesión (add/flush/refresh), con uuid/created_at
+    normalizados. La fila nunca lleva token crudo (``Agent`` no tiene campo).
+    """
+    session = _AgentCreateSession()
+
+    agent = await AgentsRepository(session).create(  # type: ignore[arg-type]
+        display_name="agente-regresion", token_hash=GOLDEN_AGENT_HASH
+    )
+
+    assert not hasattr(agent, "token")  # nunca un token crudo
+    observable = {
+        "row": _agent_observable(agent),
+        "session": {
+            "added": len(session.added),
+            "flush_calls": session.flush_calls,
+            "refreshed": len(session.refreshed),
+        },
+    }
+    assert observable["row"] is not None
+    assert observable["row"]["token_hash"] == GOLDEN_AGENT_HASH
     assert canonical_json(observable) == snapshot

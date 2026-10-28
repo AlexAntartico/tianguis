@@ -1,4 +1,14 @@
 # serializer version: 1
+# name: test_invalidate_taxonomy_cache__observable_golden
+  '''
+  {
+    "absent_delete": 0,
+    "cache_key": "tianguis:taxonomy:v1",
+    "key_gone_after": true,
+    "populated_delete": 1
+  }
+  '''
+# ---
 # name: test_taxonomy_entry__golden_snapshot
   '''
   {
@@ -50,6 +60,49 @@
         "smartphone"
       ]
     }
+  }
+  '''
+# ---
+# name: test_taxonomycache_list_all__observable_golden
+  '''
+  {
+    "db_reads": 1,
+    "document_json": "[{\"code\":\"CMP\",\"name\":\"C\\u00f3mputo\",\"description\":\"Categor\\u00eda de c\\u00f3mputo\"},{\"code\":\"CMP:LAP\",\"name\":\"Laptops\",\"description\":\"Laptops y notebooks\",\"parent_code\":\"CMP\",\"attr_schema\":{\"type\":\"object\",\"properties\":{\"ram\":{\"type\":\"number\"}}}},{\"code\":\"CMP:CEL\",\"name\":\"Celulares\",\"description\":\"Tel\\u00e9fonos m\\u00f3viles\",\"parent_code\":\"CMP\",\"synonyms\":[\"smartphone\"],\"excludes\":[\"tablet\"]}]",
+    "entries": [
+      {
+        "code": "CMP",
+        "description": "Categoría de cómputo",
+        "name": "Cómputo"
+      },
+      {
+        "attr_schema": {
+          "properties": {
+            "ram": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        },
+        "code": "CMP:LAP",
+        "description": "Laptops y notebooks",
+        "name": "Laptops",
+        "parent_code": "CMP"
+      },
+      {
+        "code": "CMP:CEL",
+        "description": "Teléfonos móviles",
+        "excludes": [
+          "tablet"
+        ],
+        "name": "Celulares",
+        "parent_code": "CMP",
+        "synonyms": [
+          "smartphone"
+        ]
+      }
+    ],
+    "redis_writes": 1,
+    "ttl_seconds": 300
   }
   '''
 # ---

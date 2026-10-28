@@ -2,8 +2,8 @@
 
 Cubre: ``sliding_window_decision``, ``SlidingWindowRateLimiter.__init__``,
 ``SlidingWindowRateLimiter.check`` (con Redis falso), invariante estructural de
-``SLIDING_WINDOW_LUA``, unicidad de miembro (``_build_member``) y
-``RateLimitExceededError``. Sin red ni Redis real.
+``SLIDING_WINDOW_LUA`` y unicidad de miembro (``_build_member``). Sin red ni
+Redis real.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ import redis.asyncio as redis_async
 
 from tianguis.mcp_server.ratelimit import (
     SLIDING_WINDOW_LUA,
-    RateLimitExceededError,
     RateLimitResult,
     SlidingWindowRateLimiter,
     _build_member,
@@ -183,15 +182,3 @@ async def test_sliding_window_rate_limiter_check__maps_denied_response_to_second
     )
     result = await limiter.check("agente-d")
     assert result == RateLimitResult(allowed=False, retry_after=1.5)
-
-
-# --- RateLimitExceededError -----------------------------------------------------
-
-
-def test_rate_limit_exceeded_error__fields_and_value() -> None:
-    """Cubre RateLimitExceededError: keyword-only y retry_after accesible."""
-    error = RateLimitExceededError(retry_after=1.25)
-    assert isinstance(error, Exception)
-    assert error.retry_after == 1.25
-    with pytest.raises(TypeError):
-        RateLimitExceededError(1.25)  # type: ignore[call-arg]  # retry_after es kw-only

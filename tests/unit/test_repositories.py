@@ -4,8 +4,9 @@ La sesión es un stub (``_FakeSession``) que registra ``add``/``flush``/
 ``refresh``/``execute``/``get``; las aserciones verifican la sentencia
 generada y el valor devuelto. Cubre ``TaxonomyRepository.list_categories``,
 ``TaxonomyRepository.get``, ``AdsRepository.create``, ``AdsRepository.get``,
-``AdsRepository.search`` y los helpers privados ``_encode_cursor``/
-``_decode_cursor`` (con unit tests dedicados, como exige la política §7).
+``AdsRepository.search``, ``AgentsRepository.create`` y los helpers privados
+``_encode_cursor``/``_decode_cursor`` (con unit tests dedicados, como exige
+la política §7).
 """
 
 from __future__ import annotations
@@ -23,11 +24,12 @@ from sqlalchemy.dialects import postgresql
 
 from tianguis.db.repositories import (
     AdsRepository,
+    AgentsRepository,
     TaxonomyRepository,
     _decode_cursor,
     _encode_cursor,
 )
-from tianguis.domain.models import Ad, Category
+from tianguis.domain.models import Ad, Agent, Category
 
 pytestmark = pytest.mark.unit
 
@@ -396,3 +398,80 @@ def test_decode_cursor__rejects_naive_datetime_without_timezone() -> None:
 
     with pytest.raises(ValueError, match="zona horaria"):
         _decode_cursor(cursor)
+
+
+# --- AgentsRepository.create (F2-05) ----------------------------------------------
+
+
+class _AgentSession(_FakeSession):
+    """Sesión fake que asigna los defaults de la DB (``id``/``created_at``) en ``refresh``.
+
+    El ``Agent`` real no lleva token crudo: solo ``display_name``/``token_hash``;
+    los demás campos los pone la base en el ``refresh`` y aquí se simulan fijos.
+    """
+
+    def __init__(self, *, flush_error: Exception | None = None) -> None:
+        super().__init__()
+        self._agent_number = 0
+        self._flush_error = flush_error
+
+    async def flush(self) -> None:
+        self.flush_calls += 1
+        if self._flush_error is not None:
+            raise self._flush_error
+
+    async def refresh(self, instance: Any) -> None:
+        self.refreshed.append(instance)
+        if isinstance(instance, Agent):
+            self._agent_number += 1
+            instance.id = uuid.uuid5(uuid.UUID(int=0), f"tianguis-unit-agent-{self._agent_number}")
+            instance.created_at = datetime(2026, 2, self._agent_number, 12, 0, tzinfo=UTC)
+            instance.status = "active"
+
+
+async def test_agentsrepository_create__happy_edges_and_errors() -> None:
+    """Cubre ``AgentsRepository.create``: happy path, borde documentado y error de flush.
+
+    - Happy: ``add`` + UN ``flush`` + ``refresh`` de una fila ``Agent`` que lleva
+      SOLO ``token_hash`` (``Agent`` ni siquiera tiene campo para el token
+      crudo); ``status`` queda ``'active'`` y ``id``/``created_at`` se asignan
+      en el ``refresh`` (defaults de la DB).
+    - Borde: ``display_name`` vacío NO se valida aquí: el repositorio no valida
+      (quien llama decide); la fila se crea igual y se documenta en el MR.
+    - Error: un fallo del ``flush`` se propaga sin alterar la sesión (la fila
+      quedó añadida, no se refrescó nada).
+    """
+    session = _AgentSession()
+
+    agent = await AgentsRepository(session).create(  # type: ignore[arg-type]
+        display_name="agente-unit", token_hash="a" * 64
+    )
+
+    assert isinstance(agent, Agent)
+    assert session.added == [agent]
+    assert session.flush_calls == 1
+    assert session.refreshed == [agent]
+    assert agent.display_name == "agente-unit"
+    assert agent.token_hash == "a" * 64
+    assert agent.status == "active"
+    assert isinstance(agent.id, uuid.UUID)  # asignado en refresh
+    assert agent.created_at is not None  # asignado en refresh
+    assert not hasattr(agent, "token")  # nunca un token crudo en la fila
+
+    # Borde: display_name vacío pasa igual (el repositorio no valida).
+    empty_session = _AgentSession()
+    empty_agent = await AgentsRepository(empty_session).create(  # type: ignore[arg-type]
+        display_name="", token_hash="b" * 64
+    )
+    assert empty_agent.display_name == ""
+    assert empty_session.added == [empty_agent]
+
+    # Error: el fallo del flush se propaga y la sesión queda como estaba.
+    failing = _AgentSession(flush_error=RuntimeError("flush falló"))
+    with pytest.raises(RuntimeError, match="flush falló"):
+        await AgentsRepository(failing).create(  # type: ignore[arg-type]
+            display_name="agente-roto", token_hash="c" * 64
+        )
+    assert len(failing.added) == 1  # la fila se añadió antes del flush
+    assert failing.flush_calls == 1
+    assert failing.refreshed == []  # el refresh nunca llegó

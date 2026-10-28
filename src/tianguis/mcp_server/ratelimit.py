@@ -19,19 +19,6 @@ class RateLimitResult:
     retry_after: float | None
 
 
-class RateLimitExceededError(Exception):
-    """La llamada excede el límite; retry_after en segundos."""
-
-    def __init__(self, *, retry_after: float) -> None:
-        super().__init__(f"rate limit exceeded; retry_after={retry_after}s")
-        self._retry_after = retry_after
-
-    @property
-    def retry_after(self) -> float:
-        """Segundos que el agente debe esperar antes de reintentar."""
-        return self._retry_after
-
-
 #: Script Lua de la ventana deslizante: UNA sola llamada EVAL es atómica en
 #: Redis, así que expulsar viejos, contar, insertar y fijar el TTL ocurren sin
 #: carreras entre peticiones concurrentes.

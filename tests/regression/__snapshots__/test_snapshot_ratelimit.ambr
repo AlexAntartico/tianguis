@@ -54,3 +54,180 @@
   ]
   '''
 # ---
+# name: test_slidingwindowratelimiter_check__observable_golden
+  '''
+  {
+    "decisions": [
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 0
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 1
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 2
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 3
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 4
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.95,
+        "step": 5
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.94,
+        "step": 6
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.93,
+        "step": 7
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.92,
+        "step": 8
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.91,
+        "step": 9
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.9,
+        "step": 10
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.89,
+        "step": 11
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.88,
+        "step": 12
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.87,
+        "step": 13
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.86,
+        "step": 14
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.85,
+        "step": 15
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.84,
+        "step": 16
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.83,
+        "step": 17
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.82,
+        "step": 18
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.81,
+        "step": 19
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 20
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 21
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 22
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 23
+      },
+      {
+        "allowed": true,
+        "retry_after": null,
+        "step": 24
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.95,
+        "step": 25
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.94,
+        "step": 26
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.93,
+        "step": 27
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.92,
+        "step": 28
+      },
+      {
+        "allowed": false,
+        "retry_after": 0.91,
+        "step": 29
+      }
+    ],
+    "total_steps": 30
+  }
+  '''
+# ---
+# name: test_slidingwindowratelimiter_init__observable_golden
+  '''
+  {
+    "attributes": {
+      "max_calls": 5,
+      "redis_kept": true,
+      "window_seconds": 2.0
+    },
+    "errors": {
+      "max_calls": "max_calls debe ser >= 1 (se recibió 0)",
+      "window_seconds": "window_seconds debe ser > 0 (se recibió 0.0)"
+    },
+    "redis_keys": [
+      "rl:init-golden"
+    ]
+  }
+  '''
+# ---
