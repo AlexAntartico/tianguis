@@ -356,3 +356,36 @@ temporales y UID del runtime usan la leyenda de `evidence/README.md`. Los
 bloques históricos con marcadores requieren sustitución antes de ejecutarse.
 La búsqueda completa confirma que los logs ya estaban saneados en `dde8c4f`;
 no se reescribe el historial ni se alteran resultados históricos.
+
+### Resultado de los comentarios restantes
+
+- UUID: confirmado y corregido en `d67291c`. El patrón acepta mayúsculas y
+  mezcla de casos; la documentación describe formato hexadecimal sin afirmar v4.
+  Los cinco casos nuevos fallaron antes y pasaron después. No se actualizaron snapshots.
+- `S603`: no reproducible con Ruff 0.17.2; `make lint` pasó antes de modificar
+  código. No se añade una supresión innecesaria. El pipeline del HEAD anterior
+  también estaba verde.
+- Marcador de make: confirmado y corregido en `8fd1f13`. Se elimina la constante
+  sin uso y los skipif; falta de make produce fallo explícito. Dos casos simulan
+  ausencia con TIANGUIS_REQUIRE_CONTAINERS tanto 0 como 1.
+
+| Función/flujo afectado | Unit | Integration | Regression |
+|---|---|---|---|
+| `scan_text` (patrón UUID) | `test_scan_text__detects_uuid_case_variants` | `test_scan_text__uuid_case_variants_through_cli`, CLI real vía make | `test_scan_text__uppercase_uuid_golden` |
+| `_run_make_check_leaks` (helper de pruebas) | Simulación de make ausente en `test_run_make_check_leaks__missing_make_fails_without_skip` | Target real en `test_check_leaks__*` | Fallo sin skip congelado para flag 0/1 en el mismo test del helper; no es API de producto |
+
+Validación local sobre `8fd1f13` (2026-10-28):
+
+- `make lint`: Ruff check/format y mypy correctos.
+- `make check-leaks`: sin hallazgos.
+- `TIANGUIS_REQUIRE_CONTAINERS=1 TESTCONTAINERS_RYUK_DISABLED=true make test`
+  con DOCKER_HOST configurado al socket Podman local: **364 passed en 40.00 s**,
+  **cero skips**, 281 unit + 46 integration + 37 regression, 29 snapshots.
+- Cobertura de aplicación: **100%**, 431 sentencias y 70 ramas. Esta medida
+  corresponde a `src/`, no mide la cobertura del script del escáner.
+- El primer intento dentro del sandbox no accedió al runtime; la corrida exitosa
+  se ejecutó fuera del sandbox con contenedores reales.
+- Búsqueda completa en `docs/phases/`: sin rutas de usuario, temporales absolutas
+  ni UID en rutas del runtime. `git diff --check` correcto.
+- Sin cambios de contrato MCP, esquema, dependencias ni CI. Pendiente comprobar
+  el pipeline del nuevo HEAD publicado; estos resultados son locales.
