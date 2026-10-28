@@ -69,8 +69,12 @@ def test_postgres_dsn_fixture__dsn_snapshot(
     )
 
 
-def test_redis_address_fixture__address_snapshot(snapshot: SnapshotAssertion) -> None:
+def test_redis_address_fixture__address_snapshot(
+    snapshot: SnapshotAssertion, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Salida observable del fixture ``redis_address`` sobre un contenedor fake."""
+    monkeypatch.delenv("TIANGUIS_TEST_REDIS_URL", raising=False)
+    monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", True)
     fake = SimpleNamespace(
         get_container_host_ip=lambda: "127.0.0.1",
         get_exposed_port=lambda port: "16379",

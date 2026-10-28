@@ -183,6 +183,7 @@ def test_postgres_dsn_fixture__returns_container_connection_url(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Sin URL externa, resuelve el contenedor (histórico) vía ``request``."""
+    monkeypatch.delenv("TIANGUIS_TEST_POSTGRES_URL", raising=False)
     monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", True)
     fake = SimpleNamespace(get_connection_url=lambda: "postgresql://u:p@h:15432/db")
     request = SimpleNamespace(getfixturevalue=lambda name: fake)
@@ -254,6 +255,7 @@ def test_redis_address_fixture__returns_host_and_port_tuple(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Sin URL externa, resuelve el contenedor (histórico) vía ``request``."""
+    monkeypatch.delenv("TIANGUIS_TEST_REDIS_URL", raising=False)
     monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", True)
     fake = SimpleNamespace(
         get_container_host_ip=lambda: "127.0.0.1",
