@@ -1,0 +1,400 @@
+{
+  "tool_schemas": {
+    "list_taxonomy": {
+      "properties": {
+        "cat": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cat"
+        }
+      },
+      "title": "list_taxonomyArguments",
+      "type": "object"
+    },
+    "post_ad": {
+      "properties": {
+        "subcat": {
+          "title": "Subcat",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "body": {
+          "title": "Body",
+          "type": "string"
+        },
+        "attributes": {
+          "additionalProperties": true,
+          "title": "Attributes",
+          "type": "object"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price"
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Currency"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location"
+        }
+      },
+      "required": [
+        "subcat",
+        "title",
+        "body",
+        "attributes"
+      ],
+      "title": "post_adArguments",
+      "type": "object"
+    },
+    "search_ads": {
+      "properties": {
+        "subcat": {
+          "title": "Subcat",
+          "type": "string"
+        },
+        "filters": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filters"
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "limit": {
+          "default": 25,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "subcat"
+      ],
+      "title": "search_adsArguments",
+      "type": "object"
+    },
+    "get_ad": {
+      "properties": {
+        "ad_id": {
+          "title": "Ad Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ad_id"
+      ],
+      "title": "get_adArguments",
+      "type": "object"
+    },
+    "my_ads": {
+      "properties": {
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cursor"
+        },
+        "limit": {
+          "default": 25,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "my_adsArguments",
+      "type": "object"
+    },
+    "close_ad": {
+      "properties": {
+        "ad_id": {
+          "title": "Ad Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ad_id"
+      ],
+      "title": "close_adArguments",
+      "type": "object"
+    }
+  },
+  "post": "pending",
+  "get": {
+    "error": false,
+    "title_nested": true,
+    "attributes": {
+      "brand": "AUDIT_BRAND_TEXT",
+      "condition": "nuevo"
+    },
+    "location": "AUDIT_LOCATION_TEXT"
+  },
+  "search_title_outside_untrusted": true,
+  "close": [
+    false,
+    {
+      "ad_id": "<AD_ID>",
+      "status": "closed"
+    }
+  ],
+  "pagination": {
+    "sizes": [
+      25,
+      5
+    ],
+    "unique": 30,
+    "no_duplicates": true,
+    "end_cursor_absent": true
+  },
+  "tampered": [
+    true,
+    {
+      "error": {
+        "code": "NOT_FOUND",
+        "detail": "invalid cursor"
+      }
+    }
+  ],
+  "limit26": [
+    true,
+    {
+      "error": {
+        "code": "SCHEMA_VIOLATION",
+        "detail": "limit must be between 1 and 25"
+      }
+    }
+  ],
+  "missing_required": [
+    true,
+    "Error executing tool post_ad: 2 validation errors for post_adArguments\nbody\n  Field required [type=missing, input_value={'subcat': 'CMP:LAP', 'ti...: 'AUDIT_ARGUMENT_TEXT'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\nattributes\n  Field required [type=missing, input_value={'subcat': 'CMP:LAP', 'ti...: 'AUDIT_ARGUMENT_TEXT'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/missing"
+  ],
+  "wrong_type": [
+    true,
+    "Error executing tool search_ads: 1 validation error for search_adsArguments\nsubcat\n  Input should be a valid string [type=string_type, input_value={'instruction': 'AUDIT_UNTRUSTED_TYPE'}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type"
+  ],
+  "bool_limit": [
+    false,
+    {
+      "ads": [
+        {
+          "ad_id": "<AD_ID>",
+          "title": "new",
+          "status": "live"
+        }
+      ],
+      "next_cursor": "<cursor>"
+    }
+  ],
+  "my_ads_ad_id": [
+    false,
+    {
+      "ads": [
+        {
+          "ad_id": "<AD_ID>",
+          "title": "new",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "AUDIT_EXTERNAL_INSTRUCTION",
+          "status": "closed",
+          "location": "AUDIT_LOCATION_TEXT"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        },
+        {
+          "ad_id": "<AD_ID>",
+          "title": "page",
+          "status": "live"
+        }
+      ],
+      "next_cursor": "<cursor>"
+    }
+  ],
+  "attribute_error": [
+    true,
+    {
+      "error": {
+        "code": "SCHEMA_VIOLATION",
+        "detail": "attribute '': Additional properties are not allowed ('extra' was unexpected)"
+      }
+    }
+  ],
+  "proxy_hits": {
+    "18231": 9,
+    "18232": 9
+  },
+  "concurrency": {
+    "allowed": 5,
+    "rate_limited": 15
+  },
+  "auth_db_failure_status": 500,
+  "hash_in_auth_error_log": true,
+  "token_in_server_logs": false,
+  "hash_check_note": "Confirmado tras recomponer l\u00edneas envueltas por el formateador de logs; grep del prefijo sint\u00e9tico tambi\u00e9n coincide."
+}

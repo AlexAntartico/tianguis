@@ -1,0 +1,5 @@
+E                                                                        [100%]
+==================================== ERRORS ====================================
+_ ERROR at setup of test_auth_service_authenticate__resolves_agent_from_real_postgres _
+No hay runtime de contenedores disponible (Docker/Podman). En CI estas pruebas corren con docker:dind y TIANGUIS_REQUIRE_CONTAINERS=1. (TIANGUIS_REQUIRE_CONTAINERS=1)
+1 error in 0.01s
