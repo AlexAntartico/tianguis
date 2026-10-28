@@ -1,0 +1,62 @@
+# serializer version: 1
+# name: test_bearer_auth_middleware__missing_header_same_401_snapshot
+  '''
+  {
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "detail": "missing or invalid agent token"
+      }
+    },
+    "content_type": "application/json",
+    "status": 401
+  }
+  '''
+# ---
+# name: test_bearer_auth_middleware__unauthorized_401_json_snapshot
+  '''
+  {
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "detail": "missing or invalid agent token"
+      }
+    },
+    "content_type": "application/json",
+    "status": 401
+  }
+  '''
+# ---
+# name: test_issue_token_main__stdout_shape_snapshot
+  '''
+  {
+    "agent_id_value": "8ad00a66-fa99-5a46-a474-ba0efe8917e4",
+    "agente_creado_value": "snap-agent",
+    "line_keys": [
+      "agente_creado",
+      "agent_id",
+      "agent_token"
+    ],
+    "token_matches_urlsafe43": true,
+    "token_never_stored": true
+  }
+  '''
+# ---
+# name: test_tianguis_error_unauthorized__payload_snapshot
+  '''
+  {
+    "code": "UNAUTHORIZED",
+    "with_detail": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "detail": "missing or invalid agent token"
+      }
+    },
+    "without_detail": {
+      "error": {
+        "code": "UNAUTHORIZED"
+      }
+    }
+  }
+  '''
+# ---

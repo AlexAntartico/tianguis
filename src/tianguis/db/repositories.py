@@ -16,7 +16,7 @@ from typing import Any, Final
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tianguis.domain.models import Ad, Category
+from tianguis.domain.models import Ad, Agent, Category
 
 #: Límite máximo de resultados por página de ``AdsRepository.search``.
 MAX_SEARCH_LIMIT: Final[int] = 25
@@ -157,3 +157,29 @@ def _validate_limit(limit: int) -> None:
         raise ValueError(f"limit debe ser un entero, no {type(limit).__name__}")
     if not 1 <= limit <= MAX_SEARCH_LIMIT:
         raise ValueError(f"limit debe estar entre 1 y {MAX_SEARCH_LIMIT}: {limit}")
+
+
+class AgentsRepository:
+    """Lectura y creación de agentes (tokens hasheados)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get_by_token_hash(self, token_hash: str) -> Agent | None:
+        """Devuelve el agente cuyo ``token_hash`` coincide exactamente, o ``None``."""
+        stmt = select(Agent).where(Agent.token_hash == token_hash)
+        result = await self._session.execute(stmt)
+        agent: Agent | None = result.scalars().first()
+        return agent
+
+    async def create(self, *, display_name: str, token_hash: str) -> Agent:
+        """Crea un agente y lo deja visible en la sesión (``add`` + ``flush`` + ``refresh``).
+
+        ``status`` queda con el default ``'active'``; quien llama decide cuándo
+        hacer ``commit``/``rollback``.
+        """
+        agent = Agent(display_name=display_name, token_hash=token_hash)
+        self._session.add(agent)
+        await self._session.flush()
+        await self._session.refresh(agent)
+        return agent
