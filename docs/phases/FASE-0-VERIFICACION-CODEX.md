@@ -41,7 +41,7 @@ no representa un fallo demostrado del pipeline.
 ```bash
 # Desde el repositorio original
 git clone --no-hardlinks --branch fase-0 . /tmp/tianguis-verify-fb6856b
-.venv/bin/python -m venv /tmp/tianguis-verify-fb6856b/.venv
+./.venv/bin/python -m venv /tmp/tianguis-verify-fb6856b/.venv
 cd /tmp/tianguis-verify-fb6856b
 source .venv/bin/activate
 cp .env.example .env

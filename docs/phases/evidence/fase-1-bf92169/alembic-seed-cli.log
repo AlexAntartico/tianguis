@@ -1,21 +1,21 @@
 postgres container: localhost:38861/test
 TIANGUIS_DATABASE_URL: postgresql+asyncpg://***:***@localhost:38861/test
 
-$ .venv/bin/python -m alembic upgrade head
+$ <REPO>/.venv/bin/python -m alembic upgrade head
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
 [exit 0]
 tables after upgrade head: ['ads', 'agents', 'alembic_version', 'categories', 'messages', 'moderation_log'] 
 
-$ .venv/bin/python -m alembic downgrade base
+$ <REPO>/.venv/bin/python -m alembic downgrade base
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running downgrade 0001 -> , Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
 [exit 0]
 tables after downgrade base: ['alembic_version'] 
 
-$ .venv/bin/python -m alembic upgrade head
+$ <REPO>/.venv/bin/python -m alembic upgrade head
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.
 INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
@@ -23,15 +23,15 @@ INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: ext
 tables after second upgrade head: ['ads', 'agents', 'alembic_version', 'categories', 'messages', 'moderation_log'] 
 
 --- make seed equivalente (corrida 1) ---
-$ .venv/bin/python -m tianguis.db.seed
+$ <REPO>/.venv/bin/python -m tianguis.db.seed
 taxonomy seed: inserted=52 updated=0 unchanged=0
 [exit 0]
 --- make seed equivalente (corrida 2) ---
-$ .venv/bin/python -m tianguis.db.seed
+$ <REPO>/.venv/bin/python -m tianguis.db.seed
 taxonomy seed: inserted=0 updated=0 unchanged=52
 [exit 0]
 --- make seed equivalente (corrida 3) ---
-$ .venv/bin/python -m tianguis.db.seed
+$ <REPO>/.venv/bin/python -m tianguis.db.seed
 taxonomy seed: inserted=0 updated=0 unchanged=52
 [exit 0]
 categories after seed: (52, 10) (total, roots)

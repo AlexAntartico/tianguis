@@ -1,7 +1,7 @@
 python -m pytest -m regression
 ============================= test session starts ==============================
 platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
-rootdir: /tmp/tianguis-verify-fb6856b
+rootdir: <TMP>/tianguis-verify-fb6856b
 configfile: pyproject.toml
 testpaths: tests
 plugins: asyncio-1.4.1, cov-7.1.0, syrupy-6.1.1, anyio-4.15.1, platformdirs-4.13.5

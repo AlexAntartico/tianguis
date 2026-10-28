@@ -1,6 +1,6 @@
 from pathlib import Path
 import os,subprocess,tempfile,json,shutil
-root=Path('<REPO_ROOT>')
+root=Path('<REPO>')
 work=Path(tempfile.mkdtemp(prefix='tianguis-fase1-final-'))
 clone=work/'checkout'
 subprocess.run(['git','clone','--local','--no-hardlinks',str(root),str(clone)],check=True,capture_output=True)
@@ -12,9 +12,9 @@ for name in changed:
  if p.is_file():
   q=clone/name; q.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(p,q)
 python=str(root/'.venv/bin/python'); env=os.environ.copy()
-env.update(PATH=str(root/'.venv/bin')+':'+env['PATH'],PYTHONPATH=str(clone/'src')+':'+str(clone),DOCKER_HOST='unix:///run/user/1000/podman/podman.sock',TESTCONTAINERS_RYUK_DISABLED='true',TIANGUIS_REQUIRE_CONTAINERS='1')
+env.update(PATH=str(root/'.venv/bin')+':'+env['PATH'],PYTHONPATH=str(clone/'src')+':'+str(clone),DOCKER_HOST='unix://<RUNTIME>/podman/podman.sock',TESTCONTAINERS_RYUK_DISABLED='true',TIANGUIS_REQUIRE_CONTAINERS='1')
 print('AUDIT_DIR='+str(work),flush=True)
-Path('/tmp/tianguis-fase1-final-location').write_text(str(work))
+Path('<TMP>/tianguis-fase1-final-location').write_text(str(work))
 results={}
 def run(name,args,expected=0):
  with (work/(name+'.log')).open('w') as log:

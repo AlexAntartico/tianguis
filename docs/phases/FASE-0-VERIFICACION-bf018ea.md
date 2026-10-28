@@ -18,9 +18,9 @@ Los faltantes anteriores de `canonical_json` en integración, `MCPTestClient.ini
 Clon: `/tmp/tianguis-verify-bf018ea`. Entorno nuevo con Python 3.12.15. El clon no tenía cambios versionados antes ni después de las pruebas; `.env`, `.venv` y artefactos de cobertura quedan ignorados. Se usó Podman, permitido por el proyecto. Instalación y runtime se ejecutaron fuera del sandbox por sus restricciones de red y acceso al socket.
 
 ```bash
-# Desde <REPO_ROOT>
+# Desde la raíz del checkout local
 git clone --no-hardlinks --branch fase-0 . /tmp/tianguis-verify-bf018ea
-.venv/bin/python -m venv /tmp/tianguis-verify-bf018ea/.venv
+./.venv/bin/python -m venv /tmp/tianguis-verify-bf018ea/.venv
 cd /tmp/tianguis-verify-bf018ea
 source .venv/bin/activate
 cp .env.example .env

@@ -1,5 +1,5 @@
 python -m pip install -e ".[dev]"
-Obtaining file:///tmp/tianguis-verify-fb6856b
+Obtaining file://<TMP>/tianguis-verify-fb6856b
   Installing build dependencies: started
   Installing build dependencies: finished with status 'done'
   Checking if build backend supports build_editable: started
@@ -275,7 +275,7 @@ Building wheels for collected packages: tianguis
   Building editable for tianguis (pyproject.toml): started
   Building editable for tianguis (pyproject.toml): finished with status 'done'
   Created wheel for tianguis: filename=tianguis-0.1.0-py3-none-any.whl size=3788 sha256=b8d5e50a9b6a2e13f5c78a0e943fa35e6c3dd44b61871a0379c3e9a635f3cf3a
-  Stored in directory: /tmp/pip-ephem-wheel-cache-j2zznxf4/wheels/cf/97/5e/7f1cc2618475ee0710ffd60c36b1b27f099772d79f11823273
+  Stored in directory: <TMP>/pip-wheel-cache
 Successfully built tianguis
 Installing collected packages: distlib, wrapt, urllib3, typing-extensions, ruff, rpds-py, rfc3986, redis, pyyaml, python-multipart, python-dotenv, pyproject_hooks, pyjwt, pygments, pycparser, pluggy, platformdirs, pgvector, pathspec, packaging, nodeenv, nh3, mypy_extensions, more-itertools, mdurl, MarkupSafe, librt, jeepney, jaraco.context, iniconfig, idna, identify, httpx-sse, h11, greenlet, filelock, docutils, coverage, click, charset_normalizer, cfgv, certifi, attrs, asyncpg, ast-serialize, annotated-types, uvicorn, typing-inspection, sqlalchemy, requests, referencing, readme-renderer, python-discovery, pytest, pydantic-core, mypy, markdown-it-py, Mako, jaraco.functools, jaraco.classes, id, httpcore, cffi, build, anyio, virtualenv, syrupy, starlette, rich, requests-toolbelt, pytest-cov, pytest-asyncio, pydantic, jsonschema-specifications, httpx, docker, cryptography, alembic, testcontainers, sse-starlette, SecretStorage, pydantic-settings, pre-commit, jsonschema, mcp, keyring, twine, tianguis
 

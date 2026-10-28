@@ -332,3 +332,19 @@ plan) no requieren cambios: no afectan a la política §7 ni al runtime.
 
 La Fase 1 queda lista para la verificación de Codex. No se inicia la Fase 2
 hasta el visto bueno.
+
+## 13. Saneamiento documental de evidencia (revisión Duo)
+
+- Saneados 35 archivos de evidencia de fases 0 y 1: rutas del checkout,
+  temporales, paquetes Python, intérprete y socket del runtime.
+- Retiradas rutas personales de los dos documentos de verificación de Fase 0.
+- Añadida [política y leyenda de saneamiento](evidence/README.md); los logs
+  históricos siguen disponibles, con resultados y tracebacks conservados.
+- Verificación: búsqueda en archivos versionados sin coincidencias de usuario
+  o directorios personales; evidencia sin rutas temporales absolutas ni UID
+  local. Comparación línea a línea contra HEAD: solo cambian rutas y dos
+  espacios finales de líneas saneadas. `git diff --check` correcto.
+- No se modificaron funciones de aplicación ni pruebas; no se ejecutó
+  `make test` ni se generaron conteos/cobertura nuevos para este cambio documental.
+- Pendiente para revisión: confirmar el diff de documentación. Los registros
+  anteriores permanecen en el historial Git; no se reescribió ni publicó historia.

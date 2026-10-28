@@ -1,6 +1,6 @@
 ============================= test session starts ==============================
 platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
-rootdir: <REPO_ROOT>
+rootdir: <REPO>
 configfile: pyproject.toml
 testpaths: tests
 plugins: syrupy-6.1.1, anyio-4.15.1, cov-7.1.0, asyncio-1.4.1, platformdirs-4.13.5
@@ -21,7 +21,7 @@ tests/regression/test_snapshot_taxonomy_validation.py .                  [100%]
 ================================ tests coverage ================================
 _______________ coverage: platform linux, python 3.12.15-final-0 _______________
 
-Coverage JSON written to file /tmp/tianguis-fase1-reg.json
+Coverage JSON written to file <TMP>/tianguis-fase1-reg.json
 --------------------------- snapshot report summary ----------------------------
 23 snapshots passed.
 ===================== 27 passed, 270 deselected in 11.32s ======================

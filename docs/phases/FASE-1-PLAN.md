@@ -147,3 +147,12 @@ una función puramente interna, se indica el flujo real que la cubre (política 
 - [ ] `docs/phases/FASE-1-REPORT.md` con matriz función × (unit/integration/regression), comandos y salidas resumidas, decisiones, pendientes y qué verifica Codex.
 - [ ] `docs/ARCHITECTURE.md` §5 actualizado solo si se detalló el esquema (tipos/constraints), sin cambiar columnas ni índices.
 - [ ] Nada de Fase 2.
+
+## 5. Saneamiento de evidencia solicitado en revisión Duo
+
+- Sustituir rutas personales, temporales y del runtime local en la evidencia
+  histórica por marcadores documentados, conservando resultados y errores.
+- Retirar rutas personales de los documentos de verificación relacionados.
+- Documentar el tratamiento de logs futuros y el carácter editado de la evidencia.
+- Aceptación: ninguna ruta personal ni temporal absoluta en la evidencia; diff
+  limitado a documentación, sin cambios de resultados, conteos o cobertura.

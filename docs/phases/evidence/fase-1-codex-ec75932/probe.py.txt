@@ -11,7 +11,7 @@ from tianguis.db.seed import seed_taxonomy
 from tianguis.domain.models import Base
 from tianguis.domain.taxonomy import ALPHABET, is_valid_segment, is_valid_subcat, load_taxonomy
 from jsonschema import Draft202012Validator
-root=Path('<REPO_ROOT>')
+root=Path('<REPO>')
 tax=load_taxonomy()
 assert all(is_valid_segment(''.join(x)) for x in itertools.product(ALPHABET, repeat=3))
 bad=['CMP:LAP\n','CMP:LAP\x00','ＣMP:LAP','CMP：LAP','CMP:L\u200bP']

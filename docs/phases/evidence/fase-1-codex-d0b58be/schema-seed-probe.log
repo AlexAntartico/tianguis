@@ -1,4 +1,4 @@
-/tmp/tianguis-fase1-probe.py:8: DeprecationWarning: testcontainers.postgres is deprecated, use testcontainers.community.postgres instead
+<TMP>/tianguis-fase1-probe.py:8: DeprecationWarning: testcontainers.postgres is deprecated, use testcontainers.community.postgres instead
   from testcontainers.postgres import PostgresContainer
 KEYS: 32768 valid segments; 29 invalid edge cases rejected; SCHEMAS: 42 valid
 SRV:CLA preparatoria errors: ["'preparatoria' is not one of ['primaria', 'secundaria', 'universidad', 'adultos']"]

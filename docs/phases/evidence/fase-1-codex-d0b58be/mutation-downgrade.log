@@ -44,14 +44,14 @@ parameters = ()
 >                   self._rows = deque(await prepared_stmt.fetch(*parameters))
                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:605: 
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:605:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
-.venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:177: in fetch
+<SITE_PACKAGES>/asyncpg/prepared_stmt.py:177: in fetch
     data = await self.__bind_execute(args, 0, timeout)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:268: in __bind_execute
+<SITE_PACKAGES>/asyncpg/prepared_stmt.py:268: in __bind_execute
     data, status, _ = await self.__do_execute(
-.venv/lib/python3.12/site-packages/asyncpg/prepared_stmt.py:257: in __do_execute
+<SITE_PACKAGES>/asyncpg/prepared_stmt.py:257: in __do_execute
     return await executor(protocol)
            ^^^^^^^^^^^^^^^^^^^^^^^^
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
@@ -190,25 +190,25 @@ parameters = [()]
                         cursor, str_statement, effective_parameters, context
                     )
 
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1958: 
+<SITE_PACKAGES>/sqlalchemy/engine/base.py:1958:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:1192: in do_execute
+<SITE_PACKAGES>/sqlalchemy/engine/default.py:1192: in do_execute
     cursor.execute(statement, parameters)
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:656: in execute
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:656: in execute
     await_(self._prepare_and_execute(operation, parameters))
-.venv/lib/python3.12/site-packages/sqlalchemy/util/concurrency.py:167: in await_
+<SITE_PACKAGES>/sqlalchemy/util/concurrency.py:167: in await_
     return current.parent.switch(awaitable)  # type: ignore[no-any-return]
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/sqlalchemy/util/concurrency.py:205: in greenlet_spawn
+<SITE_PACKAGES>/sqlalchemy/util/concurrency.py:205: in greenlet_spawn
     value = await result
             ^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:618: in _prepare_and_execute
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:618: in _prepare_and_execute
     self._handle_exception(error)
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:568: in _handle_exception
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:568: in _handle_exception
     self._adapt_connection._handle_exception(error)
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:847: in _handle_exception
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:847: in _handle_exception
     super()._handle_exception(error)
-.venv/lib/python3.12/site-packages/sqlalchemy/connectors/asyncio.py:412: in _handle_exception
+<SITE_PACKAGES>/sqlalchemy/connectors/asyncio.py:412: in _handle_exception
     self._handle_exception_no_connection(self.dbapi, error)
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
@@ -232,7 +232,7 @@ error = DuplicateTableError('relation "categories" already exists')
 >                   raise translated_error from error
 E                   sqlalchemy.dialects.postgresql.asyncpg.AsyncAdapt_asyncpg_dbapi.ProgrammingError: relation "categories" already exists
 
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:840: ProgrammingError
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:840: ProgrammingError
 
 The above exception was the direct cause of the following exception:
 
@@ -287,20 +287,20 @@ tests/integration/test_migration.py:176:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 tests/integration/test_migration.py:60: in _upgrade
     await asyncio.to_thread(command.upgrade, _alembic_config(url), "head")
-.tmp/uvpython/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/threads.py:25: in to_thread
+<PYTHON>/lib/python3.12/asyncio/threads.py:25: in to_thread
     return await loop.run_in_executor(None, func_call)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.tmp/uvpython/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/concurrent/futures/thread.py:59: in run
+<PYTHON>/lib/python3.12/concurrent/futures/thread.py:59: in run
     result = self.fn(*self.args, **self.kwargs)
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/alembic/command.py:487: in upgrade
+<SITE_PACKAGES>/alembic/command.py:487: in upgrade
     script.run_env()
-.venv/lib/python3.12/site-packages/alembic/script/base.py:550: in run_env
+<SITE_PACKAGES>/alembic/script/base.py:550: in run_env
     util.load_python_file(self.dir, "env.py")
-.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:114: in load_python_file
+<SITE_PACKAGES>/alembic/util/pyfiles.py:114: in load_python_file
     module = load_module_py(module_id, path)
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/alembic/util/pyfiles.py:132: in load_module_py
+<SITE_PACKAGES>/alembic/util/pyfiles.py:132: in load_module_py
     spec.loader.exec_module(module)  # type: ignore
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 <frozen importlib._bootstrap_external>:999: in exec_module
@@ -311,29 +311,29 @@ migrations/env.py:83: in <module>
     run_migrations_online()
 migrations/env.py:77: in run_migrations_online
     asyncio.run(_run_async_migrations())
-.tmp/uvpython/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py:195: in run
+<PYTHON>/lib/python3.12/asyncio/runners.py:195: in run
     return runner.run(main)
            ^^^^^^^^^^^^^^^^
-.tmp/uvpython/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/runners.py:118: in run
+<PYTHON>/lib/python3.12/asyncio/runners.py:118: in run
     return self._loop.run_until_complete(task)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.tmp/uvpython/cpython-3.12.15-linux-x86_64-gnu/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+<PYTHON>/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
     return future.result()
            ^^^^^^^^^^^^^^^
 migrations/env.py:71: in _run_async_migrations
     await connection.run_sync(_run_migrations_on_connection)
-.venv/lib/python3.12/site-packages/sqlalchemy/ext/asyncio/engine.py:907: in run_sync
+<SITE_PACKAGES>/sqlalchemy/ext/asyncio/engine.py:907: in run_sync
     return await greenlet_spawn(
-.venv/lib/python3.12/site-packages/sqlalchemy/util/concurrency.py:212: in greenlet_spawn
+<SITE_PACKAGES>/sqlalchemy/util/concurrency.py:212: in greenlet_spawn
     result = context.switch(value)
              ^^^^^^^^^^^^^^^^^^^^^
 migrations/env.py:58: in _run_migrations_on_connection
     context.run_migrations()
 <string>:8: in run_migrations
     ???
-.venv/lib/python3.12/site-packages/alembic/runtime/environment.py:970: in run_migrations
+<SITE_PACKAGES>/alembic/runtime/environment.py:970: in run_migrations
     self.get_context().run_migrations(**kw)
-.venv/lib/python3.12/site-packages/alembic/runtime/migration.py:616: in run_migrations
+<SITE_PACKAGES>/alembic/runtime/migration.py:616: in run_migrations
     step.migration_fn(**kw)
 migrations/versions/0001_initial_schema.py:31: in upgrade
     op.create_table(
@@ -341,50 +341,50 @@ migrations/versions/0001_initial_schema.py:31: in upgrade
     ???
 <string>:3: in create_table
     ???
-.venv/lib/python3.12/site-packages/alembic/operations/ops.py:1323: in create_table
+<SITE_PACKAGES>/alembic/operations/ops.py:1323: in create_table
     return operations.invoke(op)
            ^^^^^^^^^^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/alembic/operations/base.py:448: in invoke
+<SITE_PACKAGES>/alembic/operations/base.py:448: in invoke
     return fn(self, operation)
            ^^^^^^^^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/alembic/operations/toimpl.py:139: in create_table
+<SITE_PACKAGES>/alembic/operations/toimpl.py:139: in create_table
     operations.impl.create_table(table, **kw)
-.venv/lib/python3.12/site-packages/alembic/ddl/impl.py:434: in create_table
+<SITE_PACKAGES>/alembic/ddl/impl.py:434: in create_table
     self._exec(schema.CreateTable(table, **kw))
-.venv/lib/python3.12/site-packages/alembic/ddl/impl.py:252: in _exec
+<SITE_PACKAGES>/alembic/ddl/impl.py:252: in _exec
     return conn.execute(construct, params)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1463: in execute
+<SITE_PACKAGES>/sqlalchemy/engine/base.py:1463: in execute
     return meth(
-.venv/lib/python3.12/site-packages/sqlalchemy/sql/ddl.py:203: in _execute_on_connection
+<SITE_PACKAGES>/sqlalchemy/sql/ddl.py:203: in _execute_on_connection
     return connection._execute_ddl(
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1572: in _execute_ddl
+<SITE_PACKAGES>/sqlalchemy/engine/base.py:1572: in _execute_ddl
     ret = self._execute_context(
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1837: in _execute_context
+<SITE_PACKAGES>/sqlalchemy/engine/base.py:1837: in _execute_context
     return self._exec_single_context(
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1977: in _exec_single_context
+<SITE_PACKAGES>/sqlalchemy/engine/base.py:1977: in _exec_single_context
     self._handle_dbapi_exception(
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:2347: in _handle_dbapi_exception
+<SITE_PACKAGES>/sqlalchemy/engine/base.py:2347: in _handle_dbapi_exception
     raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/base.py:1958: in _exec_single_context
+<SITE_PACKAGES>/sqlalchemy/engine/base.py:1958: in _exec_single_context
     self.dialect.do_execute(
-.venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:1192: in do_execute
+<SITE_PACKAGES>/sqlalchemy/engine/default.py:1192: in do_execute
     cursor.execute(statement, parameters)
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:656: in execute
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:656: in execute
     await_(self._prepare_and_execute(operation, parameters))
-.venv/lib/python3.12/site-packages/sqlalchemy/util/concurrency.py:167: in await_
+<SITE_PACKAGES>/sqlalchemy/util/concurrency.py:167: in await_
     return current.parent.switch(awaitable)  # type: ignore[no-any-return]
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/sqlalchemy/util/concurrency.py:205: in greenlet_spawn
+<SITE_PACKAGES>/sqlalchemy/util/concurrency.py:205: in greenlet_spawn
     value = await result
             ^^^^^^^^^^^^
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:618: in _prepare_and_execute
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:618: in _prepare_and_execute
     self._handle_exception(error)
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:568: in _handle_exception
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:568: in _handle_exception
     self._adapt_connection._handle_exception(error)
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:847: in _handle_exception
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:847: in _handle_exception
     super()._handle_exception(error)
-.venv/lib/python3.12/site-packages/sqlalchemy/connectors/asyncio.py:412: in _handle_exception
+<SITE_PACKAGES>/sqlalchemy/connectors/asyncio.py:412: in _handle_exception
     self._handle_exception_no_connection(self.dbapi, error)
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
@@ -424,7 +424,7 @@ E
 E                   ]
 E                   (Background on this error at: https://sqlalche.me/e/21/f405)
 
-.venv/lib/python3.12/site-packages/sqlalchemy/dialects/postgresql/asyncpg.py:840: ProgrammingError
+<SITE_PACKAGES>/sqlalchemy/dialects/postgresql/asyncpg.py:840: ProgrammingError
 ----------------------------- Captured stderr call -----------------------------
 INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
 INFO  [alembic.runtime.migration] Will assume transactional DDL.

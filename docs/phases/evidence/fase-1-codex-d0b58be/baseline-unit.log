@@ -1,6 +1,6 @@
 ============================= test session starts ==============================
 platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
-rootdir: <REPO_ROOT>
+rootdir: <REPO>
 configfile: pyproject.toml
 testpaths: tests
 plugins: syrupy-6.1.1, anyio-4.15.1, cov-7.1.0, asyncio-1.4.1, platformdirs-4.13.5
@@ -29,5 +29,5 @@ tests/unit/test_taxonomy_loader.py ..................................... [ 99%]
 ================================ tests coverage ================================
 _______________ coverage: platform linux, python 3.12.15-final-0 _______________
 
-Coverage JSON written to file /tmp/tianguis-fase1-unit.json
+Coverage JSON written to file <TMP>/tianguis-fase1-unit.json
 ====================== 253 passed, 70 deselected in 9.16s ======================
