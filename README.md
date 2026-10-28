@@ -15,9 +15,11 @@ Reglas de trabajo y política de pruebas: [`AGENTS.md`](AGENTS.md).
 
 ## Estado del proyecto
 
-**Fase 0 completada**: esqueleto, calidad, CI y pruebas semilla. Todavía **no hay
-lógica de negocio** (ni esquema de datos ni herramientas del contrato MCP).
-Siguiente: Fase 1 (esquema de datos, migraciones y taxonomía).
+**Fase 1 completada**: esquema de datos con migraciones Alembic (5 tablas y
+extensión `pgvector`), taxonomía inicial `CAT:SUB` (10 categorías, 42
+subcategorías, con `attr_schema` por subcategoría), comando de seed idempotente
+(`make seed`) y repositorios async de taxonomía y anuncios. Todavía **no hay
+herramientas del contrato MCP** (§4): llegan en la Fase 2.
 
 ## Stack
 
@@ -46,7 +48,11 @@ cp .env.example .env
 # 3. Stack de servicios: Postgres 16 + pgvector, Redis 7 y PgBouncer
 make up
 
-# 4. Calidad y pruebas
+# 4. Esquema de datos y taxonomía inicial (idempotente)
+make migrate
+make seed
+
+# 5. Calidad y pruebas
 make lint
 make test
 ```
@@ -64,6 +70,9 @@ make test
 | `make coverage` | Igual que `test` + reporte HTML en `htmlcov/` |
 | `make up` / `make down` | Levanta / apaga Postgres, Redis y PgBouncer |
 | `make ps` / `make logs` | Estado / logs del stack |
+| `make migrate` | Aplica las migraciones de Alembic hasta `head` (requiere Postgres) |
+| `make seed` | Carga `seeds/taxonomy.yaml` en `categories` (idempotente; requiere `make migrate`) |
+| `make check-leaks` | Falla si el repo contiene rutas absolutas, usuarios, UUID u otros identificadores locales (excepciones en `.leakignore`) |
 | `make security` / `make load` | Pruebas de seguridad y carga (Fase 5; no corren en CI) |
 | `make clean` | Limpia cachés y artefactos locales |
 

@@ -1,0 +1,177 @@
+# serializer version: 1
+# name: test_create__golden_snapshot_created_ads
+  '''
+  {
+    "full": {
+      "attributes": {
+        "ram_gb": 32
+      },
+      "body": "cuerpo nuevo",
+      "created_at": "<timestamp-generado>",
+      "currency": "USD",
+      "id": "<uuid-generado>",
+      "location": "CDMX",
+      "price": "1234.50",
+      "status": "pending",
+      "subcat_code": "CMP:LAP",
+      "title": "Laptop nueva"
+    },
+    "with_defaults": {
+      "attributes": {},
+      "body": "cuerpo por defecto",
+      "created_at": "<timestamp-generado>",
+      "currency": null,
+      "id": "<uuid-generado>",
+      "location": null,
+      "price": null,
+      "status": "pending",
+      "subcat_code": "CMP:LAP",
+      "title": "Laptop sin extras"
+    }
+  }
+  '''
+# ---
+# name: test_get__golden_snapshot_found_and_missing
+  '''
+  {
+    "ad_found": {
+      "attributes": {
+        "ram_gb": 16,
+        "ssd_gb": 512
+      },
+      "created_at": "2026-01-05T12:00:00+00:00",
+      "currency": "MXN",
+      "id": "11111111-1111-4111-8111-111111111111",
+      "price": "18500.00",
+      "status": "live",
+      "subcat_code": "CMP:LAP",
+      "title": "Laptop ThinkPad X1"
+    },
+    "ad_missing": null,
+    "taxonomy_found": {
+      "code": "CMP",
+      "name": "Cómputo",
+      "parent_code": null
+    },
+    "taxonomy_missing": null
+  }
+  '''
+# ---
+# name: test_list_categories__roots_and_children_golden_snapshot
+  '''
+  {
+    "children_cmp": [
+      {
+        "code": "CMP:LAP",
+        "name": "Laptops",
+        "parent_code": "CMP"
+      },
+      {
+        "code": "CMP:PHN",
+        "name": "Teléfonos",
+        "parent_code": "CMP"
+      }
+    ],
+    "roots": [
+      {
+        "code": "CMP",
+        "name": "Cómputo",
+        "parent_code": null
+      },
+      {
+        "code": "VEH",
+        "name": "Vehículos",
+        "parent_code": null
+      }
+    ]
+  }
+  '''
+# ---
+# name: test_search__golden_snapshot_ordered_results
+  '''
+  {
+    "ads": [
+      {
+        "attributes": {
+          "ram_gb": 16,
+          "ssd_gb": 512
+        },
+        "created_at": "2026-01-05T12:00:00+00:00",
+        "currency": "MXN",
+        "id": "11111111-1111-4111-8111-111111111111",
+        "price": "18500.00",
+        "status": "live",
+        "subcat_code": "CMP:LAP",
+        "title": "Laptop ThinkPad X1"
+      },
+      {
+        "attributes": {
+          "ram_gb": 8
+        },
+        "created_at": "2026-01-05T10:30:00+00:00",
+        "currency": "MXN",
+        "id": "22222222-2222-4222-8222-222222222222",
+        "price": "22000.00",
+        "status": "live",
+        "subcat_code": "CMP:LAP",
+        "title": "Laptop MacBook Air M2"
+      },
+      {
+        "attributes": {},
+        "created_at": "2026-01-04T18:45:00+00:00",
+        "currency": null,
+        "id": "33333333-3333-4333-8333-333333333333",
+        "price": null,
+        "status": "pending",
+        "subcat_code": "CMP:LAP",
+        "title": "Laptop gamer refacciones"
+      },
+      {
+        "attributes": {},
+        "created_at": "2026-01-03T09:00:00+00:00",
+        "currency": null,
+        "id": "55555555-5555-4555-8555-555555555555",
+        "price": null,
+        "status": "rejected",
+        "subcat_code": "CMP:LAP",
+        "title": "Laptop HP EliteBook (empate B)"
+      },
+      {
+        "attributes": {
+          "ram_gb": 16
+        },
+        "created_at": "2026-01-03T09:00:00+00:00",
+        "currency": "MXN",
+        "id": "44444444-4444-4444-8444-444444444444",
+        "price": "9500.00",
+        "status": "live",
+        "subcat_code": "CMP:LAP",
+        "title": "Laptop Dell Latitude (empate A)"
+      }
+    ],
+    "next_cursor": null
+  }
+  '''
+# ---
+# name: test_search__golden_snapshot_status_filter_and_full_pagination
+  '''
+  {
+    "pages": [
+      {
+        "ids": [
+          "11111111-1111-4111-8111-111111111111",
+          "22222222-2222-4222-8222-222222222222"
+        ],
+        "next_cursor": "eyJjcmVhdGVkX2F0IjoiMjAyNi0wMS0wNVQxMDozMDowMCswMDowMCIsImlkIjoiMjIyMjIyMjItMjIyMi00MjIyLTgyMjItMjIyMjIyMjIyMjIyIn0="
+      },
+      {
+        "ids": [
+          "44444444-4444-4444-8444-444444444444"
+        ],
+        "next_cursor": null
+      }
+    ],
+    "total_live": 3
+  }
+  '''
+# ---

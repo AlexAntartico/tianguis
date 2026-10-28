@@ -1,0 +1,51 @@
+F..F.                                                                    [100%]
+=================================== FAILURES ===================================
+_______________ test_category_attr_schema__bind_none_as_sql_null _______________
+
+    def test_category_attr_schema__bind_none_as_sql_null() -> None:
+        """Category.attr_schema en seed_taxonomy: None debe producir SQL NULL.
+    
+        Integration: test_seed_taxonomy__persists_root_attr_schema_as_sql_null
+        en tests/integration/test_seed_null_semantics.py.
+        """
+        processor = Category.__table__.c.attr_schema.type.bind_processor(dialect())
+    
+        assert processor is not None
+>       assert processor(None) is None
+E       AssertionError: assert 'null' is None
+E        +  where 'null' = <function JSON._make_bind_processor.<locals>.process at 0x7fc21e5d99e0>(None)
+
+tests/unit/test_seed_null_semantics.py:26: AssertionError
+____________ test_seed_taxonomy__fresh_seed_sql_null_golden_counts _____________
+
+db_session = <sqlalchemy.ext.asyncio.session.AsyncSession object at 0x7fc21e1e4ec0>
+
+    async def test_seed_taxonomy__fresh_seed_sql_null_golden_counts(
+        db_session: AsyncSession,  # noqa: F811 (fixture importado)
+    ) -> None:
+        """seed_taxonomy/Category.attr_schema: dorado fresco e idempotencia.
+    
+        Integration: test_seed_taxonomy__persists_root_attr_schema_as_sql_null
+        en tests/integration/test_seed_null_semantics.py. Revertir none_as_null
+        rompe el dorado inicial antes de que otra siembra pueda repararlo.
+        """
+        taxonomy = load_taxonomy()
+    
+        first = await seed_taxonomy(db_session, taxonomy)
+        assert first == SeedResult(inserted=52, updated=0, unchanged=0)
+        assert first.total == 52
+>       assert tuple((await db_session.execute(CATALOG_COUNTS_SQL)).one()) == (52, 10, 10, 0, 42, 42)
+E       assert (52, 10, 0, 10, 42, 42) == (52, 10, 10, 0, 42, 42)
+E         
+E         At index 2 diff: 0 != 10
+E         Use -v to get more diff
+
+tests/regression/test_seed_null_semantics.py:49: AssertionError
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
+=========================== short test summary info ============================
+FAILED tests/unit/test_seed_null_semantics.py::test_category_attr_schema__bind_none_as_sql_null
+FAILED tests/regression/test_seed_null_semantics.py::test_seed_taxonomy__fresh_seed_sql_null_golden_counts
+2 failed, 3 passed in 3.88s

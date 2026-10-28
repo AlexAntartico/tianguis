@@ -1,0 +1,75 @@
+python -m pytest -m "unit or integration or regression" --cov --cov-report=term-missing --cov-report=xml
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: <REPO>
+configfile: pyproject.toml
+testpaths: tests
+plugins: syrupy-6.1.1, anyio-4.15.1, cov-7.1.0, asyncio-1.4.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 297 items
+
+tests/integration/test_infra.py ..                                       [  0%]
+tests/integration/test_mcp_client.py ....                                [  2%]
+tests/integration/test_migration.py ......                               [  4%]
+tests/integration/test_repositories.py ...........                       [  7%]
+tests/integration/test_taxonomy_seed.py .......                          [ 10%]
+tests/regression/test_snapshot_config.py ..                              [ 10%]
+tests/regression/test_snapshot_example_ad.py ...                         [ 11%]
+tests/regression/test_snapshot_fixtures.py ......                        [ 13%]
+tests/regression/test_snapshot_mcp_server.py .                           [ 14%]
+tests/regression/test_snapshot_mcp_test_client.py ....                   [ 15%]
+tests/regression/test_snapshot_repositories.py .....                     [ 17%]
+tests/regression/test_snapshot_schema.py .                               [ 17%]
+tests/regression/test_snapshot_seed.py ...                               [ 18%]
+tests/regression/test_snapshot_taxonomy.py .                             [ 18%]
+tests/regression/test_snapshot_taxonomy_validation.py .                  [ 19%]
+tests/unit/test_app.py ....                                              [ 20%]
+tests/unit/test_config.py ...........                                    [ 24%]
+tests/unit/test_db_fixtures.py .........                                 [ 27%]
+tests/unit/test_integration_fixtures.py .................                [ 32%]
+tests/unit/test_mcp_test_client.py .........                             [ 36%]
+tests/unit/test_models.py ...............                                [ 41%]
+tests/unit/test_repositories.py .................................        [ 52%]
+tests/unit/test_seed.py .......................                          [ 59%]
+tests/unit/test_session.py ..                                            [ 60%]
+tests/unit/test_smoke.py .                                               [ 60%]
+tests/unit/test_support.py ....                                          [ 62%]
+tests/unit/test_taxonomy_keys.py ....................................... [ 75%]
+...................................                                      [ 87%]
+tests/unit/test_taxonomy_loader.py ..................................... [ 99%]
+.                                                                        [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.15-final-0 _______________
+
+Name                                   Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------------------------------
+src/tianguis/__init__.py                   1      0      0      0   100%
+src/tianguis/config.py                    23      0      0      0   100%
+src/tianguis/db/__init__.py                0      0      0      0   100%
+src/tianguis/db/repositories.py           68      0     14      0   100%
+src/tianguis/db/seed.py                   88      0     10      0   100%
+src/tianguis/db/session.py                 6      0      0      0   100%
+src/tianguis/domain/__init__.py            0      0      0      0   100%
+src/tianguis/domain/models.py             65      0      0      0   100%
+src/tianguis/domain/schemas.py             0      0      0      0   100%
+src/tianguis/domain/taxonomy.py          172      0     46      0   100%
+src/tianguis/llm/__init__.py               0      0      0      0   100%
+src/tianguis/llm/deepseek_client.py        0      0      0      0   100%
+src/tianguis/llm/jev_client.py             0      0      0      0   100%
+src/tianguis/mcp_server/__init__.py        0      0      0      0   100%
+src/tianguis/mcp_server/app.py             7      0      0      0   100%
+src/tianguis/mcp_server/auth.py            0      0      0      0   100%
+src/tianguis/mcp_server/errors.py          0      0      0      0   100%
+src/tianguis/mcp_server/ratelimit.py       0      0      0      0   100%
+src/tianguis/mcp_server/tools.py           0      0      0      0   100%
+src/tianguis/workers/__init__.py           0      0      0      0   100%
+src/tianguis/workers/classifier.py         0      0      0      0   100%
+src/tianguis/workers/moderation.py         0      0      0      0   100%
+----------------------------------------------------------------------------------
+TOTAL                                    430      0     70      0   100%
+Coverage XML written to file coverage.xml
+Required test coverage of 80.0% reached. Total coverage: 100.00%
+--------------------------- snapshot report summary ----------------------------
+23 snapshots passed.
+============================= 297 passed in 23.15s =============================

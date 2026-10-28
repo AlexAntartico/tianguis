@@ -12,14 +12,19 @@ nunca un skip silencioso.
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config as AlembicConfig
 from mcp.server.fastmcp import FastMCP
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 from testcontainers.community.postgres import PostgresContainer
 from testcontainers.community.redis import RedisContainer
 
 from tests.integration.mcp_test_client import TEST_TOOL_NAME, MCPTestClient, build_test_app
+from tianguis.db.session import build_engine
 
 #: Imagen de Postgres 16 con la extensión pgvector preinstalada.
 POSTGRES_IMAGE = "pgvector/pgvector:pg16"
@@ -105,3 +110,58 @@ def redis_container() -> Iterator[RedisContainer]:
 def redis_address(redis_container: RedisContainer) -> tuple[str, int]:
     """Host y puerto publicados del Redis de pruebas."""
     return redis_container.get_container_host_ip(), int(redis_container.get_exposed_port(6379))
+
+
+# --- Fixtures de base de datos (Fase 1: T1) ------------------------------------
+
+#: Raíz del reposatorio (para resolver ``alembic.ini`` por ruta absoluta).
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(scope="session")
+def async_database_url(postgres_dsn: str) -> str:
+    """DSN del contenedor Postgres convertido a ``postgresql+asyncpg://...``."""
+    scheme, separator, rest = postgres_dsn.partition("://")
+    if not separator or scheme not in {"postgres", "postgresql"}:
+        raise ValueError(f"DSN de Postgres inesperado: {postgres_dsn!r}")
+    return f"postgresql+asyncpg://{rest}"
+
+
+@pytest.fixture(scope="session")
+def migrated_database(async_database_url: str) -> str:
+    """Corre ``alembic upgrade head`` UNA vez por sesión y devuelve la URL async.
+
+    Es síncrona a propósito: ``migrations/env.py`` ejecuta ``asyncio.run`` y no
+    debe llamarse dentro de un loop de eventos activo.
+    """
+    cfg = AlembicConfig(str(REPO_ROOT / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", async_database_url)
+    command.upgrade(cfg, "head")
+    return async_database_url
+
+
+@pytest.fixture
+async def db_engine(migrated_database: str) -> AsyncIterator[AsyncEngine]:
+    """Engine async sobre la base de datos ya migrada (se desecha por test)."""
+    engine = build_engine(migrated_database)
+    try:
+        yield engine
+    finally:
+        await engine.dispose()
+
+
+@pytest.fixture
+async def db_session(db_engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
+    """Sesión con aislamiento por test: transacción propia con rollback final.
+
+    Los tests que escriben deben usar ``await session.flush()`` para que sus
+    filas sean visibles dentro de la misma transacción.
+    """
+    async with db_engine.connect() as conn:
+        trans = await conn.begin()
+        session = AsyncSession(bind=conn, expire_on_commit=False)
+        try:
+            yield session
+        finally:
+            await session.close()
+            await trans.rollback()

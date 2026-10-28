@@ -1,0 +1,925 @@
+# serializer version: 1
+# name: test_snapshot_seed__cli_error_output_matches_golden
+  '''
+  {
+    "exit_code": 1,
+    "stderr": "taxonomy seed: error=invalid taxonomy in seeds/taxonomy.yaml\n",
+    "stdout": ""
+  }
+  '''
+# ---
+# name: test_snapshot_seed__cli_output_matches_golden
+  '''
+  {
+    "exit_code": 0,
+    "stdout": "taxonomy seed: inserted=52 updated=0 unchanged=0\n"
+  }
+  '''
+# ---
+# name: test_snapshot_seed__idempotent_catalog_matches_golden
+  '''
+  {
+    "catalog": [
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "AUD",
+        "description": "Equipos de audio, audífonos, cámaras y televisiones.",
+        "excludes": [
+          "periféricos de cómputo",
+          "telefonía"
+        ],
+        "name": "Audio y video",
+        "parent_code": null,
+        "synonyms": [
+          "audio",
+          "sonido",
+          "video",
+          "entretenimiento"
+        ]
+      },
+      {
+        "attr_schema_sha256": "e0b672c6d94f67be5e8c0f2cc0def97ae4f4d5f43b96281fb1a28495ba84224f",
+        "code": "AUD:AUR",
+        "description": "Audífonos y diademas, con cable o inalámbricos.",
+        "excludes": [
+          "bocinas"
+        ],
+        "name": "Audífonos",
+        "parent_code": "AUD",
+        "synonyms": [
+          "audífonos",
+          "auriculares",
+          "diadema",
+          "headphones"
+        ]
+      },
+      {
+        "attr_schema_sha256": "d6e41f61a2afb2aba04995c26913f19d60244a392196415eb2e18cb6f083601e",
+        "code": "AUD:CAM",
+        "description": "Cámaras fotográficas y de video para aficionados o profesionales.",
+        "excludes": [
+          "cámaras de seguridad",
+          "webcams"
+        ],
+        "name": "Cámaras y video",
+        "parent_code": "AUD",
+        "synonyms": [
+          "cámara",
+          "videocámara",
+          "dslr",
+          "mirrorless"
+        ]
+      },
+      {
+        "attr_schema_sha256": "197bbcdb8130eb5cdb4a2d4430235ed9ea47bad719a9ff17c401219fc290874e",
+        "code": "AUD:PAR",
+        "description": "Bocinas, barras de sonido y equipos de audio para casa.",
+        "excludes": [
+          "audífonos",
+          "televisiones"
+        ],
+        "name": "Bocinas",
+        "parent_code": "AUD",
+        "synonyms": [
+          "bocina",
+          "altavoz",
+          "barra de sonido",
+          "estéreo"
+        ]
+      },
+      {
+        "attr_schema_sha256": "5d45a0a3e321637b98d536d7d97fdb47c7ca9ab6123e78da6ed8f4dfe27621cc",
+        "code": "AUD:TVS",
+        "description": "Televisiones y pantallas de video para casa.",
+        "excludes": [
+          "monitores de cómputo",
+          "proyectores"
+        ],
+        "name": "Televisiones",
+        "parent_code": "AUD",
+        "synonyms": [
+          "televisión",
+          "tv",
+          "smart tv",
+          "pantalla"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "BEN",
+        "description": "Casas, departamentos, locales y oficinas en venta o renta.",
+        "excludes": [
+          "muebles",
+          "servicios de construcción"
+        ],
+        "name": "Bienes raíces",
+        "parent_code": null,
+        "synonyms": [
+          "inmueble",
+          "propiedad",
+          "casa",
+          "departamento",
+          "terreno"
+        ]
+      },
+      {
+        "attr_schema_sha256": "a764dff164c800dff0a635227b96348e2fb313f7fe62fd07c2cbe4cd062bf821",
+        "code": "BEN:ESP",
+        "description": "Oficinas, locales comerciales, bodegas y espacios de coworking.",
+        "excludes": [
+          "vivienda",
+          "renta temporal"
+        ],
+        "name": "Espacios de oficina",
+        "parent_code": "BEN",
+        "synonyms": [
+          "oficina",
+          "local comercial",
+          "coworking",
+          "bodega"
+        ]
+      },
+      {
+        "attr_schema_sha256": "262ae6cb52e9ce384dfc0475527f0f5b4d6944400f36b07dfe03943529e57e89",
+        "code": "BEN:REN",
+        "description": "Casas, departamentos y locales disponibles en renta.",
+        "excludes": [
+          "venta",
+          "renta temporal"
+        ],
+        "name": "Renta",
+        "parent_code": "BEN",
+        "synonyms": [
+          "renta",
+          "alquiler",
+          "arrendamiento"
+        ]
+      },
+      {
+        "attr_schema_sha256": "be9501e8adf1ce7a13e0bcda2639391489e6c36018f79a881520ce1649095546",
+        "code": "BEN:TMP",
+        "description": "Rentas por temporada, estancias cortas y alojamiento vacacional.",
+        "excludes": [
+          "renta anual",
+          "venta"
+        ],
+        "name": "Renta temporal",
+        "parent_code": "BEN",
+        "synonyms": [
+          "renta temporal",
+          "estancia",
+          "vacacional",
+          "alojamiento"
+        ]
+      },
+      {
+        "attr_schema_sha256": "4092b70e5c373ea432099b6e7bdcfb1c9a964cdd3c5a7eed7afe520fa5dbedf5",
+        "code": "BEN:VTA",
+        "description": "Casas, departamentos y terrenos en venta.",
+        "excludes": [
+          "renta",
+          "renta temporal"
+        ],
+        "name": "Venta",
+        "parent_code": "BEN",
+        "synonyms": [
+          "venta",
+          "compraventa",
+          "en venta"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "CAS",
+        "description": "Muebles, electrodomésticos, utensilios de cocina y artículos de jardín.",
+        "excludes": [
+          "bienes raíces",
+          "herramientas industriales"
+        ],
+        "name": "Casa y hogar",
+        "parent_code": null,
+        "synonyms": [
+          "hogar",
+          "casa",
+          "muebles",
+          "electrodomésticos"
+        ]
+      },
+      {
+        "attr_schema_sha256": "b8cf6a46c7e4e59d85047866af5ddbf9523aa18278647c8c667439e657c5c8a7",
+        "code": "CAS:ELE",
+        "description": "Electrodomésticos para el hogar: refrigeradores, lavadoras y más.",
+        "excludes": [
+          "utensilios de cocina",
+          "muebles"
+        ],
+        "name": "Electrodomésticos",
+        "parent_code": "CAS",
+        "synonyms": [
+          "electrodoméstico",
+          "refrigerador",
+          "lavadora",
+          "microondas",
+          "aire acondicionado"
+        ]
+      },
+      {
+        "attr_schema_sha256": "b8229b3d78e4501f91f72b4cbb7d1082a2b2cb4bf2022ec5a7245ff675b7f766",
+        "code": "CAS:JAR",
+        "description": "Artículos de jardín, exterior, parrillas y asadores.",
+        "excludes": [
+          "muebles de interior",
+          "electrodomésticos"
+        ],
+        "name": "Jardín y exterior",
+        "parent_code": "CAS",
+        "synonyms": [
+          "jardín",
+          "parrilla",
+          "asador",
+          "herramienta de jardín"
+        ]
+      },
+      {
+        "attr_schema_sha256": "6f4b272ab41af3fb484c619a9811b030cffed2ca7c75e9c7737164b002d9c815",
+        "code": "CAS:MUE",
+        "description": "Muebles para casa y oficina: salas, recámaras y escritorios.",
+        "excludes": [
+          "electrodomésticos",
+          "muebles de jardín"
+        ],
+        "name": "Muebles",
+        "parent_code": "CAS",
+        "synonyms": [
+          "mueble",
+          "sofá",
+          "cama",
+          "escritorio",
+          "silla"
+        ]
+      },
+      {
+        "attr_schema_sha256": "5496d59aa6b0d9fc620661503b621c7ce043ff76bf471243365310bb5952370c",
+        "code": "CAS:UTR",
+        "description": "Ollas, sartenes, cubiertos y vajilla para cocina.",
+        "excludes": [
+          "electrodomésticos",
+          "muebles"
+        ],
+        "name": "Utensilios de cocina",
+        "parent_code": "CAS",
+        "synonyms": [
+          "olla",
+          "sartén",
+          "cubiertos",
+          "vajilla"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "CMP",
+        "description": "Equipo de cómputo, componentes y accesorios para trabajar, estudiar o jugar.",
+        "excludes": [
+          "telefonía móvil",
+          "electrodomésticos",
+          "servicios de reparación"
+        ],
+        "name": "Cómputo",
+        "parent_code": null,
+        "synonyms": [
+          "computadora",
+          "computación",
+          "pc",
+          "ordenador",
+          "hardware"
+        ]
+      },
+      {
+        "attr_schema_sha256": "6b4a6409e897a5ffbaecd25ff5e57bf93b12fa4d0df3bebb704e60bdbcbdc3c5",
+        "code": "CMP:ALM",
+        "description": "Almacenamiento: discos SSD, discos duros, NAS y memorias.",
+        "excludes": [
+          "memoria ram",
+          "laptops"
+        ],
+        "name": "Almacenamiento",
+        "parent_code": "CMP",
+        "synonyms": [
+          "ssd",
+          "hdd",
+          "disco duro",
+          "nas",
+          "microsd"
+        ]
+      },
+      {
+        "attr_schema_sha256": "deb162ba9409226e8616b05906614886b96821d390cc5ec444d8df00486bb26c",
+        "code": "CMP:DES",
+        "description": "Computadoras de escritorio, torres y equipos todo-en-uno.",
+        "excludes": [
+          "laptops",
+          "monitores"
+        ],
+        "name": "Desktops",
+        "parent_code": "CMP",
+        "synonyms": [
+          "pc de escritorio",
+          "torre",
+          "todo en uno",
+          "desktop"
+        ]
+      },
+      {
+        "attr_schema_sha256": "70fc3450039991fcefefa861983368288dc7c11644ebeb6b24b889bfc862386b",
+        "code": "CMP:LAP",
+        "description": "Computadoras portátiles y notebooks para trabajo, estudio o juego.",
+        "excludes": [
+          "computadoras de escritorio",
+          "tablets"
+        ],
+        "name": "Laptops",
+        "parent_code": "CMP",
+        "synonyms": [
+          "laptop",
+          "portátil",
+          "notebook",
+          "macbook"
+        ]
+      },
+      {
+        "attr_schema_sha256": "237950bfb80c77f78a93db8005c50862e9d23b4146fe8f59df2bdd0e2d685f7c",
+        "code": "CMP:MNT",
+        "description": "Monitores y pantallas para cómputo, diseño y juego.",
+        "excludes": [
+          "televisiones",
+          "laptops"
+        ],
+        "name": "Monitores",
+        "parent_code": "CMP",
+        "synonyms": [
+          "pantalla",
+          "display",
+          "monitor"
+        ]
+      },
+      {
+        "attr_schema_sha256": "1d76ec72cb5cdcf47b9458ed0f767384f0a9707229c2f29c894c076d1b254b58",
+        "code": "CMP:PER",
+        "description": "Periféricos de cómputo: teclados, ratones, webcams y diademas.",
+        "excludes": [
+          "componentes internos",
+          "monitores"
+        ],
+        "name": "Periféricos",
+        "parent_code": "CMP",
+        "synonyms": [
+          "teclado",
+          "ratón",
+          "mouse",
+          "webcam",
+          "diadema"
+        ]
+      },
+      {
+        "attr_schema_sha256": "d8cd887714a698c4b122a68677dd87391158ac645fe1f8eec19f9450fe282223",
+        "code": "CMP:PRT",
+        "description": "Partes y componentes internos para armar o reparar computadoras.",
+        "excludes": [
+          "periféricos externos",
+          "laptops completas"
+        ],
+        "name": "Partes y componentes",
+        "parent_code": "CMP",
+        "synonyms": [
+          "refacciones",
+          "componentes",
+          "cpu",
+          "gpu",
+          "motherboard"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "DEP",
+        "description": "Equipo y accesorios de fitness, ciclismo, montaña y deportes de equipo.",
+        "excludes": [
+          "bicicletas completas",
+          "ropa deportiva"
+        ],
+        "name": "Deportes y fitness",
+        "parent_code": null,
+        "synonyms": [
+          "deporte",
+          "fitness",
+          "ejercicio",
+          "entrenamiento"
+        ]
+      },
+      {
+        "attr_schema_sha256": "6997e8031bc7eec79ff020bf09e0f859e306716a4f51338bf87178b9f6e42bd5",
+        "code": "DEP:CCS",
+        "description": "Componentes y accesorios de ciclismo: cuadros, ruedas y cascos.",
+        "excludes": [
+          "bicicletas completas",
+          "motocicletas"
+        ],
+        "name": "Ciclismo",
+        "parent_code": "DEP",
+        "synonyms": [
+          "ciclismo",
+          "bicicleta",
+          "refacción",
+          "casco",
+          "accesorio"
+        ]
+      },
+      {
+        "attr_schema_sha256": "01cf47f6c79e3db35de76a1259442626da972c381b5046e2512a77dd3e37201d",
+        "code": "DEP:EQP",
+        "description": "Equipo para deportes de equipo y de contacto.",
+        "excludes": [
+          "fitness",
+          "ciclismo"
+        ],
+        "name": "Equipo deportivo",
+        "parent_code": "DEP",
+        "synonyms": [
+          "fútbol",
+          "básquet",
+          "tenis",
+          "box",
+          "equipo deportivo"
+        ]
+      },
+      {
+        "attr_schema_sha256": "facd8d7531fc4bc2ffc0704239199e867f5af4ce70218b603c5ec4dc208c37f3",
+        "code": "DEP:FTS",
+        "description": "Equipo y accesorios de fitness, pesas y yoga.",
+        "excludes": [
+          "bicicletas",
+          "equipo de montaña"
+        ],
+        "name": "Fitness",
+        "parent_code": "DEP",
+        "synonyms": [
+          "fitness",
+          "pesas",
+          "yoga",
+          "cardio",
+          "gimnasio"
+        ]
+      },
+      {
+        "attr_schema_sha256": "80a34f1d4e2da93c5ccaac7cd74d186e99cd0edfc631532a559732b80d2c4447",
+        "code": "DEP:MTN",
+        "description": "Equipo de montaña y campismo: tiendas, mochilas y sleeping bags.",
+        "excludes": [
+          "fitness",
+          "deportes de equipo"
+        ],
+        "name": "Montaña y campismo",
+        "parent_code": "DEP",
+        "synonyms": [
+          "campismo",
+          "montaña",
+          "tienda de campaña",
+          "sleeping",
+          "mochila"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "EMP",
+        "description": "Vacantes de tecnología, ventas, administración y oficios.",
+        "excludes": [
+          "servicios freelance",
+          "cursos"
+        ],
+        "name": "Empleos y oficios",
+        "parent_code": null,
+        "synonyms": [
+          "empleo",
+          "trabajo",
+          "vacante",
+          "oferta laboral"
+        ]
+      },
+      {
+        "attr_schema_sha256": "31fdd28cb6b685ac0910c40948300af0439399b0eb62df9fa7a1b859593cad76",
+        "code": "EMP:ADM",
+        "description": "Empleos administrativos y de oficina.",
+        "excludes": [
+          "oficios",
+          "servicios freelance"
+        ],
+        "name": "Administración",
+        "parent_code": "EMP",
+        "synonyms": [
+          "administración",
+          "asistente",
+          "secretaria",
+          "oficina"
+        ]
+      },
+      {
+        "attr_schema_sha256": "1a3ea82cffc86aa9d7afeeb66ff619d271be0804389ee5ffe143deeea62931a4",
+        "code": "EMP:TAL",
+        "description": "Empleos de oficios y talleres: electricistas, plomeros y mecánicos.",
+        "excludes": [
+          "servicios profesionales",
+          "empleos de oficina"
+        ],
+        "name": "Oficios y talleres",
+        "parent_code": "EMP",
+        "synonyms": [
+          "oficio",
+          "electricista",
+          "plomero",
+          "carpintero",
+          "mecánico"
+        ]
+      },
+      {
+        "attr_schema_sha256": "746cc0d3e48f374ca861097c565b219dfc890badc64aa675ac83b70c5fff7996",
+        "code": "EMP:TEC",
+        "description": "Empleos y vacantes en tecnología y desarrollo de software.",
+        "excludes": [
+          "servicios freelance",
+          "cursos"
+        ],
+        "name": "Tecnología",
+        "parent_code": "EMP",
+        "synonyms": [
+          "empleo",
+          "vacante",
+          "tecnología",
+          "desarrollador"
+        ]
+      },
+      {
+        "attr_schema_sha256": "af99ea9739a756e846b23e96d62bb2d56aff460302957f17c9d073a1cdc2a7da",
+        "code": "EMP:VEN",
+        "description": "Empleos en ventas y atención a clientes.",
+        "excludes": [
+          "servicios freelance"
+        ],
+        "name": "Ventas",
+        "parent_code": "EMP",
+        "synonyms": [
+          "ventas",
+          "vendedor",
+          "atención a clientes"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "SRV",
+        "description": "Reparación, diseño, desarrollo de software, clases y tutorías.",
+        "excludes": [
+          "empleos",
+          "productos"
+        ],
+        "name": "Servicios profesionales",
+        "parent_code": null,
+        "synonyms": [
+          "servicio",
+          "profesional",
+          "freelance",
+          "técnico"
+        ]
+      },
+      {
+        "attr_schema_sha256": "746571b57da9978d2de90322a549cd0398704ee1643c47084c62135d43448679",
+        "code": "SRV:CLA",
+        "description": "Clases particulares, tutorías y cursos de primaria, secundaria, universidad y adultos.",
+        "excludes": [
+          "empleos",
+          "servicios de reparación"
+        ],
+        "name": "Clases y tutorías",
+        "parent_code": "SRV",
+        "synonyms": [
+          "clase",
+          "tutoría",
+          "curso",
+          "instructor"
+        ]
+      },
+      {
+        "attr_schema_sha256": "158aae2ac043579d17dbc415669f0a90040894b4e995c83976bacddb4368c9f4",
+        "code": "SRV:DEV",
+        "description": "Desarrollo de software, aplicaciones web y móviles.",
+        "excludes": [
+          "diseño web",
+          "soporte técnico"
+        ],
+        "name": "Desarrollo de software",
+        "parent_code": "SRV",
+        "synonyms": [
+          "programación",
+          "software",
+          "app",
+          "desarrollo"
+        ]
+      },
+      {
+        "attr_schema_sha256": "05f54acc6f8143a02f397a2cf68a8dd21fe775b84a309932127f5a6bd9a7a07a",
+        "code": "SRV:DSN",
+        "description": "Servicios de diseño gráfico, web, de interiores e industrial.",
+        "excludes": [
+          "desarrollo de software",
+          "impresión"
+        ],
+        "name": "Diseño",
+        "parent_code": "SRV",
+        "synonyms": [
+          "diseño",
+          "diseño gráfico",
+          "diseño web",
+          "interiorismo"
+        ]
+      },
+      {
+        "attr_schema_sha256": "6b8adcc345a04dce4ede1d5fdd39f1512d7d87a49d83593f4ba05dca57467ec4",
+        "code": "SRV:REP",
+        "description": "Servicios de reparación y mantenimiento de equipos y hogar.",
+        "excludes": [
+          "refacciones",
+          "empleos"
+        ],
+        "name": "Reparación",
+        "parent_code": "SRV",
+        "synonyms": [
+          "reparación",
+          "mantenimiento",
+          "técnico"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "TEL",
+        "description": "Teléfonos, tablets, relojes inteligentes y accesorios móviles.",
+        "excludes": [
+          "accesorios de cómputo",
+          "televisiones"
+        ],
+        "name": "Telefonía y móviles",
+        "parent_code": null,
+        "synonyms": [
+          "celular",
+          "móvil",
+          "smartphone",
+          "telefonía"
+        ]
+      },
+      {
+        "attr_schema_sha256": "6a6fa4f32d5e95256e63762b6540dd0e0131c3de3b338c25a81eb3de36a80e88",
+        "code": "TEL:ACC",
+        "description": "Fundas, cargadores, cables y soportes para teléfonos y tablets.",
+        "excludes": [
+          "cargadores de laptop",
+          "audífonos"
+        ],
+        "name": "Accesorios para móviles",
+        "parent_code": "TEL",
+        "synonyms": [
+          "funda",
+          "cargador",
+          "cable",
+          "soporte"
+        ]
+      },
+      {
+        "attr_schema_sha256": "550b826b8b376417a44c72ccc1f362b6356f06f11efc0a71ab7404e576479e80",
+        "code": "TEL:SMT",
+        "description": "Teléfonos inteligentes y celulares nuevos o usados.",
+        "excludes": [
+          "tablets",
+          "relojes inteligentes"
+        ],
+        "name": "Smartphones",
+        "parent_code": "TEL",
+        "synonyms": [
+          "celular",
+          "smartphone",
+          "móvil",
+          "teléfono"
+        ]
+      },
+      {
+        "attr_schema_sha256": "d64b312d1e299a7a0685dfcddb91431eb728aa1f296704eca9d30914f4e06893",
+        "code": "TEL:TAB",
+        "description": "Tablets y tabletas digitalizadoras para estudio o trabajo.",
+        "excludes": [
+          "smartphones",
+          "laptops"
+        ],
+        "name": "Tablets",
+        "parent_code": "TEL",
+        "synonyms": [
+          "tablet",
+          "tableta",
+          "ipad"
+        ]
+      },
+      {
+        "attr_schema_sha256": "8e0ab5a3e38c3547c1528f80e56db4ad255f5a216ad595d595c6d749816677c6",
+        "code": "TEL:WCH",
+        "description": "Relojes inteligentes y pulseras de actividad.",
+        "excludes": [
+          "relojes mecánicos",
+          "smartphones"
+        ],
+        "name": "Relojes inteligentes",
+        "parent_code": "TEL",
+        "synonyms": [
+          "smartwatch",
+          "reloj",
+          "pulsera de actividad"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "VEH",
+        "description": "Automóviles, motocicletas, bicicletas y refacciones.",
+        "excludes": [
+          "bienes raíces",
+          "servicios de reparación"
+        ],
+        "name": "Vehículos y movilidad",
+        "parent_code": null,
+        "synonyms": [
+          "vehículo",
+          "auto",
+          "transporte",
+          "movilidad"
+        ]
+      },
+      {
+        "attr_schema_sha256": "a5c469aa1977eba70acdf921d1bbdf57d4c29d68d8f4b67897e2950e3713d52d",
+        "code": "VEH:AUT",
+        "description": "Automóviles, camionetas y vehículos utilitarios.",
+        "excludes": [
+          "motocicletas",
+          "bicicletas",
+          "refacciones"
+        ],
+        "name": "Autos",
+        "parent_code": "VEH",
+        "synonyms": [
+          "auto",
+          "coche",
+          "camioneta",
+          "automóvil"
+        ]
+      },
+      {
+        "attr_schema_sha256": "11f8f45a72411200bab3193cf00b71db5a3341c86262a8ce090d1dc81c1cf3eb",
+        "code": "VEH:BCS",
+        "description": "Bicicletas completas para montaña, ruta o ciudad.",
+        "excludes": [
+          "refacciones de bicicleta",
+          "motocicletas"
+        ],
+        "name": "Bicicletas",
+        "parent_code": "VEH",
+        "synonyms": [
+          "bicicleta",
+          "bici",
+          "mountain bike"
+        ]
+      },
+      {
+        "attr_schema_sha256": "6e9881c7fe57b0d175202d16edd6d96a6b53783a35b068342ecb0554b1afdfac",
+        "code": "VEH:MTZ",
+        "description": "Motocicletas y scooters para ciudad o carretera.",
+        "excludes": [
+          "bicicletas",
+          "autos"
+        ],
+        "name": "Motocicletas",
+        "parent_code": "VEH",
+        "synonyms": [
+          "moto",
+          "motocicleta",
+          "scooter",
+          "motoneta"
+        ]
+      },
+      {
+        "attr_schema_sha256": "f0e8509764c2ba4c2bdd19c5665ecae9347b5065659ac6c4fb31744c5e3ed73e",
+        "code": "VEH:REF",
+        "description": "Refacciones y partes para automóviles y motocicletas.",
+        "excludes": [
+          "vehículos completos",
+          "herramientas"
+        ],
+        "name": "Refacciones",
+        "parent_code": "VEH",
+        "synonyms": [
+          "refacción",
+          "repuesto",
+          "autoparte"
+        ]
+      },
+      {
+        "attr_schema_sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
+        "code": "VST",
+        "description": "Ropa, calzado, joyería, bolsos y mochilas.",
+        "excludes": [
+          "deportes",
+          "muebles"
+        ],
+        "name": "Vestimenta y accesorios",
+        "parent_code": null,
+        "synonyms": [
+          "ropa",
+          "moda",
+          "calzado",
+          "accesorios"
+        ]
+      },
+      {
+        "attr_schema_sha256": "65430b36b3291f5ed40535e24bd4719b2ab1bcfc33bf7318bc364af4d7fde8df",
+        "code": "VST:BLS",
+        "description": "Bolsos, mochilas, carteras y maletas.",
+        "excludes": [
+          "joyería",
+          "calzado"
+        ],
+        "name": "Bolsos y mochilas",
+        "parent_code": "VST",
+        "synonyms": [
+          "bolso",
+          "mochila",
+          "cartera",
+          "maleta"
+        ]
+      },
+      {
+        "attr_schema_sha256": "7ad23f92b848bb2a6f96df98eb1a408dc21e5bdb37fcca5828fc475023ea7786",
+        "code": "VST:CAL",
+        "description": "Calzado para todo uso: tenis, botas, zapatos y sandalias.",
+        "excludes": [
+          "ropa",
+          "accesorios"
+        ],
+        "name": "Calzado",
+        "parent_code": "VST",
+        "synonyms": [
+          "calzado",
+          "zapatos",
+          "tenis",
+          "botas"
+        ]
+      },
+      {
+        "attr_schema_sha256": "defd521b189278393df73418827812142577217e1d604e1cf8248b66b2daaa13",
+        "code": "VST:JYA",
+        "description": "Joyería y bisutería: anillos, collares, pulseras y aretes.",
+        "excludes": [
+          "relojes",
+          "bolsos"
+        ],
+        "name": "Joyería",
+        "parent_code": "VST",
+        "synonyms": [
+          "joyería",
+          "anillo",
+          "collar",
+          "pulsera",
+          "aretes"
+        ]
+      },
+      {
+        "attr_schema_sha256": "a75554262c25336c7966c6cc1c545ce064fb722fd83ebe2f57257bf4b1f635bc",
+        "code": "VST:RPA",
+        "description": "Ropa y prendas de vestir para toda ocasión.",
+        "excludes": [
+          "calzado",
+          "accesorios"
+        ],
+        "name": "Ropa",
+        "parent_code": "VST",
+        "synonyms": [
+          "ropa",
+          "camisa",
+          "pantalón",
+          "vestido",
+          "prenda"
+        ]
+      }
+    ],
+    "first_run": {
+      "inserted": 52,
+      "unchanged": 0,
+      "updated": 0
+    },
+    "second_run": {
+      "inserted": 0,
+      "unchanged": 52,
+      "updated": 0
+    }
+  }
+  '''
+# ---

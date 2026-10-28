@@ -1,0 +1,63 @@
+# serializer version: 1
+# name: test_apply_row__reseed_after_mutation_restores_the_golden_catalog
+  '''
+  {
+    "catalog": [
+      {
+        "attr_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "description": "Tipo de recurso",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "code": "PUN",
+        "description": "Raíz con attr_schema explícito para la corrección P1.",
+        "excludes": [],
+        "name": "Categoría P1",
+        "parent_code": null,
+        "synonyms": []
+      },
+      {
+        "attr_schema": {
+          "additionalProperties": false,
+          "properties": {
+            "brand": {
+              "description": "Marca",
+              "type": "string"
+            }
+          },
+          "required": [
+            "brand"
+          ],
+          "type": "object"
+        },
+        "code": "PUN:SUB",
+        "description": "Subcategoría mínima de la raíz de prueba.",
+        "excludes": [],
+        "name": "Subcategoría P1",
+        "parent_code": "PUN",
+        "synonyms": []
+      }
+    ],
+    "first_run": {
+      "inserted": 2,
+      "total": 2,
+      "unchanged": 0,
+      "updated": 0
+    },
+    "second_run": {
+      "inserted": 0,
+      "total": 2,
+      "unchanged": 1,
+      "updated": 1
+    }
+  }
+  '''
+# ---

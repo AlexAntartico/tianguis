@@ -1,0 +1,58 @@
+# serializer version: 1
+# name: test_downgrade__base_leaves_only_alembic_version_and_upgrade_restores_it
+  '''
+  {
+    "tables_after_downgrade": [
+      "alembic_version"
+    ],
+    "tables_after_upgrade": [
+      "ads",
+      "agents",
+      "alembic_version",
+      "categories",
+      "messages",
+      "moderation_log"
+    ]
+  }
+  '''
+# ---
+# name: test_run_migrations_offline__emitted_sql_matches_the_golden
+  '''
+  {
+    "downgrade": {
+      "ddl": [
+        "BEGIN;",
+        "DROP TABLE moderation_log;",
+        "DROP INDEX ix_messages_to_agent_created;",
+        "DROP TABLE messages;",
+        "DROP INDEX ix_ads_attributes;",
+        "DROP INDEX ix_ads_subcat_status_created;",
+        "DROP TABLE ads;",
+        "DROP TABLE agents;",
+        "DROP TABLE categories;",
+        "DELETE FROM alembic_version WHERE alembic_version.version_num = '0001';",
+        "COMMIT;"
+      ],
+      "sha256": "c66a42cd07f86962ad96947977488e95c87cbb9dfe9a79c47a128578a5850746"
+    },
+    "upgrade": {
+      "ddl": [
+        "BEGIN;",
+        "CREATE TABLE alembic_version (",
+        "CREATE EXTENSION IF NOT EXISTS vector;",
+        "CREATE TABLE categories (",
+        "CREATE TABLE agents (",
+        "CREATE TABLE ads (",
+        "CREATE INDEX ix_ads_subcat_status_created ON ads (subcat_code, status, created_at DESC);",
+        "CREATE INDEX ix_ads_attributes ON ads USING gin (attributes);",
+        "CREATE TABLE messages (",
+        "CREATE INDEX ix_messages_to_agent_created ON messages (to_agent, created_at);",
+        "CREATE TABLE moderation_log (",
+        "INSERT INTO alembic_version (version_num) VALUES ('0001') RETURNING alembic_version.version_num;",
+        "COMMIT;"
+      ],
+      "sha256": "63571de1ff475afc5ee0647ea0d34bca2697b60d1d493eddd3dc7e39f9dc8ae5"
+    }
+  }
+  '''
+# ---
