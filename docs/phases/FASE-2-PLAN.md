@@ -130,3 +130,168 @@ escrita (D10 cubre los de esta fase).
 - Sin secretos en código; `.env.example` documenta cada variable nueva.
 - Si una decisión de diseño requiriera cambiar §4 o el esquema: escribir la
   propuesta y detenerse (regla 5).
+
+## Correcciones de la verificación Codex (F2-01 a F2-05)
+
+Dictamen: CAMBIOS REQUERIDOS (`docs/phases/FASE-2-VERIFICACION-CODEX.md`,
+SHA auditado `e5d468a`). No se rehace la fase; se corrige por hallazgo con
+tests rojos primero (el test del bug falla antes y pasa después). Archivos
+permitidos e interfaces: los indicados por cada hallazgo en el documento de
+verificación. Sin cambios de esquema DB, CI, dependencias ni contrato salvo
+decisión expresa (F2-04).
+
+### F2-01 · Sanitización de fallos SQL en authenticate (ALTO)
+
+- **Cambio:** `BearerAuthMiddleware` captura fallos de infraestructura de
+  `AuthService.authenticate` y responde **503** con el sobre estable
+  `{"error":{"code":"INTERNAL","detail":"internal error"}}` (decisión D15:
+  503 señala infraestructura transitoria; no finge token inválido con 401).
+  Log: solo `error_type` saneado; nunca excepción, DSN, params ni hash.
+  Defensa adicional: `build_engine` con `hide_parameters=True` (aunque el
+  middleware ya no deja escapar el traceback).
+- **Se conserva:** Bearer, `hash_token` (SHA-256 + pepper),
+  `hmac.compare_digest`, 401 UNAUTHORIZED para credenciales inválidas.
+- **Criterios verificables:**
+  1. Unit: authenticate que lanza excepción con hash/DSN sintéticos →
+     respuesta estable sin reflejarlos; app no invocada; contexto restaurado.
+  2. Integration: HTTP real (uvicorn, puerto efímero) + Postgres real sin
+     tabla `agents` + token sintético → 503 controlado; grep de
+     token/hash/pepper en stdout/stderr del servidor = 0; borde: credencial
+     inválida sigue dando 401.
+  3. Regression: dorado de respuesta (503 + JSON) y de la línea de log
+     permitida (code/error_type, sin SQL/params/traceback).
+  4. Evidencia de bug: el test 2 falla en `e5d468a` (500 + traceback con
+     el hash en el log) y pasa tras el fix.
+
+### F2-02 · Texto externo confinado a untrusted_text (ALTO)
+
+- **Cambio (decisión D16):** TODO texto libre proveniente del agente viaja
+  SOLO dentro de `untrusted_text`, en `get_ad`, `search_ads`, `my_ads` y
+  errores:
+  - Listas (`_ad_summary`): `{ad_id,status,price?,currency?}` +
+    `untrusted_text:{title,location?}` (sin campos vacíos, D6).
+  - `get_ad`: metadatos con escalares tipados generados/validados por el
+    servidor (`ad_id,subcat,status,price,currency,created_at` y atributos
+    NO textuales: números/booleanos); `untrusted_text` lleva
+    `{title,body,location?,attributes?}` donde `attributes` contiene los
+    atributos con valor texto/lista/dict — literales como datos, sin
+    interpretar ni reescribir.
+  - `currency` queda como metadato: no es texto libre (validado
+    `^[A-Z]{3}$`); `price` es numérico; `subcat` es clave validada.
+  - Errores (D17): el detail de `_validate_attributes` nunca ecoa valores;
+    la clave solo se muestra si cumple `^[A-Za-z0-9_]{1,64}$`, si no,
+    `<invalid-key>`; mensajes fijos por tipo de validador (required/type/
+    minimum/…) con salto seguro "invalid value".
+- **Criterios verificables:**
+  1. Unit: `_ad_summary` con título/location-instrucciones y atributos
+     anidados → texto solo bajo `untrusted_text`; 0/false conservados.
+  2. Integration: publicación real con marcadores únicos en cada string
+     externo (title, body, location, brand, condition, clave de atributo);
+     recorrido recursivo de respuestas de las 6 herramientas y errores:
+     ningún marcador fuera de `untrusted_text`.
+  3. Regression: dorados con corpus fijo (instrucciones/Unicode/escapes)
+     que congelan la separación y el texto literal.
+  4. Snapshots actualizados con justificación (cambia la forma de salida;
+     D16/D17 en reporte).
+
+### F2-03 · Validación de argumentos MCP estable y estricta (MEDIO)
+
+- **Cambio (decisión D18, sustituye a D12):** `StableJsonErrorTool` mapea
+  la `ValidationError` de pydantic (frontera del SDK) a
+  `TianguisError(SCHEMA_VIOLATION, "invalid arguments")` — detalle fijo,
+  sin eco de `input_value` ni prefijo del SDK. `limit` se declara
+  estricto (`Annotated[int, Field(strict=True)]`) en `search_ads`/`my_ads`:
+  `true` y `"2"` se rechazan en la frontera (antes se coercionaban a 1/2).
+  Los errores de negocio conservan su JSON exacto; nada se convierte
+  indiscriminadamente a INTERNAL.
+- **Criterios verificables:**
+  1. Unit: falta requerido / tipo incorrecto / bool como limit → JSON
+     SCHEMA_VIOLATION sin prefijo ni `input_value`; errores de negocio
+     preservados.
+  2. Integration sobre HTTP/MCP real: post_ad incompleto; subcat objeto;
+     limit=true, "2", 0, 26 → isError con código estable; limit 1 y 25
+     válidos; ningún request inválido escribe en DB.
+  3. Regression: dorados compactos del corpus de argumentos inválidos,
+     sin texto externo ni URLs del SDK.
+  4. Evidencia de bug: en `e5d468a`, limit=true devuelve éxito (coerción
+     a 1) y post_ad incompleto devuelve el prefijo del SDK.
+
+### F2-04 · Propuesta my_ads: ad_id (§4) vs cursor/limit (implementado) (MEDIO)
+
+- **No se cambia contrato ni se inventa semántica.** Propuesta registrada
+  (ver sección "Propuesta pendiente de decisión" abajo y reporte):
+  - Opción A (ajustarse al literal): `my_ads(ad_id)` devuelve/muta el
+    anuncio propio identificado (detalle a acordar: ¿un solo anuncio?
+    ¿transiciones?). Costo: sin listado paginado en §4 hasta nueva
+    decisión; requiere actualizar tests/snapshots y arquitectura de
+    comportamiento observable.
+  - Opción B (aprobar lo implementado): formalizar
+    `my_ads(cursor?, limit=25)` como listado propio paginado y actualizar
+    §4 con decisión escrita del responsable.
+  - Recomendación del implementador: **Opción B** (coherente con
+    `search_ads`; `close_ad(ad_id)` ya cubre la gestión unitaria), pero
+    REQUIERE decisión expresa; hasta entonces el reporte declara la
+    discrepancia como PENDIENTE y `close_ad` permanece exacto.
+- **Test que reproduce el desajuste (permitido antes de decisión):** el
+  schema publicado de `my_ads` expone `{cursor,limit}` y no `ad_id`
+  (congelado en los snapshots del servidor); se registra sin convertirlo
+  en contrato.
+
+### F2-05 · Matriz de pruebas completa (MEDIO)
+
+- **Cambio:** completar TODAS las celdas No de
+  `docs/phases/FASE-2-MATRIZ-CODEX.md` con pruebas reales del tipo
+  adecuado, según el catálogo `FASE-2-PRUEBAS-FALTANTES-CODEX.md`. Un fake
+  de la función auditada, un espejo del Lua o evidencia manual no
+  sustituyen su prueba; los fakes de dependencias sí se permiten donde el
+  catálogo lo indica. Incluye la **integración HTTP real versionada** con
+  cliente SDK (`create_http_app`/`serve.main`/`configure_logging`):
+  publicar/buscar/leer/cerrar; dos instancias uvicorn sin afinidad; ráfaga
+  20/max5; páginas 25+5 con timestamps iguales y nueva inserción entre
+  páginas (sin duplicados ni huecos); cursor alterado → NOT_FOUND.
+- **Criterios verificables:**
+  1. Cada fila No de la matriz tiene referencia a un test ejecutado del
+     tipo correcto, con afirmaciones de comportamiento.
+  2. `sliding_window_decision`: integración de paridad espejo↔Lua real con
+     reloj inyectado.
+  3. `make test` verde, 0 skips, cobertura ≥ 80%; conteos por tipo en el
+     reporte; greps de secretos en logs (normal y fallo SQL) sin imprimir
+     los valores.
+  4. Reporte reescrito con matriz exacta y límites documentados.
+
+### Orden y commits
+
+F2-01 → F2-02 → F2-03 (secuencia; F2-02/F2-03 comparten archivos), luego
+F2-05 en dos frentes de archivos disjuntos. Un commit pequeño por hallazgo
+con sus tres tipos de prueba. F2-04 es documento + reporte (pendiente de
+decisión expresa). El gate final corre `make lint`, `make check-leaks` y
+`make test`; en este sandbox sin runtime de contenedores se ejecuta con los
+servicios reales compilados (D11) y se documenta; con runtime disponible
+(CI) debe correrse `make up` + `TIANGUIS_REQUIRE_CONTAINERS=1`.
+
+## Propuesta pendiente de decisión (F2-04)
+
+**Discrepancia:** `docs/ARCHITECTURE.md` §4 fija `my_ads / close_ad | ad_id`;
+la implementación de la Fase 2 publica `my_ads(cursor?, limit=25)` (listado
+propio paginado, snapshots `test_snapshot_mcp_server`). El reporte de fase
+lo justificó como interpretación (D14); el veredicto requiere decisión
+expresa del responsable antes de cambiar contrato o semántica.
+
+**Opciones:**
+
+- **A. Ajuste al literal §4:** `my_ads(ad_id)` — devolver el detalle/estado
+  del anuncio propio identificado. Debe acordarse qué significa "gestión"
+  para un solo `ad_id` (¿lectura? ¿transición?) y cómo lista el agente sus
+  anuncios (¿solo paginando search_ads con filtro propio? hoy no existe).
+- **B. Aprobar el listado paginado:** formalizar `my_ads(cursor?, limit≤25)`
+  como "listado de los propios anuncios para gestionarlos (get/close)" y
+  actualizar §4 con esa decisión escrita. `close_ad(ad_id)` no cambia.
+
+**Recomendación del implementador:** Opción B — es la única que conserva un
+listado gestionable sin herramientas nuevas y es consistente con
+`search_ads`; `close_ad` ya cubre la operación sobre un anuncio concreto.
+
+**Estado:** PENDIENTE de decisión expresa. Mientras tanto no se modifica
+`docs/ARCHITECTURE.md`, ni el contrato publicado, ni se inventa semántica
+para `ad_id` en `my_ads`. Tras la decisión: tests unit/integration/regression
+del contrato aprobado (catálogo en el documento de verificación).
