@@ -39,6 +39,14 @@ workflow:
 
 # --- Calidad y pruebas -------------------------------------------------------
 
+# Privacidad: falla si el repo contiene rutas absolutas, usuarios, UUID u otros
+# identificadores locales (excepciones explícitas en .leakignore). Va antes de
+# los tests para bloquear fugas lo antes posible y no gasta minutos de dind.
+check-leaks:
+  stage: lint
+  script:
+    - make check-leaks
+
 lint:
   stage: lint
   script:

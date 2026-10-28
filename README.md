@@ -72,6 +72,7 @@ make test
 | `make ps` / `make logs` | Estado / logs del stack |
 | `make migrate` | Aplica las migraciones de Alembic hasta `head` (requiere Postgres) |
 | `make seed` | Carga `seeds/taxonomy.yaml` en `categories` (idempotente; requiere `make migrate`) |
+| `make check-leaks` | Falla si el repo contiene rutas absolutas, usuarios, UUID u otros identificadores locales (excepciones en `.leakignore`) |
 | `make security` / `make load` | Pruebas de seguridad y carga (Fase 5; no corren en CI) |
 | `make clean` | Limpia cachés y artefactos locales |
 
