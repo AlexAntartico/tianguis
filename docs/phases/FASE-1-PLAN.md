@@ -11,7 +11,7 @@ necesarias en cada corrida local (así se generó la evidencia de la Fase 0):
 
 ```bash
 export PATH="$PWD/.venv/bin:$PATH"
-export DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
+export DOCKER_HOST=unix://<RUNTIME>/podman/podman.sock
 export TESTCONTAINERS_RYUK_DISABLED=true
 export TIANGUIS_REQUIRE_CONTAINERS=1
 ```
@@ -156,3 +156,17 @@ una función puramente interna, se indica el flujo real que la cubre (política 
 - Documentar el tratamiento de logs futuros y el carácter editado de la evidencia.
 - Aceptación: ninguna ruta personal ni temporal absoluta en la evidencia; diff
   limitado a documentación, sin cambios de resultados, conteos o cobertura.
+
+## 6. Respuesta a Duo en MR !3
+
+- Verificar cada comentario contra el HEAD publicado; no aplicar supresiones
+  de lint si el comando real no reproduce el hallazgo.
+- Completar saneamiento documental con `<TMP>` y `<RUNTIME>`; aceptación:
+  búsqueda sin rutas locales en `docs/phases/`, conservando resultados históricos.
+- Detectar UUID hexadecimales en mayúsculas y mezcla de casos; unit, CLI real
+  y regresión deben fallar antes de corregir el patrón y pasar después.
+- Retirar marcador sin uso y exigir `make` en los tests de su target, sin skips;
+  comprobar el fallo explícito simulando su ausencia.
+- Ejecutar lint, check-leaks y suite completa con contenedores obligatorios;
+  documentar resultados y responder individualmente en GitLab.
+- Actualizar título y descripción del MR para reflejar el alcance real de Fase 1.

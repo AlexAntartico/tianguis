@@ -15,13 +15,13 @@ Los faltantes anteriores de `canonical_json` en integración, `MCPTestClient.ini
 
 ## Clon limpio y comandos
 
-Clon: `/tmp/tianguis-verify-bf018ea`. Entorno nuevo con Python 3.12.15. El clon no tenía cambios versionados antes ni después de las pruebas; `.env`, `.venv` y artefactos de cobertura quedan ignorados. Se usó Podman, permitido por el proyecto. Instalación y runtime se ejecutaron fuera del sandbox por sus restricciones de red y acceso al socket.
+Clon: `<TMP>/tianguis-verify-bf018ea`. Entorno nuevo con Python 3.12.15. El clon no tenía cambios versionados antes ni después de las pruebas; `.env`, `.venv` y artefactos de cobertura quedan ignorados. Se usó Podman, permitido por el proyecto. Instalación y runtime se ejecutaron fuera del sandbox por sus restricciones de red y acceso al socket.
 
 ```bash
 # Desde la raíz del checkout local
-git clone --no-hardlinks --branch fase-0 . /tmp/tianguis-verify-bf018ea
-./.venv/bin/python -m venv /tmp/tianguis-verify-bf018ea/.venv
-cd /tmp/tianguis-verify-bf018ea
+git clone --no-hardlinks --branch fase-0 . <TMP>/tianguis-verify-bf018ea
+./.venv/bin/python -m venv <TMP>/tianguis-verify-bf018ea/.venv
+cd <TMP>/tianguis-verify-bf018ea
 source .venv/bin/activate
 cp .env.example .env
 make install
@@ -29,7 +29,7 @@ COMPOSE_PROJECT_NAME=tianguis-verify-bf018ea make up
 make lint
 make unit
 make regression
-export DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
+export DOCKER_HOST=unix://<RUNTIME>/podman/podman.sock
 export TESTCONTAINERS_RYUK_DISABLED=true
 export TIANGUIS_REQUIRE_CONTAINERS=1
 make integration
@@ -63,7 +63,7 @@ MARKERS {'integration': 6, 'regression': 14, 'unit': 44} INVALID []
 Se verificó que la ausencia de runtime no produce un falso verde cuando CI exige contenedores:
 
 ```bash
-DOCKER_HOST=unix:///tmp/tianguis-runtime-inexistente.sock \
+DOCKER_HOST=unix://<TMP>/tianguis-runtime-inexistente.sock \
 TIANGUIS_REQUIRE_CONTAINERS=1 make integration
 ```
 
@@ -121,9 +121,9 @@ Los métodos nuevos de `_FakeContainer` (`__init__`, `__enter__`, `__exit__`, en
 Desde el clon y con su entorno activado, los siguientes scripts se ejecutaron mediante Python. Se conservan como `.py.txt` en el directorio de evidencia para no incorporarlos a la colección ni al lint del repositorio; Python puede ejecutar directamente esos archivos de texto.
 
 ```bash
-python /tmp/tianguis-evidence-bf018ea/probe.py
-python /tmp/tianguis-evidence-bf018ea/trace_regression.py
-python /tmp/tianguis-evidence-bf018ea/unit_network_probe.py
+python <TMP>/tianguis-evidence-bf018ea/probe.py
+python <TMP>/tianguis-evidence-bf018ea/trace_regression.py
+python <TMP>/tianguis-evidence-bf018ea/unit_network_probe.py
 ```
 
 - [probe.py.txt](evidence/fase-0-bf018ea/probe.py.txt) → [probe.log](evidence/fase-0-bf018ea/probe.log): marcadores, completitud del entorno, patrones de secretos y MCP con sockets bloqueados.

@@ -114,7 +114,7 @@ make test   → 323 passed, 0 skipped, 28 snapshots, cobertura 100%
 
 ```bash
 export PATH="$PWD/.venv/bin:$PATH"
-export DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
+export DOCKER_HOST=unix://<RUNTIME>/podman/podman.sock
 export TESTCONTAINERS_RYUK_DISABLED=true
 export TIANGUIS_REQUIRE_CONTAINERS=1
 ```

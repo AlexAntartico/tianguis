@@ -202,20 +202,20 @@ Trazabilidad por familia (rutas dentro de `tests/`):
 
 ## Evidencia y límites
 
-Logs y script independiente en [evidence/fase-1-codex-ec75932](evidence/fase-1-codex-ec75932/). Los JSON detallados de cobertura por función permanecen en `/tmp/tianguis-fase1-{unit,int,reg}.json`. El script independiente está pensado para ejecutarse desde la raíz del checkout auditado y usa el Python de `.venv`.
+Logs y script independiente en [evidence/fase-1-codex-ec75932](evidence/fase-1-codex-ec75932/). Los JSON detallados de cobertura por función permanecen en `<TMP>/tianguis-fase1-{unit,int,reg}.json`. El script independiente está pensado para ejecutarse desde la raíz del checkout auditado y usa el Python de `.venv`.
 
 Entorno reproducible:
 
 ```bash
 export PATH="$PWD/.venv/bin:$PATH"
-export DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
+export DOCKER_HOST=unix://<RUNTIME>/podman/podman.sock
 export TESTCONTAINERS_RYUK_DISABLED=true
 export TIANGUIS_REQUIRE_CONTAINERS=1
 make lint
 make test
 # Medición separada (repetir con unit / integration / regression):
 python -m pytest -m regression --cov=tianguis --cov=migrations \
-  --cov-report=json:/tmp/tianguis-fase1-reg.json --cov-fail-under=0
+  --cov-report=json:<TMP>/tianguis-fase1-reg.json --cov-fail-under=0
 python docs/phases/evidence/fase-1-codex-ec75932/probe.py.txt
 ```
 

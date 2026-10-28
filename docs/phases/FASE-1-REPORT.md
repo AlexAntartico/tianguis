@@ -91,7 +91,7 @@ Entorno: Python 3.12.15 (`.venv`), Podman como runtime de contenedores.
 
 ```bash
 export PATH="$PWD/.venv/bin:$PATH"
-export DOCKER_HOST=unix:///run/user/1000/podman/podman.sock
+export DOCKER_HOST=unix://<RUNTIME>/podman/podman.sock
 export TESTCONTAINERS_RYUK_DISABLED=true
 export TIANGUIS_REQUIRE_CONTAINERS=1
 ```
@@ -219,7 +219,7 @@ nuevos de la Fase 1: ninguno de la Fase 0 se modificó.
 12. **`session.py` se adelantó al commit de T1** porque las fixtures de DB
     construyen el engine; la tarea 5 del prompt ("repositorios async") quedó en
     su commit propio.
-13. **Entorno Podman**: `DOCKER_HOST=unix:///run/user/1000/podman/podman.sock` y
+13. **Entorno Podman**: `DOCKER_HOST=unix://<RUNTIME>/podman/podman.sock` y
     `TESTCONTAINERS_RYUK_DISABLED=true` para las pruebas locales. En CI (dind)
     no hacen falta; solo `TIANGUIS_REQUIRE_CONTAINERS=1` está en
     `.gitlab-ci.yml`.
@@ -348,3 +348,11 @@ hasta el visto bueno.
   `make test` ni se generaron conteos/cobertura nuevos para este cambio documental.
 - Pendiente para revisión: confirmar el diff de documentación. Los registros
   anteriores permanecen en el historial Git; no se reescribió ni publicó historia.
+
+## 14. Seguimiento individual de Duo (MR !3)
+
+Se completa el saneamiento en los documentos fuera de `evidence/`: rutas
+temporales y UID del runtime usan la leyenda de `evidence/README.md`. Los
+bloques históricos con marcadores requieren sustitución antes de ejecutarse.
+La búsqueda completa confirma que los logs ya estaban saneados en `dde8c4f`;
+no se reescribe el historial ni se alteran resultados históricos.
