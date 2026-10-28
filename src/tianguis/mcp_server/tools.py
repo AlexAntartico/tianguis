@@ -1,4 +1,4 @@
-"""Herramientas MCP de la Fase 2 (contrato §4; plan D1, D5, D6).
+"""Herramientas MCP de la Fase 2 (contrato §4; plan D1, D5, D6, D16, D17).
 
 Seis herramientas: ``list_taxonomy``, ``post_ad``, ``search_ads``, ``get_ad``,
 ``my_ads`` y ``close_ad``. Toda respuesta de éxito es JSON compacto
@@ -6,6 +6,16 @@ Seis herramientas: ``list_taxonomy``, ``post_ad``, ``search_ads``, ``get_ad``,
 (:func:`_prune`, plan D6). Los errores se lanzan como :class:`TianguisError`
 (códigos estables del plan D1); el SDK los convierte en ``isError=true`` con el
 JSON del payload como texto: nunca stack traces.
+
+Regla de texto no confiable (AGENTS.md §6, plan D16): TODO texto libre
+proveniente del agente (title, body, location y atributos con valor
+str/list/dict) viaja SOLO dentro del contenedor ``untrusted_text``, como
+dato literal — nunca se interpreta, reescribe ni decodifica. Los metadatos
+tipados generados/validados por el servidor (``ad_id``, ``status``,
+``subcat``, ``price``, ``currency``, ``created_at`` y atributos
+int/float/bool) quedan FUERA del contenedor. En los errores (plan D17), el
+detail de :func:`_validate_attributes` usa mensajes fijos por validador y
+santiza la clave: NUNCA ecoa el valor externo.
 
 Todo es persistente (sin estado en memoria del servidor): las dependencias
 viven en :class:`ToolServices` y cada llamada abre su propia transacción.
@@ -24,6 +34,7 @@ from typing import Any, Final
 
 import structlog
 from jsonschema import Draft202012Validator
+from jsonschema.exceptions import ValidationError as JsonValidationError
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.fastmcp.tools.base import Tool
@@ -55,6 +66,12 @@ _TOOLS_LOGGER: Final[str] = "tianguis.tools"
 
 #: Divisa: exactamente 3 letras mayúsculas (ISO 4217 sin símbolos).
 _CURRENCY_RE: Final[re.Pattern[str]] = re.compile(r"^[A-Z]{3}$")
+
+#: Clave de atributo permitida en un ``detail`` de error (plan D17).
+_ATTR_KEY_RE: Final[re.Pattern[str]] = re.compile(r"^[A-Za-z0-9_]{1,64}$")
+
+#: Sustituto de la clave cuando no cumple :data:`_ATTR_KEY_RE` (plan D17).
+_INVALID_KEY: Final[str] = "<invalid-key>"
 
 #: Límite del texto de un ``detail`` de error de atributos.
 _DETAIL_MAX_LEN: Final[int] = 200
@@ -104,18 +121,43 @@ def _price_json(price: Decimal | None) -> float | None:
 
 
 def _ad_summary(ad: Ad) -> dict[str, Any]:
-    """Resumen compacto de un anuncio para listas; ``status`` siempre presente."""
+    """Resumen compacto de un anuncio para listas (plan D16).
+
+    Metadatos tipados del servidor (``ad_id`` siempre; ``status`` siempre;
+    ``price?``/``currency?`` si existen) más ``untrusted_text`` con el texto
+    externo del agente: ``title`` siempre y ``location?`` si existe. El
+    texto NUNCA aparece como campo plano del resumen: viaja siempre dentro
+    de ``untrusted_text`` como dato literal (sin campos vacíos, D6).
+    """
     summary: dict[str, Any] = _prune(
         {
             "ad_id": str(ad.id),
-            "title": ad.title,
             "status": ad.status,
             "price": _price_json(ad.price),
             "currency": ad.currency,
-            "location": ad.location,
+            "untrusted_text": {"title": ad.title, "location": ad.location},
         }
     )
     return summary
+
+
+def _split_attributes(attributes: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Separa los atributos tipados de los textuales (plan D16).
+
+    Devuelve ``(tipados, textuales)``: los valores ``bool``/``int``/``float``
+    son metadatos del servidor; cualquier otro valor (``str``/``list``/
+    ``dict``/``None``) es texto externo no confiable y va en
+    ``untrusted_text``. El texto se conserva literal: no se interpreta ni
+    se reescribe (regla 6 de AGENTS.md).
+    """
+    typed: dict[str, Any] = {}
+    textual: dict[str, Any] = {}
+    for key, value in attributes.items():
+        if isinstance(value, (bool, int, float)):
+            typed[key] = value
+        else:
+            textual[key] = value
+    return typed, textual
 
 
 # --- Logging (plan D8) ------------------------------------------------------------
@@ -212,19 +254,66 @@ def _validate_post_input(
         raise TianguisError(SCHEMA_VIOLATION, "location must be a string of 1..200 characters")
 
 
+def _attr_error_key(error: JsonValidationError, attributes: dict[str, Any]) -> str:
+    """Clave santizada para el detail de un error de atributos (plan D17).
+
+    Primer nivel de la ruta del error; para ``required``, la primera clave
+    faltante de ``validator_value``. La clave solo se muestra si cumple
+    ``^[A-Za-z0-9_]{1,64}$``; si no, se sustituye por ``<invalid-key>``:
+    nunca se ecoa texto externo en el detail.
+    """
+    if error.validator == "required" and isinstance(error.validator_value, list):
+        missing = next(
+            (key for key in error.validator_value if key not in attributes),
+            None,
+        )
+        candidate = "" if missing is None else str(missing)
+    else:
+        path = error.absolute_path
+        candidate = str(path[0]) if path else ""
+    # fullmatch: ``$`` solo anclaría antes de un newline final y dejaría
+    # pasar claves con ``\n`` (plan D17: santización estricta).
+    return candidate if _ATTR_KEY_RE.fullmatch(candidate) else _INVALID_KEY
+
+
+def _attr_error_message(error: JsonValidationError) -> str:
+    """Mensaje FIJO por validador (plan D17); jamás usa ``error.message``
+    porque ecoaría el valor externo (p. ej. ``'abc' is not of type 'number'``).
+    """
+    validator = error.validator
+    if validator == "required":
+        return "required property missing"
+    if validator == "type":
+        expected = error.validator_value  # viene del schema, no del input
+        if isinstance(expected, list):
+            expected = " or ".join(str(item) for item in expected)
+        return f"expected {expected}"
+    if validator in {"minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"}:
+        return "numeric bound violated"
+    if validator == "additionalProperties":
+        return "additional property not allowed"
+    if validator == "enum":
+        return "value not in enum"
+    if validator == "pattern":
+        return "pattern mismatch"
+    return "invalid value"
+
+
 def _validate_attributes(attributes: dict[str, Any], schema: dict[str, Any]) -> None:
     """``attributes`` contra ``attr_schema`` (JSON Schema); error → ``SCHEMA_VIOLATION``.
 
-    El detail sigue ``attribute '{ruta}': {mensaje}`` con la primera ruta que
-    falla (p. ej. ``attribute 'ram': 'abc' is not of type 'number'``),
-    truncado a 200 caracteres.
+    El detail sigue ``attribute '{clave}': {mensaje}`` con la primera ruta
+    que falla, truncado a 200 caracteres. Plan D17: la clave se santiza
+    (``^[A-Za-z0-9_]{1,64}$`` o ``<invalid-key>``) y el mensaje es FIJO por
+    validador (p. ej. ``attribute 'ram_gb': expected integer``); NUNCA se
+    usa ``error.message`` porque ecoaría el valor externo.
     """
     validator = Draft202012Validator(schema)
     error = next(validator.iter_errors(attributes), None)
     if error is None:
         return
-    path = ".".join(str(part) for part in error.absolute_path)
-    detail = f"attribute '{path}': {error.message}"[:_DETAIL_MAX_LEN]
+    key = _attr_error_key(error, attributes)
+    detail = f"attribute '{key}': {_attr_error_message(error)}"[:_DETAIL_MAX_LEN]
     raise TianguisError(SCHEMA_VIOLATION, detail)
 
 
@@ -343,7 +432,14 @@ async def search_ads_impl(
 
 
 async def get_ad_impl(services: ToolServices, *, ad_id: str) -> str:
-    """Herramienta ``get_ad``: metadatos del anuncio + ``untrusted_text`` separado."""
+    """Herramienta ``get_ad``: metadatos del anuncio + ``untrusted_text`` separado.
+
+    Plan D16: los metadatos son escalares tipados generados/validados por el
+    servidor (``ad_id``, ``subcat``, ``status``, ``price?``, ``currency?``,
+    ``created_at`` y ``attributes`` SOLO con atributos int/float/bool);
+    ``untrusted_text`` lleva ``{title, body, location?, attributes?}`` con
+    los atributos de valor str/list/dict, literales como datos.
+    """
     agent: AgentAuth | None = None
     try:
         agent = await _require_agent_and_rate(services)
@@ -356,6 +452,7 @@ async def get_ad_impl(services: ToolServices, *, ad_id: str) -> str:
         _log_error("get_ad", agent, exc.code)
         raise
     _log_ok("get_ad", agent)
+    typed_attributes, textual_attributes = _split_attributes(ad.attributes)
     payload = _prune(
         {
             "ad_id": str(ad.id),
@@ -363,10 +460,14 @@ async def get_ad_impl(services: ToolServices, *, ad_id: str) -> str:
             "status": ad.status,
             "price": _price_json(ad.price),
             "currency": ad.currency,
-            "location": ad.location,
             "created_at": ad.created_at.isoformat(),
-            "attributes": ad.attributes,
-            "untrusted_text": {"title": ad.title, "body": ad.body},
+            "attributes": typed_attributes,
+            "untrusted_text": {
+                "title": ad.title,
+                "body": ad.body,
+                "location": ad.location,
+                "attributes": textual_attributes,
+            },
         }
     )
     return _compact(payload)
