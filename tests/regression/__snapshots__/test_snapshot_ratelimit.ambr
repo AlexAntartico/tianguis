@@ -1,0 +1,56 @@
+# serializer version: 1
+# name: test_rate_limit_result__structure_snapshot
+  '''
+  {
+    "allowed": {
+      "allowed": true,
+      "retry_after": null
+    },
+    "denied": {
+      "allowed": false,
+      "retry_after": 1.25
+    }
+  }
+  '''
+# ---
+# name: test_sliding_window_decision__golden_table_snapshot
+  '''
+  [
+    {
+      "allowed": true,
+      "case": "allowed_below_max",
+      "retry_after_ms": null
+    },
+    {
+      "allowed": false,
+      "case": "denied_at_max_retry_from_oldest",
+      "retry_after_ms": 1000.0
+    },
+    {
+      "allowed": false,
+      "case": "denied_above_max",
+      "retry_after_ms": 1000.0
+    },
+    {
+      "allowed": false,
+      "case": "oldest_outside_window_retry_zero",
+      "retry_after_ms": 0.0
+    },
+    {
+      "allowed": false,
+      "case": "oldest_none_retry_window",
+      "retry_after_ms": 2000.0
+    },
+    {
+      "allowed": false,
+      "case": "never_negative_retry",
+      "retry_after_ms": 0.0
+    },
+    {
+      "allowed": false,
+      "case": "max_calls_one",
+      "retry_after_ms": 1500.0
+    }
+  ]
+  '''
+# ---
