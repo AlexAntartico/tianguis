@@ -79,3 +79,64 @@ def test_validate_post_input__numeric_and_currency_error_golden() -> None:
         price_error,
         "ok",
     ]
+
+
+async def test_post_ad_search_ads__nul_errors_golden() -> None:
+    """_validate_no_nul/_validate_post_input/_validate_attributes/search_ads_impl golden."""
+    from mcp.server.fastmcp import FastMCP
+
+    from tests.unit.test_tools import FakeSession, _category, _current_agent, _services
+    from tianguis.mcp_server.tools import _validate_attributes, register_tools
+
+    db = FakeSession(categories=[_category("CMP:LAP", "CMP", attr_schema={"type": "object"})])
+    app = FastMCP("nul-regression")
+    register_tools(app, _services(db))
+    valid = dict(subcat="CMP:LAP", title="title", body="body", attributes={})
+    cases = [
+        ("post_ad", valid | {field: "external\x00"}) for field in ("title", "body", "location")
+    ]
+    for data in [
+        {"key\x00": 0},
+        {"data": [None, {"key": "external\x00"}]},
+        {"data": [{"key\x00": False}]},
+    ]:
+        cases.extend(
+            [
+                ("post_ad", valid | {"attributes": data}),
+                ("search_ads", {"subcat": "CMP:LAP", "filters": data}),
+            ]
+        )
+    observed = []
+    with _current_agent():
+        for name, arguments in cases:
+            with pytest.raises(TianguisError) as caught:
+                await app._tool_manager._tools[name].run(arguments)
+            observed.append(caught.value.payload)
+    assert (
+        observed
+        == [{"error": {"code": "SCHEMA_VIOLATION", "detail": "text must not contain NUL"}}] * 9
+    )
+    assert db.added == []
+    assert db.executed == []
+    literal = {r"\u0000": [None, [], {}, "", 0, False, "á🙂\t\n"]}
+    _validate_attributes(literal, {"type": "object"})
+    assert literal == {r"\u0000": [None, [], {}, "", 0, False, "á🙂\t\n"]}
+
+
+async def test_search_ads_impl__database_failure_remains_internal_golden() -> None:
+    """search_ads_impl still maps a genuine DBAPIError to INTERNAL at the MCP boundary."""
+    from mcp.server.fastmcp import FastMCP
+    from sqlalchemy.exc import DBAPIError
+
+    from tests.unit.test_tools import FakeSession, _category, _current_agent, _services
+    from tianguis.mcp_server.tools import register_tools
+
+    def fail():
+        raise DBAPIError("SELECT", {}, RuntimeError("infrastructure failure"), hide_parameters=True)
+
+    db = FakeSession(categories=[_category("CMP:LAP", "CMP")], execute_results=[fail])
+    app = FastMCP("internal-regression")
+    register_tools(app, _services(db))
+    with _current_agent(), pytest.raises(TianguisError) as caught:
+        await app._tool_manager._tools["search_ads"].run({"subcat": "CMP:LAP"})
+    assert caught.value.payload == {"error": {"code": "INTERNAL", "detail": "internal error"}}

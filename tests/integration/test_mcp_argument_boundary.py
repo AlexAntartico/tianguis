@@ -121,3 +121,122 @@ async def test_validate_post_input__numeric_currency_over_http(
             ):
                 assert not is_error
                 assert payload["price"] == expected
+
+
+async def test_post_ad_search_ads__nul_inputs_over_http(
+    seeded_services: tuple[str, str],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """R2-01: _validate_no_nul, _validate_post_input, _validate_attributes y search_ads_impl."""
+    from unittest.mock import AsyncMock
+
+    from tianguis.db.repositories import AdsRepository
+    from tianguis.domain.models import Category
+
+    settings = _settings(*seeded_services)
+    async with _server(settings) as running:
+        components = running.components
+        assert components is not None
+        token, _ = await _create_agent(components.sessionmaker, settings, "nul-boundary")
+        async with components.sessionmaker() as db, db.begin():
+            db.add(Category(code="TST", name="test", description="test", synonyms=[], excludes=[]))
+            await db.flush()
+            db.add(
+                Category(
+                    code="TST:NUL",
+                    parent_code="TST",
+                    name="test",
+                    description="test",
+                    synonyms=[],
+                    excludes=[],
+                    attr_schema={"type": "object"},
+                )
+            )
+        valid = dict(subcat="TST:NUL", title="literal", body="literal", attributes={})
+        cases = [
+            ("post_ad", valid | {field: "external\x00"}) for field in ("title", "body", "location")
+        ]
+        for data in [
+            {"brand": "external\x00"},
+            {"key\x00": 0},
+            {"nested": [{"key": "external\x00"}]},
+            {"nested": [{"key\x00": False}]},
+        ]:
+            cases.extend(
+                [
+                    ("post_ad", valid | {"attributes": data}),
+                    ("search_ads", {"subcat": "TST:NUL", "filters": data}),
+                ]
+            )
+        async with components.sessionmaker() as db:
+            before = await db.scalar(text("SELECT count(*) FROM ads"))
+        # No invalid write/search may reach the repository; taxonomy reads still occur.
+        with monkeypatch.context() as guarded:
+            create = AsyncMock(side_effect=AssertionError("invalid write reached repository"))
+            search = AsyncMock(side_effect=AssertionError("invalid search reached repository"))
+            guarded.setattr(AdsRepository, "create", create)
+            guarded.setattr(AdsRepository, "search_visible", search)
+            for name, args in cases:
+                async with _mcp_call(running.base_url, token, name, args) as (failed, payload):
+                    assert failed
+                    assert payload == {
+                        "error": {"code": "SCHEMA_VIOLATION", "detail": "text must not contain NUL"}
+                    }
+            create.assert_not_awaited()
+            search.assert_not_awaited()
+        async with components.sessionmaker() as db:
+            assert await db.scalar(text("SELECT count(*) FROM ads")) == before
+        literal = "Español 🙂\t\n" + r"\u0000"
+        attributes = {r"\u0000": [None, {}, [], "", 0, False, literal]}
+        async with _mcp_call(
+            running.base_url,
+            token,
+            "post_ad",
+            valid
+            | {
+                "title": literal,
+                "body": literal,
+                "location": literal,
+                "attributes": attributes,
+            },
+        ) as (failed, payload):
+            assert not failed
+            assert payload["status"] == "pending"
+            ad_id = payload["ad_id"]
+        async with _mcp_call(running.base_url, token, "get_ad", {"ad_id": ad_id}) as (
+            failed,
+            payload,
+        ):
+            assert not failed
+            assert payload["untrusted_text"] == {
+                "title": literal,
+                "body": literal,
+                "location": literal,
+                "attributes": attributes,
+            }
+        for filters in [None, {}, attributes]:
+            async with _mcp_call(
+                running.base_url,
+                token,
+                "search_ads",
+                {
+                    "subcat": "TST:NUL",
+                    "filters": filters,
+                },
+            ) as (failed, payload):
+                assert not failed
+                assert [ad["ad_id"] for ad in payload["ads"]] == [ad_id]
+        async with components.sessionmaker() as db:
+            assert await db.scalar(text("SELECT count(*) FROM ads")) == before + 1
+
+        # Real SQL failure, without changing any schema/data, must stay INTERNAL.
+        async def broken_search(repository, *args, **kwargs):
+            await repository._session.execute(text("SELECT * FROM r201_missing_relation"))
+
+        monkeypatch.setattr(AdsRepository, "search_visible", broken_search)
+        async with _mcp_call(running.base_url, token, "search_ads", {"subcat": "TST:NUL"}) as (
+            failed,
+            payload,
+        ):
+            assert failed
+            assert payload == {"error": {"code": "INTERNAL", "detail": "internal error"}}

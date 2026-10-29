@@ -232,6 +232,21 @@ def _parse_ad_id(ad_id: str) -> uuid.UUID:
         raise TianguisError(NOT_FOUND, "ad not found") from exc
 
 
+def _validate_no_nul(value: Any) -> None:
+    """Rechaza NUL en texto/JSON (claves incluidas), sin interpretar ni mutar datos."""
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            if "\x00" in item:
+                raise TianguisError(SCHEMA_VIOLATION, "text must not contain NUL")
+        elif isinstance(item, dict):
+            pending.extend(item.keys())
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+
+
 def _validate_post_input(
     *,
     title: Any,
@@ -265,6 +280,7 @@ def _validate_post_input(
         raise TianguisError(SCHEMA_VIOLATION, "currency must be 3 uppercase letters")
     if location is not None and (not isinstance(location, str) or not 1 <= len(location) <= 200):
         raise TianguisError(SCHEMA_VIOLATION, "location must be a string of 1..200 characters")
+    _validate_no_nul([title, body, location])
 
 
 def _attr_error_key(
@@ -327,6 +343,7 @@ def _validate_attributes(attributes: dict[str, Any], schema: dict[str, Any]) -> 
     validador (p. ej. ``attribute 'ram_gb': expected integer``); NUNCA se
     usa ``error.message`` porque ecoaría el valor externo.
     """
+    _validate_no_nul(attributes)
     validator = Draft202012Validator(schema)
     error = next(validator.iter_errors(attributes), None)
     if error is None:
@@ -432,6 +449,7 @@ async def search_ads_impl(
             _validate_tool_limit(limit)
             if filters is not None and not isinstance(filters, dict):
                 raise TianguisError(SCHEMA_VIOLATION, "filters must be an object")
+            _validate_no_nul(filters)
             position = None if cursor is None else _decode_cursor_or_raise(cursor, services)
             ads, next_position = await AdsRepository(session).search_visible(
                 subcat, limit=limit, cursor=position, filters=filters

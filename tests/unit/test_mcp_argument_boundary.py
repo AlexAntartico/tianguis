@@ -128,3 +128,91 @@ def test_validate_post_input__accepts_numeric_storage_edges(price: float | None)
     _validate_post_input(
         title="title", body="body", attributes={}, price=price, currency="USD", location=None
     )
+
+
+@pytest.mark.parametrize("field", ["title", "body", "location"])
+@pytest.mark.parametrize("value", ["\x00external", "external\x00data", "external\x00"])
+def test_validate_post_input__rejects_nul_without_echo(field: str, value: str) -> None:
+    """_validate_post_input/_validate_no_nul reject NUL without reflecting input."""
+    args = dict(title="title", body="body", attributes={}, price=None, currency=None, location=None)
+    with pytest.raises(TianguisError) as caught:
+        _validate_post_input(**(args | {field: value}))
+    assert caught.value.payload == {
+        "error": {"code": "SCHEMA_VIOLATION", "detail": "text must not contain NUL"}
+    }
+
+
+@pytest.mark.parametrize(
+    "attributes",
+    [
+        {"key\x00": 0},
+        {"data": [False, {"key": "value\x00"}]},
+        {"data": [{"key\x00": None}]},
+    ],
+)
+def test_validate_attributes__rejects_nested_nul(attributes: dict[str, Any]) -> None:
+    """_validate_attributes/_validate_no_nul reject NUL even under a permissive schema."""
+    from tianguis.mcp_server.tools import _validate_attributes
+
+    with pytest.raises(TianguisError) as caught:
+        _validate_attributes(attributes, {"type": "object"})
+    assert caught.value.payload == {
+        "error": {"code": "SCHEMA_VIOLATION", "detail": "text must not contain NUL"}
+    }
+
+
+@pytest.mark.parametrize(
+    "filters",
+    [
+        {"key\x00": 0},
+        {"data": [False, {"key": "value\x00"}]},
+        {"data": [{"key\x00": None}]},
+    ],
+)
+async def test_search_ads_impl__rejects_nul_filters_before_repository(
+    filters: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """search_ads_impl/_validate_no_nul reject before the search repository executes."""
+    from unittest.mock import AsyncMock
+
+    from tests.unit.test_tools import FakeSession, _category, _current_agent, _services
+    from tianguis.db.repositories import AdsRepository
+    from tianguis.mcp_server.tools import search_ads_impl
+
+    search = AsyncMock(side_effect=AssertionError("invalid filter reached repository"))
+    monkeypatch.setattr(AdsRepository, "search_visible", search)
+    session = FakeSession(categories=[_category("CMP:LAP", "CMP", attr_schema={})])
+    with _current_agent(), pytest.raises(TianguisError) as caught:
+        await search_ads_impl(_services(session), subcat="CMP:LAP", filters=filters)
+    assert caught.value.payload == {
+        "error": {"code": "SCHEMA_VIOLATION", "detail": "text must not contain NUL"}
+    }
+    search.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "filters", [None, {}, {"literal": r"\u0000", "data": [None, {}, [], "", 0, False]}]
+)
+async def test_search_ads_impl__preserves_valid_json_and_text(filters: dict | None) -> None:
+    """search_ads_impl, _validate_attributes/_post_input and _validate_no_nul never rewrite."""
+    from copy import deepcopy
+
+    from tests.unit.test_tools import FakeResult, FakeSession, _category, _current_agent, _services
+    from tianguis.mcp_server.tools import _validate_attributes, search_ads_impl
+
+    literal = "Español 🙂\t\n" + r"\u0000"
+    original = deepcopy(filters)
+    _validate_post_input(
+        title=literal, body=literal, attributes={}, price=None, currency=None, location=literal
+    )
+    _validate_attributes(filters or {}, {"type": "object"})
+    session = FakeSession(
+        categories=[_category("CMP:LAP", "CMP")], execute_results=[FakeResult([])]
+    )
+    with _current_agent():
+        assert await search_ads_impl(_services(session), subcat="CMP:LAP", filters=filters) == "{}"
+    assert filters == original
+    assert len(session.executed) == 1
+    if filters:
+        assert filters in session.executed[0].compile().params.values()
