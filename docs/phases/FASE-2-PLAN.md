@@ -43,7 +43,9 @@ No se modifica el contrato §4 ni el esquema de datos de la Fase 1.
   en la Fase 3). `limit` por defecto 25, máximo 25.
 - **D6 · Respuestas compactas:** serializador propio que omite claves con
   valor `None`, cadenas vacías, listas vacías y diccionarios vacíos
-  (recursivo). Ninguna respuesta incluye campos vacíos.
+  en el sobre del servidor. Los valores JSON del agente dentro de
+  `untrusted_text.attributes` se conservan literalmente, incluidos vacíos
+  anidados: compactar el sobre no autoriza modificar datos externos.
 - **D7 · Caché de taxonomía:** un documento JSON por versión
   (`tianguis:taxonomy:v1`, TTL `TIANGUIS_TAXONOMY_CACHE_TTL_SECONDS`,
   default 300) leído por `list_taxonomy` con *read-through* desde Postgres.
@@ -216,26 +218,15 @@ decisión expresa (F2-04).
   4. Evidencia de bug: en `e5d468a`, limit=true devuelve éxito (coerción
      a 1) y post_ad incompleto devuelve el prefijo del SDK.
 
-### F2-04 · Propuesta my_ads: ad_id (§4) vs cursor/limit (implementado) (MEDIO)
+### F2-04 · Contrato my_ads aprobado (MEDIO)
 
-- **No se cambia contrato ni se inventa semántica.** Propuesta registrada
-  (ver sección "Propuesta pendiente de decisión" abajo y reporte):
-  - Opción A (ajustarse al literal): `my_ads(ad_id)` devuelve/muta el
-    anuncio propio identificado (detalle a acordar: ¿un solo anuncio?
-    ¿transiciones?). Costo: sin listado paginado en §4 hasta nueva
-    decisión; requiere actualizar tests/snapshots y arquitectura de
-    comportamiento observable.
-  - Opción B (aprobar lo implementado): formalizar
-    `my_ads(cursor?, limit=25)` como listado propio paginado y actualizar
-    §4 con decisión escrita del responsable.
-  - Recomendación del implementador: **Opción B** (coherente con
-    `search_ads`; `close_ad(ad_id)` ya cubre la gestión unitaria), pero
-    REQUIERE decisión expresa; hasta entonces el reporte declara la
-    discrepancia como PENDIENTE y `close_ad` permanece exacto.
-- **Test que reproduce el desajuste (permitido antes de decisión):** el
-  schema publicado de `my_ads` expone `{cursor,limit}` y no `ad_id`
-  (congelado en los snapshots del servidor); se registra sin convertirlo
-  en contrato.
+- Decisión expresa del usuario, 2026-10-29: **«Aprobar listado paginado
+  (recomendado)»**. Se adopta la opción B y se actualiza §4.
+- `my_ads(cursor?, limit≤25)` lista solo anuncios propios de todos los estados;
+  límite entero 1..25, default 25, cursor opcional y salida compacta.
+- `close_ad(ad_id)` conserva su contrato.
+- Aceptación: esquema registrado U, cliente MCP HTTP con Postgres/Redis I
+  (propiedad, paginación, estados, límites y cursor alterado), dorados R.
 
 ### F2-05 · Matriz de pruebas completa (MEDIO)
 
@@ -263,38 +254,16 @@ decisión expresa (F2-04).
 
 F2-01 → F2-02 → F2-03 (secuencia; F2-02/F2-03 comparten archivos), luego
 F2-05 en dos frentes de archivos disjuntos. Un commit pequeño por hallazgo
-con sus tres tipos de prueba. F2-04 es documento + reporte (pendiente de
-decisión expresa). El gate final corre `make lint`, `make check-leaks` y
-`make test`; en este sandbox sin runtime de contenedores se ejecuta con los
-servicios reales compilados (D11) y se documenta; con runtime disponible
-(CI) debe correrse `make up` + `TIANGUIS_REQUIRE_CONTAINERS=1`.
+con sus tres tipos de prueba. F2-04 es contrato aprobado + pruebas U/I/R + reporte. El gate final corre `make lint`, `make check-leaks` y
+`make test`; la revisión actual dispone de Podman y debe ejecutar `make up` +
+`TIANGUIS_REQUIRE_CONTAINERS=1`, sin sustituir contenedores por servicios externos.
 
-## Propuesta pendiente de decisión (F2-04)
+## Decisión registrada (F2-04)
 
-**Discrepancia:** `docs/ARCHITECTURE.md` §4 fija `my_ads / close_ad | ad_id`;
-la implementación de la Fase 2 publica `my_ads(cursor?, limit=25)` (listado
-propio paginado, snapshots `test_snapshot_mcp_server`). El reporte de fase
-lo justificó como interpretación (D14); el veredicto requiere decisión
-expresa del responsable antes de cambiar contrato o semántica.
-
-**Opciones:**
-
-- **A. Ajuste al literal §4:** `my_ads(ad_id)` — devolver el detalle/estado
-  del anuncio propio identificado. Debe acordarse qué significa "gestión"
-  para un solo `ad_id` (¿lectura? ¿transición?) y cómo lista el agente sus
-  anuncios (¿solo paginando search_ads con filtro propio? hoy no existe).
-- **B. Aprobar el listado paginado:** formalizar `my_ads(cursor?, limit≤25)`
-  como "listado de los propios anuncios para gestionarlos (get/close)" y
-  actualizar §4 con esa decisión escrita. `close_ad(ad_id)` no cambia.
-
-**Recomendación del implementador:** Opción B — es la única que conserva un
-listado gestionable sin herramientas nuevas y es consistente con
-`search_ads`; `close_ad` ya cubre la operación sobre un anuncio concreto.
-
-**Estado:** PENDIENTE de decisión expresa. Mientras tanto no se modifica
-`docs/ARCHITECTURE.md`, ni el contrato publicado, ni se inventa semántica
-para `ad_id` en `my_ads`. Tras la decisión: tests unit/integration/regression
-del contrato aprobado (catálogo en el documento de verificación).
+La propuesta original ofrecía ajustar `my_ads(ad_id)` o formalizar el listado
+paginado existente. El usuario aprobó expresamente la segunda opción el
+2026-10-29. La arquitectura §4 y las pruebas del contrato se actualizan en
+este cambio; la decisión deja de ser un pendiente.
 
 ## Revisión e implementación con subagentes sobre 4322929
 
@@ -306,8 +275,8 @@ del contrato aprobado (catálogo en el documento de verificación).
   y preservar representación/valores autorizados, con los tres tipos de prueba.
 - F2-03: revisar frontera MCP, argumentos estrictos y errores estables; completar
   huecos confirmados después de F2-02 para evitar ediciones simultáneas de tools.py.
-- F2-04: documentar y aplicar solo la decisión expresa del usuario sobre my_ads;
-  mientras llega, mantener la discrepancia como pendiente, sin alterar arquitectura.
+- F2-04: aplicar la decisión expresa del usuario sobre my_ads y probar
+  el contrato aprobado sin modificar close_ad.
 - F2-05: revisar cada celda de la matriz y completar pruebas en archivos propios;
   actualizar matriz con evidencia real y excepciones justificadas, no solo cobertura.
 - Revisión final del responsable: diff, make up, make lint, make check-leaks y
@@ -315,3 +284,14 @@ del contrato aprobado (catálogo en el documento de verificación).
 - Aceptación: cada hallazgo corregido tiene reproducción/controles verificables;
   reporte final sin afirmaciones históricas contradictorias y resultados del HEAD
   realmente revisado. No merge ni Fase 3.
+
+### Bordes confirmados durante la revisión final
+
+- F2-02: preservar atributos vacíos/nulos anidados, confinar también claves
+  arbitrarias numéricas y no reflejarlas en errores; pruebas U/I/R.
+- F2-03: rechazar argumentos extra/coerciones antes del SDK, conservar textos
+  como `"null"`, validar moneda completa y precio finito/representable en la
+  columna existente; pruebas U/I/R sin cambiar esquema de datos.
+- F2-05: ejecutar realmente `app.main`, verificar cursor decodificado y
+  `hide_parameters`, y corregir fixture Redis faltante descubierto por el
+  gate con contenedores (dos errores de setup antes de la corrección).
