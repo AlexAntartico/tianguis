@@ -879,7 +879,18 @@ async def test_get_ad_impl__returns_metadata_and_separated_untrusted_text() -> N
         location="MTY",
         attributes={"ram": 16},
     )
-    session = FakeSession(ads=[ad])
+    session = FakeSession(
+        ads=[ad],
+        categories=[
+            _category(
+                "CMP:LAP",
+                "CMP",
+                attr_schema={
+                    "properties": {"ram_gb": {"type": "integer"}, "ram": {"type": "integer"}}
+                },
+            )
+        ],
+    )
     services = _services(session)
 
     with _current_agent():
@@ -919,7 +930,18 @@ async def test_get_ad_impl__textual_attributes_and_location_only_in_untrusted_te
             "tags": ["a"],
         },
     )
-    session = FakeSession(ads=[ad])
+    session = FakeSession(
+        ads=[ad],
+        categories=[
+            _category(
+                "CMP:LAP",
+                "CMP",
+                attr_schema={
+                    "properties": {"ram_gb": {"type": "integer"}, "ram": {"type": "integer"}}
+                },
+            )
+        ],
+    )
     services = _services(session)
 
     with _current_agent():

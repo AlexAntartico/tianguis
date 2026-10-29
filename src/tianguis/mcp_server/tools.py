@@ -141,19 +141,22 @@ def _ad_summary(ad: Ad) -> dict[str, Any]:
     return summary
 
 
-def _split_attributes(attributes: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+def _split_attributes(
+    attributes: dict[str, Any], *, declared_keys: set[str]
+) -> tuple[dict[str, Any], dict[str, Any]]:
     """Separa los atributos tipados de los textuales (plan D16).
 
-    Devuelve ``(tipados, textuales)``: los valores ``bool``/``int``/``float``
-    son metadatos del servidor; cualquier otro valor (``str``/``list``/
-    ``dict``/``None``) es texto externo no confiable y va en
+    Devuelve ``(tipados, textuales)``: solo las claves declaradas en
+    ``properties`` del esquema del servidor con valores ``bool``/``int``/
+    ``float`` son metadatos. Las claves arbitrarias (incluidas las admitidas
+    por ``patternProperties``) y cualquier otro valor son datos externos en
     ``untrusted_text``. El texto se conserva literal: no se interpreta ni
     se reescribe (regla 6 de AGENTS.md).
     """
     typed: dict[str, Any] = {}
     textual: dict[str, Any] = {}
     for key, value in attributes.items():
-        if isinstance(value, (bool, int, float)):
+        if key in declared_keys and isinstance(value, (bool, int, float)):
             typed[key] = value
         else:
             textual[key] = value
@@ -254,12 +257,15 @@ def _validate_post_input(
         raise TianguisError(SCHEMA_VIOLATION, "location must be a string of 1..200 characters")
 
 
-def _attr_error_key(error: JsonValidationError, attributes: dict[str, Any]) -> str:
+def _attr_error_key(
+    error: JsonValidationError, attributes: dict[str, Any], schema: dict[str, Any]
+) -> str:
     """Clave santizada para el detail de un error de atributos (plan D17).
 
     Primer nivel de la ruta del error; para ``required``, la primera clave
-    faltante de ``validator_value``. La clave solo se muestra si cumple
-    ``^[A-Za-z0-9_]{1,64}$``; si no, se sustituye por ``<invalid-key>``:
+    faltante de ``validator_value``. La clave solo se muestra si está declarada
+    en ``properties`` del esquema y cumple ``^[A-Za-z0-9_]{1,64}$``;
+    si no, se sustituye por ``<invalid-key>``:
     nunca se ecoa texto externo en el detail.
     """
     if error.validator == "required" and isinstance(error.validator_value, list):
@@ -273,7 +279,9 @@ def _attr_error_key(error: JsonValidationError, attributes: dict[str, Any]) -> s
         candidate = str(path[0]) if path else ""
     # fullmatch: ``$`` solo anclaría antes de un newline final y dejaría
     # pasar claves con ``\n`` (plan D17: santización estricta).
-    return candidate if _ATTR_KEY_RE.fullmatch(candidate) else _INVALID_KEY
+    properties = schema.get("properties", {})
+    declared = isinstance(properties, dict) and candidate in properties
+    return candidate if declared and _ATTR_KEY_RE.fullmatch(candidate) else _INVALID_KEY
 
 
 def _attr_error_message(error: JsonValidationError) -> str:
@@ -304,7 +312,8 @@ def _validate_attributes(attributes: dict[str, Any], schema: dict[str, Any]) -> 
 
     El detail sigue ``attribute '{clave}': {mensaje}`` con la primera ruta
     que falla, truncado a 200 caracteres. Plan D17: la clave se santiza
-    (``^[A-Za-z0-9_]{1,64}$`` o ``<invalid-key>``) y el mensaje es FIJO por
+    (declarada en ``properties`` y ``^[A-Za-z0-9_]{1,64}$`` o ``<invalid-key>``)
+    y el mensaje es FIJO por
     validador (p. ej. ``attribute 'ram_gb': expected integer``); NUNCA se
     usa ``error.message`` porque ecoaría el valor externo.
     """
@@ -312,7 +321,7 @@ def _validate_attributes(attributes: dict[str, Any], schema: dict[str, Any]) -> 
     error = next(validator.iter_errors(attributes), None)
     if error is None:
         return
-    key = _attr_error_key(error, attributes)
+    key = _attr_error_key(error, attributes, schema)
     detail = f"attribute '{key}': {_attr_error_message(error)}"[:_DETAIL_MAX_LEN]
     raise TianguisError(SCHEMA_VIOLATION, detail)
 
@@ -436,9 +445,9 @@ async def get_ad_impl(services: ToolServices, *, ad_id: str) -> str:
 
     Plan D16: los metadatos son escalares tipados generados/validados por el
     servidor (``ad_id``, ``subcat``, ``status``, ``price?``, ``currency?``,
-    ``created_at`` y ``attributes`` SOLO con atributos int/float/bool);
+    ``created_at`` y ``attributes`` SOLO con claves declaradas y valores int/float/bool);
     ``untrusted_text`` lleva ``{title, body, location?, attributes?}`` con
-    los atributos de valor str/list/dict, literales como datos.
+    los demás atributos, literales como datos (incluidos valores vacíos).
     """
     agent: AgentAuth | None = None
     try:
@@ -448,11 +457,19 @@ async def get_ad_impl(services: ToolServices, *, ad_id: str) -> str:
             ad = await AdsRepository(session).get(parsed_id)
             if ad is None:
                 raise TianguisError(NOT_FOUND, "ad not found")
+            category = await TaxonomyRepository(session).get(ad.subcat_code)
+            schema = (
+                {} if category is None or category.attr_schema is None else category.attr_schema
+            )
+            properties = schema.get("properties", {})
+            declared_keys = set(properties) if isinstance(properties, dict) else set()
     except TianguisError as exc:
         _log_error("get_ad", agent, exc.code)
         raise
     _log_ok("get_ad", agent)
-    typed_attributes, textual_attributes = _split_attributes(ad.attributes)
+    typed_attributes, textual_attributes = _split_attributes(
+        ad.attributes, declared_keys=declared_keys
+    )
     payload = _prune(
         {
             "ad_id": str(ad.id),
@@ -470,6 +487,10 @@ async def get_ad_impl(services: ToolServices, *, ad_id: str) -> str:
             },
         }
     )
+    # La compactación afecta al sobre, no al JSON del agente: quitar un
+    # null, una cadena vacía o un miembro vacío cambiaría sus datos.
+    if textual_attributes:
+        payload["untrusted_text"]["attributes"] = textual_attributes
     return _compact(payload)
 
 

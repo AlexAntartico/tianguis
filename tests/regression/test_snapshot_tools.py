@@ -319,7 +319,12 @@ async def test_get_ad_impl__happy_path_snapshot(snapshot: SnapshotAssertion) -> 
         location="CDMX",
         attributes={"ram": 16, "brand": "Lenovo"},
     )
-    session = FakeSession(ads=[ad])
+    session = FakeSession(
+        ads=[ad],
+        categories=[
+            _category("CMP:LAP", "CMP", schema={"properties": {"ram": {"type": "integer"}}})
+        ],
+    )
     with _current_agent():
         rendered = await get_ad_impl(_services(session), ad_id=str(ad.id))
 
