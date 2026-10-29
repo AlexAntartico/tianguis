@@ -20,6 +20,7 @@ from syrupy.assertion import SnapshotAssertion
 
 from tests.integration.conftest import (  # noqa: F401 (fixtures compartidos)
     redis_address,
+    redis_container,
 )
 from tests.support import canonical_json
 from tianguis.mcp_server.ratelimit import (
