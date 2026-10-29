@@ -38,6 +38,7 @@ from jsonschema.exceptions import ValidationError as JsonValidationError
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.exceptions import ToolError
 from mcp.server.fastmcp.tools.base import Tool
+from mcp.shared.exceptions import UrlElicitationRequiredError
 from pydantic import Field, ValidationError
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -251,7 +252,16 @@ def _validate_post_input(
         isinstance(price, bool) or not isinstance(price, (int, float)) or price < 0
     ):
         raise TianguisError(SCHEMA_VIOLATION, "price must be a number >= 0")
-    if currency is not None and (not isinstance(currency, str) or not _CURRENCY_RE.match(currency)):
+    # NUMERIC(12,2) rounds to cents before checking precision. Keep valid
+    # fractional prices, but reject the half-cent that would round to 10^10.
+    if price is not None and (
+        (isinstance(price, float) and not math.isfinite(price))
+        or Decimal(str(price)) >= Decimal("9999999999.995")
+    ):
+        raise TianguisError(SCHEMA_VIOLATION, "price must be finite and within supported range")
+    if currency is not None and (
+        not isinstance(currency, str) or not _CURRENCY_RE.fullmatch(currency)
+    ):
         raise TianguisError(SCHEMA_VIOLATION, "currency must be 3 uppercase letters")
     if location is not None and (not isinstance(location, str) or not 1 <= len(location) <= 200):
         raise TianguisError(SCHEMA_VIOLATION, "location must be a string of 1..200 characters")
@@ -555,26 +565,13 @@ async def close_ad_impl(services: ToolServices, *, ad_id: str) -> str:
 
 
 class StableJsonErrorTool(Tool):
-    """Tool cuyo error de negocio viaja como JSON puro (plan D1; D18 sustituye a D12).
+    """Valida argumentos originales y devuelve errores JSON sin prefijo del SDK.
 
-    ``Tool.run`` del SDK envuelve TODA excepción con el prefijo
-    ``"Error executing tool <name>: "``; el contrato D1 exige que el contenido
-    del ``isError`` sea EXACTAMENTE el JSON compacto del payload. Este
-    envoltorio re-lanza el :class:`TianguisError` original (cuyo ``str`` ya es
-    ese JSON) en lugar del ``ToolError`` prefijado.
-
-    Cuando la causa es :class:`pydantic.ValidationError` (validación de
-    argumentos en la frontera del SDK; plan D18), se normaliza a
-    ``TianguisError(SCHEMA_VIOLATION, "invalid arguments")``: detail FIJO y
-    saneado — sin prefijo del SDK, sin eco de ``input_value`` ni nombres de
-    campos externos — con UNA línea de log ``tool_call``
-    (``result=SCHEMA_VIOLATION``, ``error_type="ValidationError"``).
-
-    Los :class:`ToolError` del SDK lanzados directamente (sin causa propia) se
-    re-lanzan tal cual; cualquier otro fallo inesperado (p. ej. caída de
-    Redis/Postgres) se convierte en ``INTERNAL`` con detail fijo: el cliente
-    jamás recibe texto de infraestructura ni rutas (D1/D8); el detalle se
-    queda en el log.
+    Usa el modelo de argumentos y la conversión de resultados del SDK, pero
+    evita su ``pre_parse_json``: un texto como ``"null"`` debe seguir siendo
+    texto. Rechaza coerciones y claves extra antes de ejecutar la herramienta.
+    Los errores de entrada y los inesperados tienen mensajes fijos; los logs
+    registran solamente el tipo de error, nunca argumentos ni excepciones.
     """
 
     async def run(
@@ -583,33 +580,36 @@ class StableJsonErrorTool(Tool):
         context: Any = None,
         convert_result: bool = False,
     ) -> Any:
-        """Ejecuta el tool; los TianguisError salen sin prefijo del SDK."""
+        """Valida sin coerciones ni parsing de texto; ejecuta y convierte el resultado."""
         try:
-            return await super().run(arguments, context=context, convert_result=convert_result)
-        except ToolError as exc:
-            cause = exc.__cause__
-            if isinstance(cause, TianguisError):
-                raise cause from None
-            if isinstance(cause, ValidationError):
-                # Validación de argumentos de la frontera del SDK (D18):
-                # SCHEMA_VIOLATION con detail fijo y saneado, sin eco del input.
-                structlog.get_logger(_TOOLS_LOGGER).error(
-                    "tool_call",
-                    tool=self.name,
-                    agent_id=None,
-                    result=SCHEMA_VIOLATION,
-                    error_type="ValidationError",
-                )
-                raise TianguisError(SCHEMA_VIOLATION, "invalid arguments") from None
-            if cause is None or isinstance(cause, ToolError):
-                # ToolError directo del SDK o de la función (sin causa propia).
-                raise
+            if arguments.keys() - self.fn_metadata.arg_model.model_fields.keys():
+                raise ValueError("extra arguments")
+            validated = self.fn_metadata.arg_model.model_validate(arguments, strict=True)
+        except (ValidationError, ValueError):
+            structlog.get_logger(_TOOLS_LOGGER).error(
+                "tool_call",
+                tool=self.name,
+                agent_id=None,
+                result=SCHEMA_VIOLATION,
+                error_type="ValidationError",
+            )
+            raise TianguisError(SCHEMA_VIOLATION, "invalid arguments") from None
+
+        try:
+            kwargs = validated.model_dump_one_level()
+            if self.context_kwarg is not None:
+                kwargs[self.context_kwarg] = context
+            result = await self.fn(**kwargs) if self.is_async else self.fn(**kwargs)
+            return self.fn_metadata.convert_result(result) if convert_result else result
+        except (TianguisError, ToolError, UrlElicitationRequiredError):
+            raise
+        except Exception as exc:
             structlog.get_logger(_TOOLS_LOGGER).error(
                 "tool_call",
                 tool=self.name,
                 agent_id=None,
                 result=INTERNAL,
-                error_type=type(cause).__name__,
+                error_type=type(exc).__name__,
             )
             raise TianguisError(INTERNAL, "internal error") from None
 
