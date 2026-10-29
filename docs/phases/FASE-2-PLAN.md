@@ -295,3 +295,35 @@ este cambio; la decisión deja de ser un pendiente.
 - F2-05: ejecutar realmente `app.main`, verificar cursor decodificado y
   `hide_parameters`, y corregir fixture Redis faltante descubierto por el
   gate con contenedores (dos errores de setup antes de la corrección).
+
+## Corrección acotada R2-01 — NUL en texto/JSON (2026-10-29)
+
+Base: `bb8c900`; hallazgo y reproducer en la reverificación Codex.
+
+1. Repetir el sondeo HTTP original sin cambiar producción: cinco entradas NUL
+   deben reproducir INTERNAL, control válido pending y una sola fila persistida.
+2. Añadir un validador privado sin mutaciones para NUL en cadenas y JSON
+   recursivo (claves y valores de objetos/listas). Error fijo:
+   `SCHEMA_VIOLATION`, `text must not contain NUL`.
+3. Invocarlo en `_validate_post_input` para título/cuerpo/ubicación, en
+   `_validate_attributes` para atributos y en `search_ads_impl` antes de
+   `search_visible` para filtros. Mantener nombres, tipos y salidas MCP;
+   no cambiar esquema, dependencias, CI ni el wrapper de errores INTERNAL.
+4. Unit: NUL al inicio/medio/final, claves/valores anidados y rechazo antes
+   del repositorio. Controles: Unicode, tab/newline, vacíos, null, cero/false
+   y secuencia literal de seis caracteres `\u0000` sin interpretación.
+5. Integration: SDK MCP HTTP + Postgres/Redis reales, cinco casos originales
+   y casos anidados, ningún INSERT inválido ni búsqueda inválida; controles
+   válidos con publicación/lectura/búsqueda. Regression: dorados exactos
+   sin eco y fallo real de base conservado como INTERNAL.
+6. Revisar cada función tocada con U/I/R; sondeo original rojo→verde. Correr
+   make up, make lint, make check-leaks y make test con
+   TIANGUIS_REQUIRE_CONTAINERS=1. Guardar commit y repetir en clon limpio.
+7. Registrar SHA probado, conteos por tipo, cobertura y grep de logs con
+   evidencia saneada en el reporte/matrices. No merge ni Fase 3.
+
+Archivos de implementación autorizados: `src/tianguis/mcp_server/tools.py`,
+`tests/unit/test_mcp_argument_boundary.py`,
+`tests/integration/test_mcp_argument_boundary.py`,
+`tests/regression/test_mcp_argument_boundary.py`. Documentación: este plan,
+reporte y matrices de Fase 2; evidencia de ejecución saneada.
