@@ -295,3 +295,23 @@ listado gestionable sin herramientas nuevas y es consistente con
 `docs/ARCHITECTURE.md`, ni el contrato publicado, ni se inventa semántica
 para `ad_id` en `my_ads`. Tras la decisión: tests unit/integration/regression
 del contrato aprobado (catálogo en el documento de verificación).
+
+## Revisión e implementación con subagentes sobre 4322929
+
+- Contrastar las correcciones existentes F2-01..F2-05 con la auditoría, sin
+  rehacer cambios correctos ni contar los resultados antiguos como evidencia nueva.
+- F2-01: investigación independiente del límite de auth/logging, prueba del fallo
+  SQL y control válido; corregir solo huecos confirmados con unit/integration/regression.
+- F2-02: revisar separación recursiva del texto externo; completar casos borde
+  y preservar representación/valores autorizados, con los tres tipos de prueba.
+- F2-03: revisar frontera MCP, argumentos estrictos y errores estables; completar
+  huecos confirmados después de F2-02 para evitar ediciones simultáneas de tools.py.
+- F2-04: documentar y aplicar solo la decisión expresa del usuario sobre my_ads;
+  mientras llega, mantener la discrepancia como pendiente, sin alterar arquitectura.
+- F2-05: revisar cada celda de la matriz y completar pruebas en archivos propios;
+  actualizar matriz con evidencia real y excepciones justificadas, no solo cobertura.
+- Revisión final del responsable: diff, make up, make lint, make check-leaks y
+  make test con contenedores reales, cero skips, flujo HTTP y concurrencia.
+- Aceptación: cada hallazgo corregido tiene reproducción/controles verificables;
+  reporte final sin afirmaciones históricas contradictorias y resultados del HEAD
+  realmente revisado. No merge ni Fase 3.
