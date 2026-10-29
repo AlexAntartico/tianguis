@@ -327,3 +327,8 @@ Archivos de implementación autorizados: `src/tianguis/mcp_server/tools.py`,
 `tests/integration/test_mcp_argument_boundary.py`,
 `tests/regression/test_mcp_argument_boundary.py`. Documentación: este plan,
 reporte y matrices de Fase 2; evidencia de ejecución saneada.
+
+
+R2-01: implementación y U/I/R guardadas juntas en `37fdccc`. Reproducción
+original rojo→verde; primer gate completo 708 passed, sin skips. Evidencia
+y dictamen de la repetición en clon limpio: `docs/phases/FASE-2-REPORT.md` §8.

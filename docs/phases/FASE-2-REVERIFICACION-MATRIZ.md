@@ -103,3 +103,18 @@ Inventario: 85 funciones de producción nuevas/modificadas frente a `fase-1`, se
 ## Casos de bug faltantes
 
 R2-01: `_validate_post_input`, `_validate_attributes`/validación de JSON y `search_ads_impl` tienen U/I/R existentes, pero no prueban NUL en datos de publicación ni filtros. La matriz detallada y los casos requeridos están en `docs/phases/FASE-2-REVERIFICACION-CODEX.md`. **CAMBIOS REQUERIDOS** hasta cerrar esos casos y repetir el gate.
+
+
+## Seguimiento de R2-01
+
+La matriz anterior documenta el dictamen histórico de `bb8c900`. El commit
+`37fdccc` añade `_validate_no_nul` y modifica `_validate_post_input`,
+`_validate_attributes`, `search_ads_impl`, cada una con U/I/R en
+`test_mcp_argument_boundary.py` del directorio correspondiente.
+La matriz vigente y referencias individuales se encuentran en
+`docs/phases/FASE-2-MATRIZ-CODEX.md`; resultado del gate posterior en
+`docs/phases/FASE-2-REPORT.md` §8. La reproducción original pasa con la
+corrección (SCHEMA_VIOLATION en cinco casos), y los nuevos casos comprueban
+claves/valores anidados, rechazo antes del repositorio y preservación literal.
+
+Cierre confirmado en clon limpio de `37fdccc`: 708 passed, cero skips, 99.18%. R2-01 resuelto; dictamen actual APROBADO localmente (reporte §8).

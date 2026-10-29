@@ -1,10 +1,10 @@
 # FASE 2 — Reporte de implementación y revisión
 
-Rama: `fase-2`. Revisión: 2026-10-29. Base de esta revisión: `4322929`.
+Rama: `fase-2`. Revisión: 2026-10-29. Base original: `4322929`; corrección R2-01 sobre `bb8c900`.
 Fuente de verdad: `docs/ARCHITECTURE.md` §4 y `AGENTS.md` §7.
-Plan previo a implementar: `docs/phases/FASE-2-PLAN.md`, commit `d91a92e`.
+Plan previo: `docs/phases/FASE-2-PLAN.md`, `d91a92e`; plan de R2-01: `33a7560`.
 
-**Estado: APROBADO localmente.** Este reporte sustituye las afirmaciones
+**Estado actual: APROBADO localmente; R2-01 cerrado sobre `37fdccc`.** Este reporte sustituye las afirmaciones
 contradictorias de la entrega anterior; la auditoría original de `e5d468a`
 se conserva en `docs/phases/FASE-2-VERIFICACION-CODEX.md` como evidencia histórica.
 No acredita CI remoto, publicación ni integración a `main`.
@@ -54,7 +54,7 @@ reservadas por la arquitectura corresponden a fases posteriores.
 
 La matriz completa está en `docs/phases/FASE-2-MATRIZ-CODEX.md`; el catálogo
 actualizado, en `docs/phases/FASE-2-PRUEBAS-FALTANTES-CODEX.md`.
-Incluye 93 filas: 91 funciones activas y 2 métodos eliminados anteriormente
+Tras R2-01 incluye 94 filas: 92 funciones activas y 2 métodos eliminados anteriormente
 (D19), identificados como retirados, sin fabricar pruebas para código muerto.
 
 Funciones de producción modificadas en esta revisión:
@@ -93,7 +93,7 @@ con Bearer y Postgres/Redis de testcontainers:
 - Lua real conserva cinco miembros distintos incluso con reloj idéntico.
   `tests/regression/test_phase2_policy_completion.py`.
 
-## 5. Gate final y evidencia
+## 5. Gate anterior y evidencia (c20e2b9)
 
 Código probado: **`c20e2b9`**, clon limpio, Python 3.12.15. Se reutilizaron
 las dependencias instaladas mediante PATH; `PYTHONPATH` apuntó al `src/` y
@@ -126,7 +126,7 @@ credenciales. Las pruebas SQL verifican también las capturas reales del
 servidor, no solo el log agregado de pytest. Los 99 warnings son deprecaciones
 del alias `streamablehttp_client` del SDK; no hay tests omitidos.
 
-La matriz final contiene 467 referencias a tests existentes, comprobadas por
+La matriz de aquel gate contenía 467 referencias a tests existentes, comprobadas por
 AST; no quedan celdas faltantes entre las funciones activas. El gate local no
 certifica un pipeline remoto ni autoriza por sí solo el merge.
 
@@ -140,8 +140,8 @@ certifica un pipeline remoto ni autoriza por sí solo el merge.
 | `adfb091` | F2-05: entradas reales, regresiones y fixture Redis. |
 | `c20e2b9` | F2-03: argumentos originales, moneda/precio y U/I/R. |
 
-El código y las pruebas del gate corresponden a `c20e2b9`; el cierre
-posterior solo modifica documentación y evidencia. No se atribuyen estas
+El código y las pruebas del gate anterior corresponden a `c20e2b9`; su cierre
+`bb8c900` solo modificó documentación y evidencia. R2-01 se verifica aparte en §8. No se atribuyen estas
 correcciones nuevas a los commits históricos de la primera entrega.
 
 ## 7. Alcance de archivos y revisión
@@ -175,3 +175,61 @@ No cambies el contrato ni el esquema de datos sin decisión expresa.
 Registra comandos, salidas saneadas y SHA probado. No integres a main ni
 inicies Fase 3 como parte de esta tarea.
 ```
+
+
+## 8. Corrección R2-01 — NUL en texto y JSON
+
+El dictamen de `bb8c900` encontró R2-01; el APROBADO anterior no cubría ese
+borde. Plan previo registrado en `33a7560`. Solo se modifica `tools.py` y
+los tres archivos `test_mcp_argument_boundary.py` autorizados.
+
+Se añade `_validate_no_nul`, recorrido de JSON sin mutaciones que verifica
+cadenas, claves y valores de objetos/listas. `_validate_post_input` lo aplica
+a título/cuerpo/ubicación; `_validate_attributes` a los atributos;
+`search_ads_impl` a filtros antes de `search_visible`. NUL devuelve
+`SCHEMA_VIOLATION`, detalle fijo `text must not contain NUL`. Se preservan
+Unicode, tab/newline, nulos JSON, vacíos, cero/false y la secuencia literal
+`\u0000`; no se interpreta ni limpia el contenido. El wrapper, contrato,
+esquema, dependencias y CI no cambian.
+
+| Función tocada | Unit | Integration | Regression |
+|---|---|---|---|
+| `_validate_no_nul` | `test_validate_attributes__rejects_nested_nul` + controles válidos | `test_post_ad_search_ads__nul_inputs_over_http` | `test_post_ad_search_ads__nul_errors_golden` |
+| `_validate_post_input` | `test_validate_post_input__rejects_nul_without_echo` | mismo flujo HTTP | mismo dorado |
+| `_validate_attributes` | `test_validate_attributes__rejects_nested_nul` | mismo flujo HTTP | mismo dorado |
+| `search_ads_impl` | `test_search_ads_impl__rejects_nul_filters_before_repository` | mismo flujo HTTP + fallo SQL real | mismo dorado + `test_search_ads_impl__database_failure_remains_internal_golden` |
+
+Todas las referencias anteriores pertenecen a `test_mcp_argument_boundary.py`
+en `tests/unit/`, `tests/integration/` y `tests/regression/` respectivamente.
+Se verifica rechazo sin invocar create/search_visible y conteo persistido
+intacto; el control válido publica, lee y busca; una consulta SQL real a una
+relación ausente se mantiene como INTERNAL. No se regeneran snapshots.
+
+Evidencia rojo→verde: sondeo original **1 failed → 1 passed**;
+corpus U/R **16 failed, 28 passed → 44 passed**; integración **3 passed**.
+Código de corrección: `37fdccc` (18 líneas de producción, cuatro funciones
+nuevas/modificadas, U/I/R en el mismo commit). Primer gate completo:
+**708 passed, 0 skips, 116 warnings, 189.52 s, 99.18% de cobertura**, 74 snapshots.
+Conteos: **514 unit / 96 integration / 98 regression**.
+Repetición completa en clon limpio de **`37fdccc`**:
+
+| Comando | Resultado |
+|---|---|
+| `make up` | exit 0; Postgres/Redis/PgBouncer saludables, proyecto y puertos aislados |
+| `make lint` | Ruff y formato verdes (155 archivos); mypy, 27 archivos sin errores |
+| `make check-leaks` | sin fugas detectadas |
+| `TIANGUIS_REQUIRE_CONTAINERS=1 make test` | **708 passed, 0 skips, 116 warnings in 201.84s**, 74 snapshots |
+| Cobertura | **99.18%**, domain 100%, módulos MCP ≥95% |
+| Grep de logs | Tres nombres de archivo `issue_token.py`; ningún valor de token/hash |
+
+**Dictamen: APROBADO localmente.** Los warnings son deprecaciones del alias
+SDK. El validador nuevo tiene U/I/R por los flujos indicados; matriz vigente:
+94 filas (92 activas, dos retiradas), 479 referencias comprobadas por AST.
+La evidencia está en `docs/phases/evidence/fase-2-r2-01-37fdccc/`, con comandos,
+resultados y detalles de reutilización de dependencias. Las pruebas usan
+contenedores reales y no tienen skips; se verificó el origen del código del
+clon. La documentación posterior no modifica el código probado.
+
+No quedan cambios pendientes identificados para R2-01. La reverificación de
+`bb8c900` permanece como registro histórico del fallo. No se hizo merge,
+publicación ni Fase 3; CI remoto queda fuera de esta verificación local.

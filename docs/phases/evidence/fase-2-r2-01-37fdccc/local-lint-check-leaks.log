@@ -1,0 +1,8 @@
+ruff check .
+All checks passed!
+ruff format --check .
+155 files already formatted
+mypy src
+Success: no issues found in 27 source files
+python scripts/check_leaks.py
+check-leaks: sin fugas detectadas
