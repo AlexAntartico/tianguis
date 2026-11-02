@@ -1,0 +1,27 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
+{"one_session": true, "session_id": null, "tool_routes": [{"instance": 1, "method": "POST", "rpc": "tools/call", "tool": "post_ad"}, {"instance": 0, "method": "POST", "rpc": "tools/call", "tool": "search_ads"}, {"instance": 1, "method": "POST", "rpc": "tools/call", "tool": "get_ad"}, {"instance": 0, "method": "POST", "rpc": "tools/call", "tool": "close_ad"}, {"instance": 1, "method": "POST", "rpc": "tools/call", "tool": "my_ads"}, {"instance": 0, "method": "POST", "rpc": "tools/call", "tool": "search_ads"}], "instances_served": [5, 4], "workflow": "post/search/get/close/my_ads/search_closed: PASS", "untrusted_literal": "PASS", "secret_log_values": 0}
+.INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
+2026-10-29 18:42:35 [error    ] tool_call                      agent_id=<UUID-SINTETICO> result=SCHEMA_VIOLATION tool=post_ad
+2026-10-29 18:42:35 [error    ] tool_call                      agent_id=<UUID-SINTETICO> result=SCHEMA_VIOLATION tool=post_ad
+2026-10-29 18:42:35 [error    ] tool_call                      agent_id=<UUID-SINTETICO> result=SCHEMA_VIOLATION tool=post_ad
+2026-10-29 18:42:35 [error    ] tool_call                      agent_id=<UUID-SINTETICO> result=SCHEMA_VIOLATION tool=post_ad
+2026-10-29 18:42:35 [error    ] tool_call                      agent_id=<UUID-SINTETICO> result=SCHEMA_VIOLATION tool=search_ads
+2026-10-29 18:42:35 [info     ] tool_call                      agent_id=<UUID-SINTETICO> result=ok tool=post_ad
+PROBE_JSON={"normal_control": {"isError": false, "result": "pending"}, "nul_attribute": {"isError": true, "result": "SCHEMA_VIOLATION"}, "nul_body": {"isError": true, "result": "SCHEMA_VIOLATION"}, "nul_filter": {"isError": true, "result": "SCHEMA_VIOLATION"}, "nul_location": {"isError": true, "result": "SCHEMA_VIOLATION"}, "nul_title": {"isError": true, "result": "SCHEMA_VIOLATION"}, "persisted": 1}
+.
+=============================== warnings summary ===============================
+tests/integration/test_audit92_nul_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_audit92_nul_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_audit92_nul_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_audit92_nul_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_audit92_nul_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_audit92_nul_probe.py::test_post_ad__postgres_text_boundary
+  <PYTHON>/contextlib.py:105: DeprecationWarning: Use `streamable_http_client` instead.
+    self.gen = func(*args, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 6 warnings in 5.62s
