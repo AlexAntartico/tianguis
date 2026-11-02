@@ -15,11 +15,13 @@ Reglas de trabajo y política de pruebas: [`AGENTS.md`](AGENTS.md).
 
 ## Estado del proyecto
 
-**Fase 1 completada**: esquema de datos con migraciones Alembic (5 tablas y
-extensión `pgvector`), taxonomía inicial `CAT:SUB` (10 categorías, 42
-subcategorías, con `attr_schema` por subcategoría), comando de seed idempotente
-(`make seed`) y repositorios async de taxonomía y anuncios. Todavía **no hay
-herramientas del contrato MCP** (§4): llegan en la Fase 2.
+**Fase 2 completada**: además del esquema Alembic (`pgvector` + 5 tablas) y el
+seed idempotente de taxonomía `CAT:SUB` (10 categorías, 42 subcategorías con
+`attr_schema`), el servidor MCP sin estado sobre Streamable HTTP ya expone las 6
+herramientas núcleo del contrato §4 (`list_taxonomy`, `post_ad`, `search_ads`,
+`get_ad`, `my_ads` y `close_ad`) con autenticación Bearer, rate limit en Redis,
+caché de taxonomía, cursores firmados HMAC y confinamiento `untrusted_text`.
+Moderación asíncrona, búsqueda semántica y mensajería llegan en las Fases 3–4.
 
 ## Stack
 
