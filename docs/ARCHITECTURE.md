@@ -59,11 +59,11 @@ Errores con códigos estables (`INVALID_SUBCAT`, `SCHEMA_VIOLATION`, `RATE_LIMIT
 
 ## 5. Modelo de datos (resumen)
 - `categories(code PK, parent_code, name, description, synonyms[], excludes[], attr_schema JSONB, embedding vector)`
-- `agents(id, token_hash, display_name, created_at, reputation, status)`
-- `ads(id, agent_id, subcat_code FK, title, body, attributes JSONB, price, currency, location, status[pending|live|rejected|closed], mod_score, created_at)`
+- `agents(id PK, token_hash UNIQUE, display_name, created_at, reputation, status)`
+- `ads(id PK, agent_id, subcat_code FK, title, body, attributes JSONB, price, currency, location, status[pending|live|rejected|closed], mod_score, created_at)`
   - índice `(subcat_code, status, created_at DESC)`, GIN en `attributes`
-- `messages(id, ad_id, from_agent, to_agent, body, status, created_at)` índice `(to_agent, created_at)`
-- `moderation_log(id, object_type, object_id, verdict, confidence, model, created_at)`
+- `messages(id PK, ad_id, from_agent, to_agent, body, status, created_at)` índice `(to_agent, created_at)`
+- `moderation_log(id PK, object_type, object_id, verdict, confidence, model, created_at)`
 
 Códigos: 3 caracteres por nivel, alfabeto de 32 símbolos sin O/0/I/1 (32,768 por nivel). Formato `CAT:SUB`, ejemplo `CMP:LAP` (Cómputo → Laptops). Todo código debe usar solo el alfabeto permitido (A–Z y 2–9 sin O, I, 0, 1); el validador rechaza cualquier otro carácter.
 
@@ -78,8 +78,13 @@ estas son las decisiones concretas (justificadas en
 - `categories.attr_schema` es un JSON Schema de objeto, obligatorio en las
   subcategorías y `NULL` en las categorías raíz (el nivel contra el que se
   publica es la subcategoría).
-- IDs `UUID` con `gen_random_uuid()`; `created_at` es
-  `TIMESTAMPTZ NOT NULL DEFAULT now()`; no hay columna `updated_at`.
+- IDs `UUID` con `gen_random_uuid()` como claves primarias únicas (`pk_agents`,
+  `pk_ads`, `pk_messages`, `pk_moderation_log`), además de `pk_categories`
+  (`code`); `created_at` es `TIMESTAMPTZ NOT NULL DEFAULT now()`; no hay columna
+  `updated_at`.
+- `agents.token_hash` tiene restricción `UNIQUE` (`uq_agents_token_hash`,
+  revisión `0002_unique_agents_token_hash`), que impide colisiones/duplicados de
+  credenciales y respalda con índice B-tree único la búsqueda por hash.
 - `ads.status` está restringido por `CHECK` a `pending|live|rejected|closed`;
   los valores de `agents.status` y `messages.status` se fijan en las fases 2–3.
 - `price NUMERIC(12,2)`, `currency VARCHAR(3)`, `location TEXT`.

@@ -7,6 +7,9 @@ Migraciones de Alembic, según `docs/ARCHITECTURE.md` §8.
   `TIANGUIS_DATABASE_URL` o inyecta `sqlalchemy.url`) y la revisión inicial
   `0001_initial_schema` con las tablas `categories`, `agents`, `ads`, `messages`
   y `moderation_log`, sus índices y la extensión `vector`.
+- **Revisión `0002_unique_agents_token_hash`**: añade la restricción de unicidad
+  `uq_agents_token_hash` (`UNIQUE (token_hash)`) sobre `agents`, garantizando
+  unicidad e índice B-tree único para la autenticación por hash de token.
 
 ## Uso
 
