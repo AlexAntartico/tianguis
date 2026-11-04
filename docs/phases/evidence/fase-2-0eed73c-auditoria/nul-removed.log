@@ -1,0 +1,42 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+__________________ test_post_ad_search_ads__nul_errors_golden __________________
+
+    async def test_post_ad_search_ads__nul_errors_golden() -> None:
+        """_validate_no_nul/_validate_post_input/_validate_attributes/search_ads_impl golden."""
+        from mcp.server.fastmcp import FastMCP
+    
+        from tests.unit.test_tools import FakeSession, _category, _current_agent, _services
+        from tianguis.mcp_server.tools import _validate_attributes, register_tools
+    
+        db = FakeSession(categories=[_category("CMP:LAP", "CMP", attr_schema={"type": "object"})])
+        app = FastMCP("nul-regression")
+        register_tools(app, _services(db))
+        valid = dict(subcat="CMP:LAP", title="title", body="body", attributes={})
+        cases = [
+            ("post_ad", valid | {field: "external\x00"}) for field in ("title", "body", "location")
+        ]
+        for data in [
+            {"key\x00": 0},
+            {"data": [None, {"key": "external\x00"}]},
+            {"data": [{"key\x00": False}]},
+        ]:
+            cases.extend(
+                [
+                    ("post_ad", valid | {"attributes": data}),
+                    ("search_ads", {"subcat": "CMP:LAP", "filters": data}),
+                ]
+            )
+        observed = []
+        with _current_agent():
+            for name, arguments in cases:
+>               with pytest.raises(TianguisError) as caught:
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               Failed: DID NOT RAISE TianguisError
+
+tests/regression/test_mcp_argument_boundary.py:112: Failed
+----------------------------- Captured stdout call -----------------------------
+2026-11-04 00:58:10 [info     ] tool_call                      agent_id=<UUID> result=ok tool=post_ad
+=========================== short test summary info ============================
+FAILED tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden
+1 failed in 0.57s

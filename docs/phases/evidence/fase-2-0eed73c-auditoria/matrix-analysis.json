@@ -1,0 +1,220 @@
+{
+  "marker_counts": {
+    "integration": 98,
+    "regression": 99,
+    "unit": 518
+  },
+  "functions_with_unobserved_cells": [
+    {
+      "path": "migrations/versions/0002_unique_agents_token_hash.py",
+      "name": "upgrade",
+      "line": 21,
+      "end": 23,
+      "body_line": 23,
+      "missing": [
+        "unit",
+        "integration",
+        "regression"
+      ]
+    },
+    {
+      "path": "migrations/versions/0002_unique_agents_token_hash.py",
+      "name": "downgrade",
+      "line": 26,
+      "end": 28,
+      "body_line": 28,
+      "missing": [
+        "unit",
+        "integration",
+        "regression"
+      ]
+    },
+    {
+      "path": "src/tianguis/db/cache.py",
+      "name": "invalidate_taxonomy_cache",
+      "line": 47,
+      "end": 49,
+      "body_line": 49,
+      "missing": [
+        "integration"
+      ]
+    },
+    {
+      "path": "src/tianguis/db/seed.py",
+      "name": "_invalidate_cache",
+      "line": 168,
+      "end": 174,
+      "body_line": 170,
+      "missing": [
+        "integration"
+      ]
+    },
+    {
+      "path": "src/tianguis/db/seed.py",
+      "name": "_build_parser",
+      "line": 177,
+      "end": 201,
+      "body_line": 179,
+      "missing": [
+        "integration"
+      ]
+    },
+    {
+      "path": "src/tianguis/db/seed.py",
+      "name": "main",
+      "line": 204,
+      "end": 228,
+      "body_line": 206,
+      "missing": [
+        "integration"
+      ]
+    },
+    {
+      "path": "src/tianguis/mcp_server/app.py",
+      "name": "main",
+      "line": 107,
+      "end": 116,
+      "body_line": 109,
+      "missing": [
+        "integration"
+      ]
+    },
+    {
+      "path": "src/tianguis/mcp_server/serve.py",
+      "name": "main",
+      "line": 23,
+      "end": 50,
+      "body_line": 25,
+      "missing": [
+        "integration"
+      ]
+    },
+    {
+      "path": "src/tianguis/mcp_server/tools.py",
+      "name": "register_tools.list_taxonomy",
+      "line": 649,
+      "end": 651,
+      "body_line": 651,
+      "missing": [
+        "unit",
+        "regression"
+      ]
+    },
+    {
+      "path": "src/tianguis/mcp_server/tools.py",
+      "name": "register_tools.post_ad",
+      "line": 653,
+      "end": 672,
+      "body_line": 663,
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "src/tianguis/mcp_server/tools.py",
+      "name": "register_tools.get_ad",
+      "line": 685,
+      "end": 687,
+      "body_line": 687,
+      "missing": [
+        "unit",
+        "regression"
+      ]
+    },
+    {
+      "path": "src/tianguis/mcp_server/tools.py",
+      "name": "register_tools.my_ads",
+      "line": 689,
+      "end": 693,
+      "body_line": 693,
+      "missing": [
+        "regression"
+      ]
+    },
+    {
+      "path": "src/tianguis/mcp_server/tools.py",
+      "name": "register_tools.close_ad",
+      "line": 695,
+      "end": 697,
+      "body_line": 697,
+      "missing": [
+        "unit",
+        "regression"
+      ]
+    },
+    {
+      "path": "tests/conftest.py",
+      "name": "_isolate_tianguis_env",
+      "line": 33,
+      "end": 43,
+      "body_line": 38,
+      "missing": [
+        "unit",
+        "integration",
+        "regression"
+      ]
+    },
+    {
+      "path": "tests/integration/conftest.py",
+      "name": "external_postgres_url",
+      "line": 89,
+      "end": 91,
+      "body_line": 91,
+      "missing": [
+        "unit",
+        "integration",
+        "regression"
+      ]
+    },
+    {
+      "path": "tests/integration/conftest.py",
+      "name": "external_redis_url",
+      "line": 94,
+      "end": 96,
+      "body_line": 96,
+      "missing": [
+        "unit",
+        "integration",
+        "regression"
+      ]
+    },
+    {
+      "path": "tests/integration/conftest.py",
+      "name": "parse_redis_url",
+      "line": 99,
+      "end": 108,
+      "body_line": 105,
+      "missing": [
+        "unit",
+        "integration",
+        "regression"
+      ]
+    },
+    {
+      "path": "tests/integration/conftest.py",
+      "name": "postgres_dsn",
+      "line": 138,
+      "end": 150,
+      "body_line": 144,
+      "missing": [
+        "unit",
+        "integration",
+        "regression"
+      ]
+    },
+    {
+      "path": "tests/integration/conftest.py",
+      "name": "redis_address",
+      "line": 162,
+      "end": 174,
+      "body_line": 168,
+      "missing": [
+        "unit",
+        "integration",
+        "regression"
+      ]
+    }
+  ],
+  "matrix_references": 479,
+  "nonexistent_references": []
+}

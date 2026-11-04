@@ -1,0 +1,6 @@
+Rama original: fase-2
+HEAD: 0eed73c37e4af8a92cfc219c2fb29d8b574b9ab3
+Base fase-1: a333fb1dd31f25f38fa6f9984fde4f4a350608bc
+Estado original al inicio: limpio
+Clon principal al terminar: limpio
+Clon de mutaciones tras restaurar: limpio

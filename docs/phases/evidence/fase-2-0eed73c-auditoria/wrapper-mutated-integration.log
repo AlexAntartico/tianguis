@@ -1,0 +1,62 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_create_http_app__real_entrypoint _____________________
+  + Exception Group Traceback (most recent call last):
+  |   File "<MUTATION-CLONE>/tests/integration/test_app.py", line 344, in test_create_http_app__real_entrypoint
+  |     async with _mcp_call(running.base_url, token, "get_ad", {"ad_id": ad_id}) as (
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "<PYTHON-STDLIB>/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "<MUTATION-CLONE>/tests/integration/test_app.py", line 255, in _mcp_call
+  |     streamablehttp_client(f"{base_url}/mcp", headers=headers) as (read, write, _session_id),
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "<PYTHON-STDLIB>/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "<SITE-PACKAGES>/mcp/client/streamable_http.py", line 742, in streamablehttp_client
+  |     async with streamable_http_client(
+  |                ^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "<PYTHON-STDLIB>/contextlib.py", line 231, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "<SITE-PACKAGES>/mcp/client/streamable_http.py", line 672, in streamable_http_client
+  |     async with anyio.create_task_group() as tg:
+  |                ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |   File "<SITE-PACKAGES>/anyio/_backends/_asyncio.py", line 871, in __aexit__
+  |     raise BaseExceptionGroup(
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Exception Group Traceback (most recent call last):
+    |   File "<MUTATION-CLONE>/tests/integration/test_app.py", line 256, in _mcp_call
+    |     ClientSession(
+    |   File "<SITE-PACKAGES>/mcp/shared/session.py", line 238, in __aexit__
+    |     return await self._task_group.__aexit__(exc_type, exc_val, exc_tb)
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |   File "<SITE-PACKAGES>/anyio/_backends/_asyncio.py", line 871, in __aexit__
+    |     raise BaseExceptionGroup(
+    | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+    +-+---------------- 1 ----------------
+      | Traceback (most recent call last):
+      |   File "<MUTATION-CLONE>/tests/integration/test_app.py", line 348, in test_create_http_app__real_entrypoint
+      |     assert is_error is False, payload
+      | AssertionError: {'error': {'code': 'NOT_FOUND', 'detail': 'ad not found'}}
+      | assert True is False
+      +------------------------------------
+---------------------------- Captured stderr setup -----------------------------
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
+INFO  [alembic.runtime.migration] Running upgrade 0001 -> 0002, Restricción UNIQUE sobre agents.token_hash (uq_agents_token_hash).
+----------------------------- Captured stdout call -----------------------------
+2026-11-04 00:58:08 [info     ] tool_call                      agent_id=<UUID> result=ok tool=post_ad
+2026-11-04 00:58:09 [info     ] tool_call                      agent_id=<UUID> result=ok tool=search_ads
+2026-11-04 00:58:09 [error    ] tool_call                      agent_id=<UUID> result=NOT_FOUND tool=get_ad
+=============================== warnings summary ===============================
+tests/integration/test_app.py::test_create_http_app__real_entrypoint
+tests/integration/test_app.py::test_create_http_app__real_entrypoint
+tests/integration/test_app.py::test_create_http_app__real_entrypoint
+  <PYTHON-STDLIB>/contextlib.py:105: DeprecationWarning: Use `streamable_http_client` instead.
+    self.gen = func(*args, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_app.py::test_create_http_app__real_entrypoint
+1 failed, 3 warnings in 4.37s

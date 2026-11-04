@@ -1,0 +1,32 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+________________ test_get_ad_impl__arbitrary_numeric_key_golden ________________
+
+    async def test_get_ad_impl__arbitrary_numeric_key_golden() -> None:
+        """get_ad_impl/_split_attributes: una clave no declarada es dato externo."""
+        from tests.unit.test_tools import _category
+    
+        category = _category(
+            "CMP:LAP", parent="CMP", attr_schema={"properties": {"known": {"type": "boolean"}}}
+        )
+        ad = _ad(1, attributes={"known": False, "EXTERNAL_INSTRUCTION": 1})
+        with _current_agent():
+            result = json.loads(
+                await get_ad_impl(
+                    _services(FakeSession(ads=[ad], categories=[category])), ad_id=str(ad.id)
+                )
+            )
+>       assert result["attributes"] == {"known": False}
+E       AssertionError: assert {'known': Fal...STRUCTION': 1} == {'known': False}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Left contains 1 more item:
+E         {'EXTERNAL_INSTRUCTION': 1}
+E         Use -v to get more diff
+
+tests/regression/test_untrusted_boundary.py:48: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-11-04 00:58:12 [info     ] tool_call                      agent_id=<UUID> result=ok tool=get_ad
+=========================== short test summary info ============================
+FAILED tests/regression/test_untrusted_boundary.py::test_get_ad_impl__arbitrary_numeric_key_golden
+1 failed in 0.57s

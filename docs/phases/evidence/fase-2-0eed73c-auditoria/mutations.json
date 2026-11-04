@@ -1,0 +1,102 @@
+[
+  {
+    "label": "wrapper-mutated-unit-regression",
+    "pytest_args": [
+      "-m",
+      "unit or regression"
+    ],
+    "exit": 0,
+    "expected": 0,
+    "summary": [
+      "617 passed, 98 deselected in 30.02s"
+    ]
+  },
+  {
+    "label": "wrapper-mutated-integration",
+    "pytest_args": [
+      "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+    ],
+    "exit": 1,
+    "expected": 1,
+    "summary": [
+      "1 failed, 3 warnings in 4.37s"
+    ]
+  },
+  {
+    "label": "nul-removed",
+    "pytest_args": [
+      "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden"
+    ],
+    "exit": 1,
+    "expected": 1,
+    "summary": [
+      "1 failed in 0.57s"
+    ]
+  },
+  {
+    "label": "untrusted-keys-promoted",
+    "pytest_args": [
+      "tests/regression/test_untrusted_boundary.py::test_get_ad_impl__arbitrary_numeric_key_golden"
+    ],
+    "exit": 1,
+    "expected": 1,
+    "summary": [
+      "1 failed in 0.57s"
+    ]
+  },
+  {
+    "label": "literal-empty-pruned",
+    "pytest_args": [
+      "tests/regression/test_untrusted_boundary.py::test_get_ad_impl__empty_stack_and_nested_values_golden"
+    ],
+    "exit": 1,
+    "expected": 1,
+    "summary": [
+      "1 failed in 0.58s"
+    ]
+  },
+  {
+    "label": "argument-coercion-enabled",
+    "pytest_args": [
+      "tests/regression/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__raw_arguments_golden"
+    ],
+    "exit": 1,
+    "expected": 1,
+    "summary": [
+      "1 failed in 0.58s"
+    ]
+  },
+  {
+    "label": "auth-exception-escapes",
+    "pytest_args": [
+      "tests/regression/test_snapshot_auth.py::test_authenticate__failure_response_and_logs_golden"
+    ],
+    "exit": 1,
+    "expected": 1,
+    "summary": [
+      "1 failed in 0.57s"
+    ]
+  },
+  {
+    "label": "unique-upgrade-removed",
+    "pytest_args": [
+      "tests/regression/test_snapshot_migration_cycle.py::test_run_migrations_offline__emitted_sql_matches_the_golden"
+    ],
+    "exit": 1,
+    "expected": 1,
+    "summary": [
+      "1 failed in 0.85s"
+    ]
+  },
+  {
+    "label": "unique-downgrade-removed",
+    "pytest_args": [
+      "tests/regression/test_snapshot_migration_cycle.py::test_run_migrations_offline__emitted_sql_matches_the_golden"
+    ],
+    "exit": 1,
+    "expected": 1,
+    "summary": [
+      "1 failed in 0.92s"
+    ]
+  }
+]

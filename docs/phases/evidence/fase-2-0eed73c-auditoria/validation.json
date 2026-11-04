@@ -1,0 +1,47 @@
+{
+  "junit": {
+    "tests": 715,
+    "errors": 0,
+    "failures": 0,
+    "skipped": 0
+  },
+  "matrix_rows": 94,
+  "missing_cells": 8,
+  "missing": [
+    {
+      "function": "register_tools.list_taxonomy",
+      "marker": "unit"
+    },
+    {
+      "function": "register_tools.list_taxonomy",
+      "marker": "regression"
+    },
+    {
+      "function": "register_tools.post_ad",
+      "marker": "unit"
+    },
+    {
+      "function": "register_tools.get_ad",
+      "marker": "unit"
+    },
+    {
+      "function": "register_tools.get_ad",
+      "marker": "regression"
+    },
+    {
+      "function": "register_tools.my_ads",
+      "marker": "regression"
+    },
+    {
+      "function": "register_tools.close_ad",
+      "marker": "unit"
+    },
+    {
+      "function": "register_tools.close_ad",
+      "marker": "regression"
+    }
+  ],
+  "json_files": "valid",
+  "document_links": "valid",
+  "trailing_whitespace": "none"
+}
