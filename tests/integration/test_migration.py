@@ -13,12 +13,17 @@ hace con asyncpg.
 from __future__ import annotations
 
 import asyncio
+import uuid
 from pathlib import Path
 
 import asyncpg
 import pytest
 from alembic import command
 from alembic.config import Config
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+
+from tianguis.db.repositories import AgentsRepository
 
 pytestmark = pytest.mark.integration
 
@@ -234,3 +239,187 @@ async def test_constraints__check_and_foreign_keys_are_enforced_against_postgres
     finally:
         await transaction.rollback()
         await conn.close()
+
+
+async def test_upgrade_0002__enforces_primary_keys_on_all_tables_and_unique_agents_token_hash(
+    postgres_dsn: str, async_database_url: str, db_engine: AsyncEngine
+) -> None:
+    """Cubre ``upgrade()`` de ``0002_unique_agents_token_hash.py`` contra Postgres real.
+
+    Verifica:
+    1. Todas las tablas públicas (las 5 de dominio + ``alembic_version``) tienen ``PRIMARY KEY``.
+    2. ``agents`` tiene la restricción ``UNIQUE (token_hash)`` ``uq_agents_token_hash`` y su
+       índice único en ``pg_indexes``.
+    3. Postgres rechaza con ``UniqueViolationError`` duplicados en ``categories.code``,
+       ``agents.id``, ``agents.token_hash``, ``ads.id``, ``messages.id`` y ``moderation_log.id``.
+    4. ``AgentsRepository.create`` propaga ``IntegrityError`` ante un ``token_hash`` duplicado.
+    """
+    await _ensure_head(async_database_url)
+    conn = await asyncpg.connect(postgres_dsn)
+    transaction = conn.transaction()
+    await transaction.start()
+    try:
+        pk_rows = await conn.fetch(
+            "SELECT t.relname AS table_name, c.conname, pg_get_constraintdef(c.oid) AS defn "
+            "FROM pg_constraint c "
+            "JOIN pg_class t ON t.oid = c.conrelid "
+            "JOIN pg_namespace n ON n.oid = t.relnamespace "
+            "WHERE n.nspname = 'public' AND t.relkind = 'r' AND c.contype = 'p'"
+        )
+        pk_by_table = {row["table_name"]: (row["conname"], row["defn"]) for row in pk_rows}
+        assert pk_by_table == {
+            "categories": ("pk_categories", "PRIMARY KEY (code)"),
+            "agents": ("pk_agents", "PRIMARY KEY (id)"),
+            "ads": ("pk_ads", "PRIMARY KEY (id)"),
+            "messages": ("pk_messages", "PRIMARY KEY (id)"),
+            "moderation_log": ("pk_moderation_log", "PRIMARY KEY (id)"),
+            "alembic_version": ("alembic_version_pkc", "PRIMARY KEY (version_num)"),
+        }
+
+        uq_rows = await conn.fetch(
+            "SELECT t.relname AS table_name, c.conname, pg_get_constraintdef(c.oid) AS defn "
+            "FROM pg_constraint c "
+            "JOIN pg_class t ON t.oid = c.conrelid "
+            "JOIN pg_namespace n ON n.oid = t.relnamespace "
+            "WHERE n.nspname = 'public' AND t.relkind = 'r' AND c.contype = 'u'"
+        )
+        assert [(r["table_name"], r["conname"], r["defn"]) for r in uq_rows] == [
+            ("agents", "uq_agents_token_hash", "UNIQUE (token_hash)")
+        ]
+
+        index_defs = await _index_defs(conn)
+        assert index_defs["uq_agents_token_hash"] == (
+            "CREATE UNIQUE INDEX uq_agents_token_hash ON public.agents USING btree (token_hash)"
+        )
+
+        await conn.execute(
+            "INSERT INTO categories (code, name, description) "
+            "VALUES ('ZPK', 'Cat PK', 'Prueba PK') ON CONFLICT DO NOTHING"
+        )
+        await conn.execute(
+            "INSERT INTO categories (code, parent_code, name, description) "
+            "VALUES ('ZPK:SUB', 'ZPK', 'Sub PK', 'Prueba PK') ON CONFLICT DO NOTHING"
+        )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO categories (code, name, description) VALUES ('ZPK', 'Dup', 'Dup')"
+                )
+
+        dup_hash = f"hash-uq-{uuid.uuid4().hex}"
+        agent_a = await conn.fetchval(
+            "INSERT INTO agents (token_hash, display_name) VALUES ($1, 'agente-a') RETURNING id",
+            dup_hash,
+        )
+        agent_b = await conn.fetchval(
+            "INSERT INTO agents (token_hash, display_name) VALUES ($1, 'agente-b') RETURNING id",
+            f"hash-uq-{uuid.uuid4().hex}",
+        )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO agents (id, token_hash, display_name) VALUES ($1, $2, 'dup-id')",
+                    agent_a,
+                    f"hash-uq-{uuid.uuid4().hex}",
+                )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO agents (token_hash, display_name) VALUES ($1, 'dup-hash')",
+                    dup_hash,
+                )
+
+        ad_id = await conn.fetchval(
+            "INSERT INTO ads (agent_id, subcat_code, title, body) "
+            "VALUES ($1, 'ZPK:SUB', 'titulo', 'cuerpo') RETURNING id",
+            agent_a,
+        )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO ads (id, agent_id, subcat_code, title, body) "
+                    "VALUES ($1, $2, 'ZPK:SUB', 'dup', 'dup')",
+                    ad_id,
+                    agent_a,
+                )
+
+        msg_id = await conn.fetchval(
+            "INSERT INTO messages (ad_id, from_agent, to_agent, body) "
+            "VALUES ($1, $2, $3, 'hola') RETURNING id",
+            ad_id,
+            agent_b,
+            agent_a,
+        )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO messages (id, ad_id, from_agent, to_agent, body) "
+                    "VALUES ($1, $2, $3, $4, 'dup')",
+                    msg_id,
+                    ad_id,
+                    agent_b,
+                    agent_a,
+                )
+
+        mod_id = await conn.fetchval(
+            "INSERT INTO moderation_log (object_type, object_id, verdict, confidence, model) "
+            "VALUES ('ad', $1, 'clean', 0.99, 'jev') RETURNING id",
+            ad_id,
+        )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO moderation_log "
+                    "(id, object_type, object_id, verdict, confidence, model) "
+                    "VALUES ($1, 'ad', $2, 'clean', 0.99, 'jev')",
+                    mod_id,
+                    ad_id,
+                )
+    finally:
+        await transaction.rollback()
+        await conn.close()
+
+    repo_hash = f"repo-uq-{uuid.uuid4().hex}"
+    async with db_engine.connect() as sa_conn:
+        sa_tx = await sa_conn.begin()
+        try:
+            session = AsyncSession(bind=sa_conn, expire_on_commit=False)
+            repo = AgentsRepository(session)
+            await repo.create(display_name="primero", token_hash=repo_hash)
+            with pytest.raises(IntegrityError):
+                async with session.begin_nested():
+                    await repo.create(display_name="duplicado", token_hash=repo_hash)
+            await session.close()
+        finally:
+            await sa_tx.rollback()
+
+
+async def test_downgrade_0002__drops_and_upgrade_restores_uq_agents_token_hash(
+    postgres_dsn: str, async_database_url: str
+) -> None:
+    """Cubre ``downgrade()`` y ``upgrade()`` de ``0002_unique_agents_token_hash.py`` en Postgres."""
+    try:
+        await _ensure_head(async_database_url)
+        await asyncio.to_thread(command.downgrade, _alembic_config(async_database_url), "0001")
+        conn = await asyncpg.connect(postgres_dsn)
+        try:
+            tables = await _table_names(conn)
+            assert set(EXPECTED_TABLES) <= tables
+            has_uq = await conn.fetchval(
+                "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_agents_token_hash')"
+            )
+            assert has_uq is False
+        finally:
+            await conn.close()
+
+        await _upgrade(async_database_url)
+        conn = await asyncpg.connect(postgres_dsn)
+        try:
+            has_uq_after = await conn.fetchval(
+                "SELECT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'uq_agents_token_hash')"
+            )
+            assert has_uq_after is True
+        finally:
+            await conn.close()
+    finally:
+        await _upgrade(async_database_url)

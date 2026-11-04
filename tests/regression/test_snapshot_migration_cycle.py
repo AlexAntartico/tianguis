@@ -68,13 +68,28 @@ async def _public_tables(dsn: str) -> list[str]:
 
 def _ddl_lines(sql: str) -> list[str]:
     """Líneas DDL principales del script offline (sin cuerpos de CREATE TABLE)."""
-    prefixes = ("CREATE", "DROP", "INSERT", "DELETE", "BEGIN", "COMMIT")
+    prefixes = ("CREATE", "DROP", "ALTER", "INSERT", "UPDATE", "DELETE", "BEGIN", "COMMIT")
     return [line for line in sql.splitlines() if line.startswith(prefixes)]
 
 
 def _digest(text: str) -> str:
     """SHA-256 del script completo (pin exacto del dorado)."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+async def _agents_unique_constraints(dsn: str) -> list[dict[str, str]]:
+    """Restricciones UNIQUE (``contype = 'u'``) sobre ``agents`` en Postgres."""
+    conn = await asyncpg.connect(dsn)
+    try:
+        rows = await conn.fetch(
+            "SELECT c.conname, pg_get_constraintdef(c.oid) AS definition "
+            "FROM pg_constraint c "
+            "WHERE c.conrelid = 'agents'::regclass AND c.contype = 'u' "
+            "ORDER BY c.conname"
+        )
+        return [{"name": row["conname"], "definition": row["definition"]} for row in rows]
+    finally:
+        await conn.close()
 
 
 async def test_downgrade__base_leaves_only_alembic_version_and_upgrade_restores_it(
@@ -105,11 +120,11 @@ def test_run_migrations_offline__emitted_sql_matches_the_golden(
     capsys: pytest.CaptureFixture[str],
     snapshot: SnapshotAssertion,
 ) -> None:
-    """Dorado del script SQL de ``run_migrations_offline`` (upgrade y downgrade)."""
+    """Dorado del script SQL de ``run_migrations_offline`` (upgrade y downgrade completos)."""
     cfg = _alembic_config(DUMMY_URL)
     command.upgrade(cfg, "head", sql=True)
     upgrade_sql = capsys.readouterr().out
-    command.downgrade(cfg, "0001:base", sql=True)
+    command.downgrade(cfg, "0002:base", sql=True)
     downgrade_sql = capsys.readouterr().out
 
     payload = {
@@ -117,4 +132,41 @@ def test_run_migrations_offline__emitted_sql_matches_the_golden(
         "downgrade": {"sha256": _digest(downgrade_sql), "ddl": _ddl_lines(downgrade_sql)},
     }
 
+    assert canonical_json(payload) == snapshot
+
+
+async def test_migration_0002__offline_sql_and_postgres_cycle_match_golden(
+    capsys: pytest.CaptureFixture[str],
+    postgres_dsn: str,  # noqa: F811 (fixture importado)
+    migrated_database: str,  # noqa: F811 (fixture importado)
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Dorado de ``upgrade()``/``downgrade()`` de ``0002_unique_agents_token_hash.py``."""
+    cfg = _alembic_config(DUMMY_URL)
+    command.upgrade(cfg, "0001:0002", sql=True)
+    upgrade_0002_sql = capsys.readouterr().out
+    command.downgrade(cfg, "0002:0001", sql=True)
+    downgrade_0002_sql = capsys.readouterr().out
+
+    url = migrated_database
+    try:
+        await asyncio.to_thread(command.downgrade, _alembic_config(url), "0001")
+        at_0001 = await _agents_unique_constraints(postgres_dsn)
+        await asyncio.to_thread(command.upgrade, _alembic_config(url), "head")
+        at_head = await _agents_unique_constraints(postgres_dsn)
+    finally:
+        await asyncio.to_thread(command.upgrade, _alembic_config(url), "head")
+
+    payload = {
+        "offline_upgrade_0002": {
+            "sha256": _digest(upgrade_0002_sql),
+            "ddl": _ddl_lines(upgrade_0002_sql),
+        },
+        "offline_downgrade_0002": {
+            "sha256": _digest(downgrade_0002_sql),
+            "ddl": _ddl_lines(downgrade_0002_sql),
+        },
+        "postgres_agents_unique_at_0001": at_0001,
+        "postgres_agents_unique_at_head": at_head,
+    }
     assert canonical_json(payload) == snapshot

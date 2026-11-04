@@ -34,6 +34,12 @@
         "type": "p"
       },
       {
+        "definition": "UNIQUE (token_hash)",
+        "name": "uq_agents_token_hash",
+        "table": "agents",
+        "type": "u"
+      },
+      {
         "definition": "PRIMARY KEY (version_num)",
         "name": "alembic_version_pkc",
         "table": "alembic_version",
@@ -121,6 +127,10 @@
       {
         "definition": "CREATE UNIQUE INDEX pk_moderation_log ON public.moderation_log USING btree (id)",
         "name": "pk_moderation_log"
+      },
+      {
+        "definition": "CREATE UNIQUE INDEX uq_agents_token_hash ON public.agents USING btree (token_hash)",
+        "name": "uq_agents_token_hash"
       }
     ],
     "tables": {

@@ -16,12 +16,45 @@
   }
   '''
 # ---
+# name: test_migration_0002__offline_sql_and_postgres_cycle_match_golden
+  '''
+  {
+    "offline_downgrade_0002": {
+      "ddl": [
+        "BEGIN;",
+        "ALTER TABLE agents DROP CONSTRAINT uq_agents_token_hash;",
+        "UPDATE alembic_version SET version_num='0001' WHERE alembic_version.version_num = '0002';",
+        "COMMIT;"
+      ],
+      "sha256": "ba6bb97b2fc79a5956ce35908b7a38c6a6008fd6c3ce8d4fec11868365b85540"
+    },
+    "offline_upgrade_0002": {
+      "ddl": [
+        "BEGIN;",
+        "ALTER TABLE agents ADD CONSTRAINT uq_agents_token_hash UNIQUE (token_hash);",
+        "UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';",
+        "COMMIT;"
+      ],
+      "sha256": "8c40dd3b269f6315c75a37cc45618ce3ab0081aad7a59fcaf1e06b5e54b21a40"
+    },
+    "postgres_agents_unique_at_0001": [],
+    "postgres_agents_unique_at_head": [
+      {
+        "definition": "UNIQUE (token_hash)",
+        "name": "uq_agents_token_hash"
+      }
+    ]
+  }
+  '''
+# ---
 # name: test_run_migrations_offline__emitted_sql_matches_the_golden
   '''
   {
     "downgrade": {
       "ddl": [
         "BEGIN;",
+        "ALTER TABLE agents DROP CONSTRAINT uq_agents_token_hash;",
+        "UPDATE alembic_version SET version_num='0001' WHERE alembic_version.version_num = '0002';",
         "DROP TABLE moderation_log;",
         "DROP INDEX ix_messages_to_agent_created;",
         "DROP TABLE messages;",
@@ -33,7 +66,7 @@
         "DELETE FROM alembic_version WHERE alembic_version.version_num = '0001';",
         "COMMIT;"
       ],
-      "sha256": "c66a42cd07f86962ad96947977488e95c87cbb9dfe9a79c47a128578a5850746"
+      "sha256": "8f1b49aef2a54e804afe61f96eb6b55998677b1679a73b7fea83a4640dc7ddf1"
     },
     "upgrade": {
       "ddl": [
@@ -49,9 +82,11 @@
         "CREATE INDEX ix_messages_to_agent_created ON messages (to_agent, created_at);",
         "CREATE TABLE moderation_log (",
         "INSERT INTO alembic_version (version_num) VALUES ('0001') RETURNING alembic_version.version_num;",
+        "ALTER TABLE agents ADD CONSTRAINT uq_agents_token_hash UNIQUE (token_hash);",
+        "UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';",
         "COMMIT;"
       ],
-      "sha256": "63571de1ff475afc5ee0647ea0d34bca2697b60d1d493eddd3dc7e39f9dc8ae5"
+      "sha256": "ccf05564f7fd91a8b9b1ffabc32b304de6af0398754bc0b2869f5fbc36005a41"
     }
   }
   '''

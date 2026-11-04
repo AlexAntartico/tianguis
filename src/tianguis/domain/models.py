@@ -84,7 +84,7 @@ class Agent(Base):
         default=uuid.uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    token_hash: Mapped[str] = mapped_column(String(128))
+    token_hash: Mapped[str] = mapped_column(String(128), unique=True)
     display_name: Mapped[str] = mapped_column(String(80))
     reputation: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     status: Mapped[str] = mapped_column(

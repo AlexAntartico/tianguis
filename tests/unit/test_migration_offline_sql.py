@@ -52,6 +52,7 @@ def test_upgrade__offline_sql_creates_extension_tables_indexes_and_check(
     assert "CREATE INDEX ix_ads_attributes ON ads USING gin (attributes)" in sql
     assert "CREATE INDEX ix_messages_to_agent_created ON messages (to_agent, created_at)" in sql
     assert "ck_ads_status CHECK (status IN ('pending','live','rejected','closed'))" in sql
+    assert "ALTER TABLE agents ADD CONSTRAINT uq_agents_token_hash UNIQUE (token_hash)" in sql
 
 
 def test_downgrade__offline_sql_drops_the_five_tables_and_indexes(
@@ -69,3 +70,28 @@ def test_downgrade__offline_sql_drops_the_five_tables_and_indexes(
     assert "DROP INDEX ix_messages_to_agent_created" in sql
     # Decisión fija de la Fase 1: la extensión vector NO se elimina.
     assert "DROP EXTENSION" not in sql
+
+
+def test_upgrade_0002__offline_sql_adds_unique_constraint_on_agents_token_hash(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Cubre ``upgrade()`` de ``0002_unique_agents_token_hash.py`` vía SQL offline."""
+    command.upgrade(_offline_config(), "0001:0002", sql=True)
+
+    sql = capsys.readouterr().out
+
+    assert "ALTER TABLE agents ADD CONSTRAINT uq_agents_token_hash UNIQUE (token_hash)" in sql
+    assert "UPDATE alembic_version SET version_num='0002'" in sql
+
+
+def test_downgrade_0002__offline_sql_drops_unique_constraint_on_agents_token_hash(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Cubre ``downgrade()`` de ``0002_unique_agents_token_hash.py`` vía SQL offline."""
+    command.downgrade(_offline_config(), "0002:0001", sql=True)
+
+    sql = capsys.readouterr().out
+
+    assert "ALTER TABLE agents DROP CONSTRAINT uq_agents_token_hash" in sql
+    assert "UPDATE alembic_version SET version_num='0001'" in sql
+    assert "DROP TABLE" not in sql
