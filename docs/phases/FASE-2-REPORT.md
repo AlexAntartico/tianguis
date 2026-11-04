@@ -4,7 +4,7 @@ Rama: `fase-2`. Revisión: 2026-10-29. Base original: `4322929`; corrección R2-
 Fuente de verdad: `docs/ARCHITECTURE.md` §4 y `AGENTS.md` §7.
 Plan previo: `docs/phases/FASE-2-PLAN.md`, `d91a92e`; plan de R2-01: `33a7560`.
 
-**Estado actual: F2-A01 corregido en pruebas; gate final pendiente de repetición (§9).**
+**Estado actual: APROBADO localmente; F2-A01 cerrado y gate limpio de `ded22e2` (§9).**
 R2-01 quedó cerrado sobre `37fdccc`. Este reporte sustituye las afirmaciones
 contradictorias de la entrega anterior; la auditoría original de `e5d468a`
 se conserva en `docs/phases/FASE-2-VERIFICACION-CODEX.md` como evidencia histórica.
@@ -259,7 +259,27 @@ location de post_ad, ID de get_ad/close_ad y cursor/límite de my_ads. Las
 **12 ejecuciones** (seis mutaciones × unit/regression) fallan como se exige;
 la versión original pasa. Todas las mutaciones se restauraron.
 
-Pendiente en este punto del commit: gate completo en clon limpio con venv
-nuevo, contenedores reales, inventario por contextos y sondeo HTTP alternando
-una misma sesión SDK entre dos instancias. El resultado y SHA probado se
-añadirán al terminar, sin atribuir al código nuevo el gate histórico.
+Gate repetido sobre **`ded22e29ba9db4fbb474948b8f22cf4cc9dafc77`**, en clon
+limpio y venv nuevo: `make up`, `make check-leaks`, `make lint` y `make test`
+exit 0. Contenedores obligatorios reales, sin fallback; **748 passed, 0 skips,
+75 snapshots, 116 warnings, 202.16s**, cobertura **99.18%** (domain 100%;
+mcp_server 98.56%). Conteos: **546 unit / 98 integration / 104 regression**.
+
+Inventario del rango completo: 94 funciones activas, **282 celdas U/I/R
+verificadas sin faltantes**. Los cinco wrappers muestran ejecución del cuerpo
+en cada marcador. No se actualizó ningún snapshot existente; los cinco dorados
+nuevos fijan sus salidas con assertions explícitas. Las justificaciones de los
+cambios históricos siguen trazadas en el informe de verificación.
+
+Sondeo adicional del SDK oficial: una sola sesión alterna **48 solicitudes
+entre dos servidores (24/24)**, sin ID de sesión. Publicar/buscar/leer/listar/
+cerrar, NUL, errores sin eco y logs sin credenciales pasan. Paginación **25+5**
+con 30 IDs únicos, timestamp igual e inserción intermedia; firma alterada
+rechazada. Ráfaga concurrente sobre ambos: **5 admitidas / 15 RATE_LIMITED**.
+
+**Dictamen: APROBADO localmente.** [Informe con comandos y resultados](FASE-2-A01-VERIFICACION.md),
+[matriz por función](FASE-2-A01-VERIFICACION-MATRIZ.md) y
+[evidencia saneada](evidence/fase-2-f2-a01-ded22e2/README.md).
+Producción, esquema, contrato, dependencias y CI no cambian respecto a `0eed73c`.
+El cierre documental posterior no altera el código probado. Sin problemas
+pendientes identificados, push, merge ni Fase 3; CI remoto no verificado.

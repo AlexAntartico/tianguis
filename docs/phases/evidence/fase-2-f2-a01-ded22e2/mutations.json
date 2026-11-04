@@ -1,0 +1,194 @@
+[
+  {
+    "wrapper": "list_taxonomy",
+    "mutation": "cat",
+    "marker": "unit",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/unit/test_tool_wrappers.py",
+      "-k",
+      "register_tools_list_taxonomy"
+    ],
+    "summary": "4 failed, 1 passed, 23 deselected in 0.69s"
+  },
+  {
+    "wrapper": "list_taxonomy",
+    "mutation": "cat",
+    "marker": "regression",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/regression/test_tool_wrappers.py",
+      "-k",
+      "register_tools_list_taxonomy"
+    ],
+    "summary": "1 failed, 4 deselected in 0.57s"
+  },
+  {
+    "wrapper": "post_ad",
+    "mutation": "location",
+    "marker": "unit",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/unit/test_tool_wrappers.py",
+      "-k",
+      "register_tools_post_ad"
+    ],
+    "summary": "1 failed, 4 passed, 23 deselected in 0.58s"
+  },
+  {
+    "wrapper": "post_ad",
+    "mutation": "location",
+    "marker": "regression",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/regression/test_tool_wrappers.py",
+      "-k",
+      "register_tools_post_ad"
+    ],
+    "summary": "1 failed, 4 deselected in 0.54s"
+  },
+  {
+    "wrapper": "get_ad",
+    "mutation": "ad_id",
+    "marker": "unit",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/unit/test_tool_wrappers.py",
+      "-k",
+      "register_tools_get_ad"
+    ],
+    "summary": "1 failed, 2 passed, 25 deselected in 0.57s"
+  },
+  {
+    "wrapper": "get_ad",
+    "mutation": "ad_id",
+    "marker": "regression",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/regression/test_tool_wrappers.py",
+      "-k",
+      "register_tools_get_ad"
+    ],
+    "summary": "1 failed, 4 deselected in 0.58s"
+  },
+  {
+    "wrapper": "my_ads",
+    "mutation": "cursor",
+    "marker": "unit",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/unit/test_tool_wrappers.py",
+      "-k",
+      "register_tools_my_ads"
+    ],
+    "summary": "2 failed, 3 passed, 23 deselected in 0.58s"
+  },
+  {
+    "wrapper": "my_ads",
+    "mutation": "cursor",
+    "marker": "regression",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/regression/test_tool_wrappers.py",
+      "-k",
+      "register_tools_my_ads"
+    ],
+    "summary": "1 failed, 4 deselected in 0.56s"
+  },
+  {
+    "wrapper": "my_ads",
+    "mutation": "limit",
+    "marker": "unit",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/unit/test_tool_wrappers.py",
+      "-k",
+      "register_tools_my_ads"
+    ],
+    "summary": "3 failed, 2 passed, 23 deselected in 0.60s"
+  },
+  {
+    "wrapper": "my_ads",
+    "mutation": "limit",
+    "marker": "regression",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/regression/test_tool_wrappers.py",
+      "-k",
+      "register_tools_my_ads"
+    ],
+    "summary": "1 failed, 4 deselected in 0.55s"
+  },
+  {
+    "wrapper": "close_ad",
+    "mutation": "ad_id",
+    "marker": "unit",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/unit/test_tool_wrappers.py",
+      "-k",
+      "register_tools_close_ad"
+    ],
+    "summary": "5 failed, 23 deselected in 0.62s"
+  },
+  {
+    "wrapper": "close_ad",
+    "mutation": "ad_id",
+    "marker": "regression",
+    "exit": 1,
+    "command": [
+      "python",
+      "-m",
+      "pytest",
+      "-q",
+      "tests/regression/test_tool_wrappers.py",
+      "-k",
+      "register_tools_close_ad"
+    ],
+    "summary": "1 failed, 4 deselected in 0.55s"
+  }
+]

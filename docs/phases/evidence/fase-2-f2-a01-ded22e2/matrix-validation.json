@@ -1,0 +1,42 @@
+{
+  "sha": "ded22e29ba9db4fbb474948b8f22cf4cc9dafc77",
+  "function_rows": 94,
+  "cells_verified": 282,
+  "missing_cells": [],
+  "nonexistent_references": [],
+  "wrapper_observed_tests_by_marker": {
+    "register_tools.list_taxonomy": {
+      "unit": 6,
+      "integration": 10,
+      "regression": 1
+    },
+    "register_tools.post_ad": {
+      "unit": 6,
+      "integration": 14,
+      "regression": 2
+    },
+    "register_tools.search_ads": {
+      "unit": 1,
+      "integration": 7,
+      "regression": 2
+    },
+    "register_tools.get_ad": {
+      "unit": 4,
+      "integration": 12,
+      "regression": 1
+    },
+    "register_tools.my_ads": {
+      "unit": 7,
+      "integration": 7,
+      "regression": 1
+    },
+    "register_tools.close_ad": {
+      "unit": 6,
+      "integration": 6,
+      "regression": 1
+    }
+  },
+  "inventory_unchanged_since_0eed73c": true,
+  "old_matrix_references_checked": 468,
+  "invalid_marker_items": []
+}

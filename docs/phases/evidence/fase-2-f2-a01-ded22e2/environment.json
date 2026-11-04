@@ -1,0 +1,15 @@
+{
+  "python": "3.12.15",
+  "module_path": "<CLEAN-CLONE>/src/tianguis/mcp_server/tools.py",
+  "versions": {
+    "mcp": "1.30.0",
+    "pydantic": "2.14.2",
+    "sqlalchemy": "2.1.8",
+    "alembic": "1.20.1",
+    "redis": "8.1.0",
+    "pytest": "9.2.0"
+  },
+  "fresh_clone": true,
+  "fresh_venv": true,
+  "external_service_fallback": false
+}

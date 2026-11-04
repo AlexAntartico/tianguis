@@ -120,4 +120,4 @@ R2-01: el corpus NUL cubre el validador sin mutaciones y sus tres puntos de entr
 
 Gate R2-01 sobre `37fdccc` en clon limpio: 708 passed, cero skips, 99.18% de cobertura; 479 referencias de tests comprobadas por AST. Dictamen: APROBADO localmente.
 
-F2-A01: las cinco filas de wrappers públicos tienen referencias directas nuevas; 28 unit y 5 regression pasan y las 12 ejecuciones de mutación detectan el reenvío alterado. Gate final pendiente de repetir sobre el commit de corrección.
+F2-A01: las cinco filas de wrappers públicos tienen referencias directas nuevas; 28 unit y 5 regression pasan y las 12 ejecuciones de mutación detectan el reenvío alterado. Gate limpio de `ded22e2`: **748 passed, 0 skips, 99.18%**, contenedores reales y venv nuevo. La [matriz vigente verificada por ejecución](FASE-2-A01-VERIFICACION-MATRIZ.md) incluye además las dos funciones de migración 0002: 94 activas, 282 celdas U/I/R, cero faltantes. **APROBADO localmente.**

@@ -364,3 +364,7 @@ Criterio de terminado: ocho celdas originales cerradas, mutaciones de los
 cinco wrappers detectadas por ambos tipos, cero skips, cobertura ≥80% y
 dictamen final con evidencia. Sin cambios de contrato, esquema, dependencias,
 CI o snapshots existentes; sin push, merge ni inicio de Fase 3.
+
+Completado en `ded22e2`: 33 casos nuevos, 12/12 mutaciones detectadas y gate
+limpio de 748 pruebas, cero skips, cobertura 99.18%. Cierre y evidencia en
+[FASE-2-A01-VERIFICACION.md](FASE-2-A01-VERIFICACION.md); dictamen APROBADO localmente.
