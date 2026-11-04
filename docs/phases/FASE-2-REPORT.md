@@ -4,7 +4,8 @@ Rama: `fase-2`. Revisión: 2026-10-29. Base original: `4322929`; corrección R2-
 Fuente de verdad: `docs/ARCHITECTURE.md` §4 y `AGENTS.md` §7.
 Plan previo: `docs/phases/FASE-2-PLAN.md`, `d91a92e`; plan de R2-01: `33a7560`.
 
-**Estado actual: APROBADO localmente; R2-01 cerrado sobre `37fdccc`.** Este reporte sustituye las afirmaciones
+**Estado actual: F2-A01 corregido en pruebas; gate final pendiente de repetición (§9).**
+R2-01 quedó cerrado sobre `37fdccc`. Este reporte sustituye las afirmaciones
 contradictorias de la entrega anterior; la auditoría original de `e5d468a`
 se conserva en `docs/phases/FASE-2-VERIFICACION-CODEX.md` como evidencia histórica.
 No acredita CI remoto, publicación ni integración a `main`.
@@ -68,9 +69,11 @@ Funciones de producción modificadas en esta revisión:
 | `StableJsonErrorTool.run` | `tests/unit/test_mcp_argument_boundary.py` | `tests/integration/test_mcp_argument_boundary.py`, HTTP real | `tests/regression/test_mcp_argument_boundary.py` |
 | `_validate_post_input` | mismo corpus U, moneda/precio | mismo flujo I, rechazo sin escritura | mismo corpus R |
 
-Los wrappers triviales se cubren por sus implementaciones y por invocaciones
-MCP reales, como permite §7. Los tests agregados no requieren regenerar
-snapshots existentes; los nuevos casos dorados usan valores esperados explícitos.
+Los wrappers registrados como herramientas MCP públicas requieren pruebas que
+ejecuten sus cuerpos en los tres tipos. Las pruebas de `*_impl` no sustituyen
+ese requisito: la excepción de §7 solo aplica a helpers privados triviales.
+El cierre F2-A01 (§9) añade sus pruebas directas mediante `Tool.run`, sin
+regenerar snapshots existentes; los dorados nuevos usan valores esperados explícitos.
 
 ## 4. Comprobaciones de comportamiento
 
@@ -233,3 +236,30 @@ clon. La documentación posterior no modifica el código probado.
 No quedan cambios pendientes identificados para R2-01. La reverificación de
 `bb8c900` permanece como registro histórico del fallo. No se hizo merge,
 publicación ni Fase 3; CI remoto queda fuera de esta verificación local.
+
+## 9. Cierre F2-A01 — wrappers públicos (2026-11-04)
+
+La auditoría de `0eed73c` encontró ocho celdas U/R faltantes entre cinco
+wrappers públicos, aunque el gate original pasara. Se añaden **28 unit y
+5 regression** en `tests/unit/test_tool_wrappers.py` y
+`tests/regression/test_tool_wrappers.py`. Todos construyen el registro real
+con `register_tools`, invocan `Tool.run` y ejecutan la implementación real;
+solo se sustituyen dependencias de I/O por fakes. No cambia producción.
+
+| Wrapper | Unit nuevo | Integration conservada | Regression nuevo |
+|---|---|---|---|
+| `list_taxonomy` | cat explícito/default, filtrado y errores | `test_tools.py::test_list_taxonomy__full_children_and_unknown` | lista completa/filtrada y NOT_FOUND exactos |
+| `post_ad` | todos los argumentos, defaults, cero y validación sin escritura | `test_app.py::test_create_http_app__real_entrypoint` | JSON y campos persistidos, opcionales/defaults |
+| `get_ad` | selección del ID entre dos anuncios, separación de texto y NOT_FOUND | mismo flujo HTTP | JSON completo del ID pedido y error sin eco |
+| `my_ads` | cursor/límite/defaults en SQL y página, argumentos inválidos | `test_tools.py::test_my_ads__lists_only_own_ads_with_cursor` | página, cursor, consulta, vacío y error de firma |
+| `close_ad` | ID seleccionado, propietario, estados e idempotencia | `test_tools.py::test_close_ad__other_agent_forbidden` | JSON, anuncio correcto, una sola escritura y error |
+
+Pruebas focales: **33 passed**. Mutaciones en un clon temporal alteran cat,
+location de post_ad, ID de get_ad/close_ad y cursor/límite de my_ads. Las
+**12 ejecuciones** (seis mutaciones × unit/regression) fallan como se exige;
+la versión original pasa. Todas las mutaciones se restauraron.
+
+Pendiente en este punto del commit: gate completo en clon limpio con venv
+nuevo, contenedores reales, inventario por contextos y sondeo HTTP alternando
+una misma sesión SDK entre dos instancias. El resultado y SHA probado se
+añadirán al terminar, sin atribuir al código nuevo el gate histórico.

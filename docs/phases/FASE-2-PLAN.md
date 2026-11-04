@@ -332,3 +332,35 @@ reporte y matrices de Fase 2; evidencia de ejecución saneada.
 R2-01: implementación y U/I/R guardadas juntas en `37fdccc`. Reproducción
 original rojo→verde; primer gate completo 708 passed, sin skips. Evidencia
 y dictamen de la repetición en clon limpio: `docs/phases/FASE-2-REPORT.md` §8.
+
+## Cierre F2-A01 — pruebas de wrappers MCP públicos (2026-11-04)
+
+Base: `0eed73c`; autorización del usuario para generar las pruebas faltantes
+y repetir la verificación completa con las mismas especificaciones.
+
+1. Añadir `tests/unit/test_tool_wrappers.py` y
+   `tests/regression/test_tool_wrappers.py`. Construir el registro real con
+   `register_tools` e invocar `Tool.run` para `list_taxonomy`, `post_ad`,
+   `get_ad`, `my_ads` y `close_ad`; ejecutar sus implementaciones reales con
+   fakes únicamente de dependencias externas. Cubrir argumentos explícitos,
+   defaults, bordes y propagación de errores, con dorados observables.
+2. Conservar las integraciones MCP/HTTP existentes. Comprobar por contextos
+   de cobertura que cada wrapper se ejecuta en unit/integration/regression.
+3. Mutar individualmente el reenvío de argumentos de los cinco wrappers en
+   un clon temporal. Los nuevos tests unit y regression deben fallar para
+   cada mutación y pasar con el código original. No modificar producción.
+4. Corregir la excepción incorrecta de wrappers en el reporte y matriz,
+   manteniendo la auditoría de `0eed73c` como evidencia histórica.
+5. Guardar las pruebas y su documentación en un commit local de `fase-2`;
+   crear un clon limpio de ese SHA con venv nuevo. Ejecutar `make up`,
+   `make check-leaks`, `make lint` y `make test` con contenedores reales,
+   `TIANGUIS_REQUIRE_CONTAINERS=1`, sin servicios externos de respaldo.
+6. Repetir los seis puntos de la auditoría: contrato, frontera no confiable
+   y NUL, auth/UNIQUE, rate limit/cursores/stateless, gate limpio y matriz
+   completa. Añadir sondeo HTTP con una misma sesión SDK alternando dos
+   instancias. Registrar conteos, cobertura, SHA, comandos y evidencia saneada.
+
+Criterio de terminado: ocho celdas originales cerradas, mutaciones de los
+cinco wrappers detectadas por ambos tipos, cero skips, cobertura ≥80% y
+dictamen final con evidencia. Sin cambios de contrato, esquema, dependencias,
+CI o snapshots existentes; sin push, merge ni inicio de Fase 3.
