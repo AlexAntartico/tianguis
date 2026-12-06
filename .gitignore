@@ -33,3 +33,28 @@ coverage.xml
 # Datos locales
 pgdata/
 redisdata/
+
+# Seguridad / auditorías locales
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+secrets/
+.secrets/
+credentials*.json
+*.sqlite
+*.sqlite3
+*.db
+/*.log
+gitleaks-report*.json
+trufflehog*.json
+bandit-report*
+pip-audit*.json
+security-audit*.md
+/audit/
+/tianguis-audit/
+/scrub/
+/carryover/
