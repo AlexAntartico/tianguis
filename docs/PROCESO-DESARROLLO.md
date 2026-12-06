@@ -3,7 +3,7 @@
 > **Audiencia:** técnica. **Alcance:** el proceso de desarrollo del proyecto
 > tianguis, tal como está definido en `AGENTS.md` y `docs/ARCHITECTURE.md`, y
 > tal como quedó registrado en `docs/phases/` al cierre de la Fase 2.
-> Este documento describe hechos y reglas vigentes; no evalúa su eficacia.
+> La sección 4 registra también las revisiones posteriores del inventario y de los roles.
 
 ## 1. Contexto mínimo
 
@@ -20,6 +20,64 @@ documentos declarados fuente de verdad:
 
 Si ambos contradicen, gana la arquitectura y se corrige `AGENTS.md` en el mismo
 merge request.
+
+### 1.1 Tech stack
+
+El stack es fijo por regla de proceso (`AGENTS.md` §3): no se cambia sin
+decisión escrita en el reporte de fase. Versiones mínimas según
+`pyproject.toml` (`requires-python = ">=3.12"`).
+
+**Servidor / producto** (`src/tianguis/`):
+
+| Pieza | Dependencia | Uso |
+|---|---|---|
+| Lenguaje | Python 3.12 | |
+| MCP | `mcp>=1.30,<2` (SDK oficial, FastMCP) | Transporte Streamable HTTP |
+| Servidor ASGI | `uvicorn>=0.32` | Expone el Streamable HTTP (`serve.py`) |
+| Validación | `pydantic>=2.9`, `pydantic-settings>=2.5` | Esquemas de herramientas y atributos; settings con prefijo `TIANGUIS_` |
+| Logs | `structlog>=24.1` | Logs estructurados (`logging.py`) |
+| Seed de taxonomía | `pyyaml>=6.0`, `jsonschema>=4.23` | Carga de `seeds/taxonomy.yaml` y validación de `attr_schema` |
+
+**Datos:**
+
+| Pieza | Versión | Uso |
+|---|---|---|
+| PostgreSQL | 16, imagen `pgvector/pgvector:pg16` | Fuente de verdad; 5 tablas, JSONB, `vector` para embeddings (dimensión a fijar en Fase 4) |
+| pgvector | `pgvector>=0.3.6` | Búsqueda semántica de `search_categories` |
+| ORM / acceso | `sqlalchemy[asyncio]>=2.0.36` + `asyncpg>=0.30` | Sesiones y repositorios async |
+| Migraciones | `alembic>=1.14` | Revisiones versionadas (`migrations/versions/`) |
+| Redis | 7, imagen `redis:7-alpine`; cliente `redis>=5.2` | Caché de taxonomía, rate limit (ZSET + script Lua), Streams como cola |
+| PgBouncer | `edoburu/pgbouncer:v1.26.1-p0` | Pool de conexiones en modo transaction (puerto 6432 del host) |
+
+**Calidad y pruebas** (extra `dev`, `pip install -e ".[dev]"`):
+
+| Pieza | Versión | Configuración |
+|---|---|---|
+| Linter/formatter | `ruff>=0.8` | line-length 100, target py312; reglas `E,F,W,I,B,UP,S,ASYNC,RUF,SIM` |
+| Tipos | `mypy>=1.13` | `strict = true` sobre `src/`, plugin de pydantic |
+| Tests | `pytest>=8.3`, `pytest-asyncio>=0.24` | `asyncio_mode = auto`, `--strict-markers`; marcadores `unit`, `integration`, `regression`, `security`, `load` |
+| Cobertura | `pytest-cov>=6.0` | `fail_under = 80`, branch coverage |
+| Snapshots | `syrupy>=4.7` | Dorados de regresión (`tests/regression/__snapshots__/`) |
+| Contenedores de prueba | `testcontainers[postgres,redis]>=4.8` | Postgres/Redis reales en integration; sin runtime → skip (con `TIANGUIS_REQUIRE_CONTAINERS=1` falla) |
+| Pre-commit | `pre-commit>=4.0` | Hooks locales: `ruff check --fix`, `ruff format`, `mypy src` |
+
+**Infraestructura y CI:**
+
+- Docker Compose (`docker-compose.yml`): `postgres`, `redis` y `pgbouncer`
+  con healthchecks, puertos publicados solo en 127.0.0.1.
+- GitLab CI (`.gitlab-ci.yml`): stages `lint, test, security, build, publish`.
+  Jobs obligatorios: `lint` (`make lint`), `test` (`make test` con
+  `docker:dind` para testcontainers, publica `coverage.xml`) y `check-leaks`
+  (bloquea rutas absolutas, usuarios, UUID u otros identificadores locales;
+  excepciones en `.leakignore`). Incluye templates de SAST y detección de
+  secretos; publicación a PyPI por tag (`twine`).
+- Build del paquete: `hatchling`.
+- LLMs del sistema (previstos, no integrados aún): Jev como filtro de prompt
+  injection y DeepSeek Flash como clasificador y segundo juez — clientes en
+  `src/tianguis/llm/` como esqueleto hasta la Fase 3.
+- Observabilidad y carga (previstos): OpenTelemetry + Prometheus/Grafana y
+  k6/Locust aparecen en `ARCHITECTURE.md` §7 para fases 5–6; hoy solo
+  `structlog` está en el repo.
 
 ## 2. Unidad de trabajo: la fase
 
@@ -153,12 +211,38 @@ snapshots, cobertura 100%). El detalle está en §7.
 
 ### 4.1 Herramientas de delegación configuradas
 
-| Herramienta (`Call`) | Proveedor | Modelo | Effort |
+#### Registro previo al ajuste del 17 de noviembre de 2026
+
+La tabla anterior a esta revisión documentaba las siguientes rutas. La fecha
+corresponde al cotejo con el perfil web de DSH. La fecha en que cambió cada
+ruta en la máquina es desconocida.
+
+| Herramienta | Proveedor documentado | Modelo documentado | Esfuerzo documentado |
 |---|---|---|---|
-| `ask_pro` | `deepseek-official` | `deepseek-v4-pro` | high |
+| `ask_glm53` | `deepinfra` | `zai-org/GLM-5.3` | high |
 | `ask_kimik3` | `moonshotai` | `kimi-k3` | — |
 | `ask_mimo26pro` | `xiaomi-token-plan-sgp` | `mimo-v2.6-pro` | — |
-| `ask_glm53` | `deepinfra` | `zai-org/GLM-5.3` (GLM-5.3) | high |
+| `ask_pro` | `deepseek-official` | `deepseek-v4-pro` | high |
+
+La regla inicial asignaba a MiMo solo tareas cortas. En §9 de arquitectura
+quedó escrita como «Nada de tareas largas o abiertas: falla en esas».
+El comportamiento que motivó esta revisión fue el regreso a tareas ya
+cerradas, según la experiencia reportada por el responsable del proyecto.
+
+#### Inventario verificado el 17 de noviembre de 2026
+
+Fuente: las cuatro definiciones de `dsh-tool-subagent` en
+`$DSH_HOME/profiles/web/cordis.patch.yml`, con DSH `0.2.2-rc.1`.
+Todas usan `spawn`. El guion indica que la herramienta omite
+`reasoningEffort`. Se corrigieron las entradas de GLM y Kimi para que
+quien reproduzca una delegación seleccione la ruta configurada.
+
+| Herramienta (`toolName`) | Proveedor | Modelo | Esfuerzo configurado |
+|---|---|---|---|
+| `ask_pro` | `deepseek-official` | `deepseek-v4-pro` | high |
+| `ask_kimik3` | `moonshotai` | `kimi-k3.1-pro` | — |
+| `ask_mimo26pro` | `xiaomi-token-plan-sgp` | `mimo-v2.6-pro` | — |
+| `ask_glm53` | `zai` | `glm-5.3` | max |
 
 El orquestador de la sesión no se invoca como herramienta: es el agente que
 ejecuta el plan de fase y delega en las anteriores.
@@ -190,15 +274,53 @@ uno:
 |---|---|
 | GLM 5.3 (Z.ai) — `ask_glm53` | Constructor principal (fases 1–4, 6) |
 | DeepSeek Flash — orquestador | Boilerplate, tests unitarios, tareas mecánicas; orquestación |
-| MiMo 2.6 Pro — `ask_mimo26pro` | Solo tareas de código cortas y acotadas, con instrucciones y criterios de salida explícitos. La guía indica: "Nada de tareas largas o abiertas: falla en esas" |
-| Kimi K3 — `ask_kimik3` | Revisiones que requieren leer mucho código a la vez; pruebas de seguridad y carga (fase 5) |
+| MiMo 2.6 Pro — `ask_mimo26pro` | Cambios acotados con salida verificable. Un piloto de dos entregables permite evaluar continuidad entre encargos (§4.4). |
+| Kimi — `ask_kimik3` | Revisión que cruza código, contrato y pruebas. En Fase 1 también completó una matriz de pruebas que exigía esa lectura transversal. |
 | Codex | Verifica cada tarea contra criterios de aceptación y corre la suite |
 | Agente Loopez | Revisión de arquitectura, seguridad y prompts |
-| DeepSeek Pro — `ask_pro` | Fuera del flujo por ahora |
+| DeepSeek Pro — `ask_pro` | Fuera de la delegación ordinaria. Se usó por autorización puntual para verificar correcciones de Fase 1. |
 
 Regla de escalamiento (§9): cuando una tarea falla dos veces, se escala a
 GLM 5.3 si es de implementación, a Kimi K3 si requiere leer mucho código, y a
 Codex (manual) si es diagnóstico difícil o hay desacuerdo.
+
+### 4.4 Revisión del rol de MiMo
+
+**Fecha de la decisión:** 17 de noviembre de 2026.
+
+**Qué cambió en el modelo.** Xiaomi desplegó una revisión de
+`mimo-v2.6-pro` en su API el 25 de septiembre, con el mismo identificador.
+El equipo midió una reducción de llamadas idénticas dentro de un turno.
+Su métrica excluye lo que ocurre después de recibir una respuesta de la
+herramienta en otro turno. Por tanto, sigue abierta la pregunta de Tianguis:
+¿puede pasar al encargo B sin reabrir el encargo A?
+[Informe técnico de Xiaomi, 27 de septiembre](https://mimo.xiaomi.com/blog/mimo-v2-6-tool-call-repetition).
+
+**Qué se observó en Tianguis.** Dos sesiones de `ask_mimo26pro` posteriores
+al despliegue registraron la ruta de §4.1 y terminaron con estado
+`completed`. El 27 de octubre corrigió la distinción entre JSON `null` y SQL
+`NULL` al primer intento. El 28 entregó el codificador de cursores y sus
+pruebas. Cada sesión recibió un solo encargo. Los registros identifican la
+ruta y el modelo, pero no la revisión interna servida en Singapur.
+[Corrección P2a](phases/FASE-1-CORRECCIONES-REPORTE.md) ·
+[Encargo T3](phases/FASE-2-PLAN.md).
+
+**Decisión operativa.** MiMo conserva los cambios acotados y pasa a ser
+candidato a un piloto de continuidad. La evidencia respalda esas tareas
+cortas y justifica probar el siguiente nivel. GLM conserva la implementación
+de módulos. La revisión de varias piezas sigue en Kimi y la verificación de
+fase en Codex. [Asignación por fase](ARCHITECTURE.md#9-fases-y-asignación-de-modelos).
+
+**Cómo decidir la siguiente ampliación.** En una copia de trabajo, asignar a
+MiMo dos cambios independientes de alcance conocido. Por ejemplo, A añade un
+caso de prueba y B añade otro en un archivo distinto. Verificar A, guardar su
+diff y dar B **al mismo subagente** después de comunicarle que A está cerrado.
+El orquestador compara el diff y la traza de herramientas. El piloto pasa si
+B cumple sus pruebas, A conserva su contenido y MiMo termina sin volver a
+trabajar en A por iniciativa propia. Si regresa a A, registrar el paso y
+mantener una tarea por sesión. Si pasa, probar el mismo alcance en una
+tarea real comparable. Anotar el resultado, la fecha, la ruta y la versión de
+DSH en el reporte de la fase.
 
 ## 5. Protocolo de delegación
 
@@ -336,8 +458,11 @@ Checklist de `AGENTS.md` §10:
 
 - `AGENTS.md` (§4 comandos, §6 reglas, §7 política de pruebas, §10 definición
   de terminado).
-- `docs/ARCHITECTURE.md` (§4 contrato MCP, §5 modelo de datos, §9 fases y
-  asignación de modelos).
+- `docs/ARCHITECTURE.md` (§4 contrato MCP, §5 modelo de datos, §7 stack, §9
+  fases y asignación de modelos).
+- `pyproject.toml` (dependencias, ruff, mypy, pytest, cobertura),
+  `docker-compose.yml` (servicios e imágenes), `.gitlab-ci.yml` (pipeline) y
+  `.pre-commit-config.yaml` (hooks locales), citados en §1.1.
 - `docs/phases/`: `FASE-0-*`, `FASE-1-*`, `FASE-2-*`, `SCHEMA-UNIQUENESS-*` y
   `docs/phases/evidence/`.
 - `docs/phases/FASE-2-PLAN.md` (decisiones de diseño D1–D5 citadas en §3.2).

@@ -164,7 +164,7 @@ Rol de cada modelo:
 - **GLM 5.3 (Z.ai):** constructor principal, mejor relación calidad/precio para código.
 - **DeepSeek Flash:** boilerplate, tests unitarios, tareas mecánicas; aprovecha horario fuera de pico.
 - **DeepSeek Flash (V4.1-Flash-1017):** orquestador y más carga de código de la planeada; rinde mejor de lo esperado.
-- **MiMo 2.6 Pro:** solo tareas de código cortas y bien acotadas, con instrucciones claras y criterios de salida explícitos (archivos exactos, tests que deben pasar, cuándo detenerse). Nada de tareas largas o abiertas: falla en esas. Recordar `reasoning_content` en turnos con herramientas.
+- **MiMo 2.6 Pro:** cambios acotados con archivos, pruebas y criterio de salida explícitos. Puede ensayarse una secuencia de dos encargos en la misma sesión según el [piloto de continuidad y su criterio de aceptación](PROCESO-DESARROLLO.md#44-revisión-del-rol-de-mimo). Recordar `reasoning_content` en turnos con herramientas.
 - **DeepSeek Pro (`ask_pro`):** fuera del flujo por ahora.
 - **Escalamiento cuando algo falla dos veces:** GLM 5.3 si es implementación, Kimi K3 si requiere leer mucho código, Codex (manual) si es diagnóstico difícil o desacuerdo.
 - **Kimi K3:** revisiones que requieren leer mucho código a la vez.
