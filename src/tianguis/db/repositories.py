@@ -16,7 +16,7 @@ from typing import Any, Final
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tianguis.domain.models import Ad, Agent, Category
+from tianguis.domain.models import Ad, Agent, Category, ModerationLog
 
 #: Límite máximo de resultados por página de ``AdsRepository.search``.
 MAX_SEARCH_LIMIT: Final[int] = 25
@@ -124,6 +124,13 @@ class AdsRepository:
             Ad.id == ad_id,
             or_(Ad.status == "live", Ad.agent_id == viewer_id),
         )
+        result = await self._session.execute(stmt)
+        ad: Ad | None = result.scalars().first()
+        return ad
+
+    async def get_for_update(self, ad_id: uuid.UUID) -> Ad | None:
+        """Bloquea la fila del anuncio con ``FOR UPDATE`` para escritura atómica del worker."""
+        stmt = select(Ad).where(Ad.id == ad_id).with_for_update()
         result = await self._session.execute(stmt)
         ad: Ad | None = result.scalars().first()
         return ad
@@ -280,3 +287,57 @@ class AgentsRepository:
         await self._session.flush()
         await self._session.refresh(agent)
         return agent
+
+
+class ModerationLogRepository:
+    """Escritura y consulta de decisiones de moderación (auditoría e idempotencia)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def record(
+        self,
+        *,
+        object_type: str,
+        object_id: uuid.UUID,
+        ad_id: uuid.UUID | None,
+        stage: str,
+        verdict: str,
+        confidence: float,
+        model: str,
+        latency_ms: int,
+        event_id: str | None = None,
+        suggested_subcat: str | None = None,
+    ) -> ModerationLog:
+        """Inserta una decisión de etapa en ``moderation_log`` (sin hacer commit)."""
+        entry = ModerationLog(
+            object_type=object_type,
+            object_id=object_id,
+            ad_id=ad_id,
+            stage=stage,
+            verdict=verdict,
+            confidence=confidence,
+            model=model,
+            latency_ms=latency_ms,
+            event_id=event_id,
+            suggested_subcat=suggested_subcat,
+        )
+        self._session.add(entry)
+        await self._session.flush()
+        return entry
+
+    async def has_event_decision(self, event_id: str) -> bool:
+        """Indica si ``event_id`` ya registró decisiones previas (guard de idempotencia)."""
+        stmt = select(ModerationLog.id).where(ModerationLog.event_id == event_id).limit(1)
+        result = await self._session.execute(stmt)
+        return result.scalars().first() is not None
+
+    async def list_for_ad(self, ad_id: uuid.UUID) -> list[ModerationLog]:
+        """Devuelve todas las entradas de auditoría de un anuncio en orden cronológico."""
+        stmt = (
+            select(ModerationLog)
+            .where(ModerationLog.ad_id == ad_id)
+            .order_by(ModerationLog.created_at.asc(), ModerationLog.id.asc())
+        )
+        result = await self._session.execute(stmt)
+        return list(result.scalars().all())

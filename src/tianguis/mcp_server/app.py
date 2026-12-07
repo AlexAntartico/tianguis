@@ -28,6 +28,7 @@ from tianguis.logging import configure_logging
 from tianguis.mcp_server.auth import AuthService, BearerAuthMiddleware
 from tianguis.mcp_server.ratelimit import SlidingWindowRateLimiter
 from tianguis.mcp_server.tools import ToolServices, register_tools
+from tianguis.workers.queue import RedisAdEventQueue
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,12 +60,19 @@ def build_server(settings: Settings) -> ServerComponents:
         max_calls=settings.rate_limit_max,
         window_seconds=settings.rate_limit_window_seconds,
     )
+    event_publisher = RedisAdEventQueue(
+        redis,
+        stream=settings.moderation_stream,
+        group=settings.moderation_consumer_group,
+        dlq_stream=settings.moderation_dlq_stream,
+    )
     tools_services = ToolServices(
         settings=settings,
         sessionmaker=sessionmaker,
         redis=redis,
         cache=cache,
         rate_limiter=rate_limiter,
+        event_publisher=event_publisher,
     )
     app = FastMCP(
         name=settings.app_name,

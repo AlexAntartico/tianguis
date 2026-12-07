@@ -17,6 +17,7 @@ from tianguis.mcp_server.errors import (
     INVALID_SUBCAT,
     NOT_FOUND,
     RATE_LIMITED,
+    REJECTED_INJECTION,
     SCHEMA_VIOLATION,
     UNAUTHORIZED,
     TianguisError,
@@ -65,6 +66,7 @@ def test_error_payload__constants_are_stable() -> None:
     assert FORBIDDEN == "FORBIDDEN"
     assert INTERNAL == "INTERNAL"
     assert UNAUTHORIZED == "UNAUTHORIZED"
+    assert REJECTED_INJECTION == "REJECTED_INJECTION"
 
 
 def test_tianguis_error__message_is_compact_json_of_payload() -> None:

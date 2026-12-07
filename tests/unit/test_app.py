@@ -82,8 +82,14 @@ def test_build_server__wires_cache_ttl_and_pepper_from_settings() -> None:
 
 
 def test_build_server__components_are_the_services_of_tools() -> None:
-    """ToolServices reúne settings, sessionmaker, redis, caché y rate limiter."""
-    settings = _settings()
+    """ToolServices reúne settings, sessionmaker, redis, caché, rate limiter y cola."""
+    from tianguis.workers.queue import RedisAdEventQueue
+
+    settings = _settings(
+        moderation_stream="custom:ads:events",
+        moderation_consumer_group="custom-group",
+        moderation_dlq_stream="custom:ads:dlq",
+    )
     components = build_server(settings)
 
     services = components.tools_services
@@ -91,6 +97,10 @@ def test_build_server__components_are_the_services_of_tools() -> None:
     assert services.sessionmaker is components.sessionmaker
     assert services.redis is components.redis
     assert services.cache._redis is components.redis
+    assert isinstance(services.event_publisher, RedisAdEventQueue)
+    assert services.event_publisher.stream == "custom:ads:events"
+    assert services.event_publisher.group == "custom-group"
+    assert services.event_publisher.dlq_stream == "custom:ads:dlq"
     assert components.app.name == settings.app_name
 
 

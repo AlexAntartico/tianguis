@@ -475,3 +475,71 @@ async def test_agentsrepository_create__happy_edges_and_errors() -> None:
     assert len(failing.added) == 1  # la fila se añadió antes del flush
     assert failing.flush_calls == 1
     assert failing.refreshed == []  # el refresh nunca llegó
+
+
+# --- Fase 3: AdsRepository.get_for_update y ModerationLogRepository ---------------
+
+
+class _FirstScalars(_FakeScalars):
+    def first(self) -> Any:
+        return self._items[0] if self._items else None
+
+
+class _FirstResult(_FakeResult):
+    def scalars(self) -> _FirstScalars:
+        return _FirstScalars(self._items)
+
+
+async def test_ads_get_for_update__emits_for_update_clause() -> None:
+    ad_id = uuid.uuid4()
+    ad = Ad(id=ad_id)
+    session = _FakeSession(execute_results=[_FirstResult([ad])])
+
+    result = await AdsRepository(session).get_for_update(ad_id)  # type: ignore[arg-type]
+
+    assert result is ad
+    sql = _compiled(session.executed[0])
+    assert "FOR UPDATE" in sql
+
+
+async def test_moderation_log_repository__record_has_event_and_list() -> None:
+    from tianguis.db.repositories import ModerationLogRepository
+    from tianguis.domain.models import ModerationLog
+
+    ad_id = uuid.uuid4()
+    existing_entry = ModerationLog(
+        object_type="ad",
+        object_id=ad_id,
+        ad_id=ad_id,
+        stage="jev_injection",
+        verdict="allow",
+        confidence=0.98,
+        model="jev-guard-v1",
+        latency_ms=12,
+        event_id="1700-0",
+    )
+    session = _FakeSession(
+        execute_results=[
+            _FirstResult([uuid.uuid4()]),
+            _FirstResult([]),
+            _FirstResult([existing_entry]),
+        ]
+    )
+    repo = ModerationLogRepository(session)  # type: ignore[arg-type]
+
+    recorded = await repo.record(
+        object_type="ad",
+        object_id=ad_id,
+        ad_id=ad_id,
+        stage="jev_injection",
+        verdict="allow",
+        confidence=0.98,
+        model="jev-guard-v1",
+        latency_ms=12,
+        event_id="1700-0",
+    )
+    assert isinstance(recorded, ModerationLog)
+    assert session.flush_calls == 1
+    assert await repo.has_event_decision("1700-0") is True
+    assert await repo.has_event_decision("1700-9") is False
+    assert await repo.list_for_ad(ad_id) == [existing_entry]

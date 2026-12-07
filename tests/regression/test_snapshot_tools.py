@@ -250,6 +250,18 @@ def _ad(number: int, **overrides: Any) -> Ad:
     return Ad(**values)
 
 
+class FakeEventPublisher:
+    def __init__(self) -> None:
+        self.events: list[dict[str, Any]] = []
+
+    async def publish_ad_created(
+        self, *, ad_id: uuid.UUID, subcat: str, agent_id: uuid.UUID
+    ) -> str:
+        msg_id = f"1700000000000-{len(self.events)}"
+        self.events.append({"id": msg_id, "ad_id": ad_id, "subcat": subcat, "agent_id": agent_id})
+        return msg_id
+
+
 def _services(session: FakeSession, *, limiter: StubRateLimiter | None = None) -> ToolServices:
     settings = Settings(_env_file=None, cursor_signing_key=SecretStr(CURSOR_KEY))
     maker = FakeSessionMaker(session)
@@ -259,6 +271,7 @@ def _services(session: FakeSession, *, limiter: StubRateLimiter | None = None) -
         redis=FakeRedis(),  # type: ignore[arg-type]
         cache=TaxonomyCache(FakeRedis(), maker, ttl_seconds=300),  # type: ignore[arg-type]
         rate_limiter=limiter or StubRateLimiter(),  # type: ignore[arg-type]
+        event_publisher=FakeEventPublisher(),
     )
 
 

@@ -297,12 +297,27 @@ def _settings(**overrides: Any) -> Settings:
     return Settings(_env_file=None, **values)
 
 
+class FakeEventPublisher:
+    """Doble de ``AdEventPublisher`` que registra los eventos ``ad.created`` emitidos."""
+
+    def __init__(self) -> None:
+        self.events: list[dict[str, Any]] = []
+
+    async def publish_ad_created(
+        self, *, ad_id: uuid.UUID, subcat: str, agent_id: uuid.UUID
+    ) -> str:
+        msg_id = f"1700000000000-{len(self.events)}"
+        self.events.append({"id": msg_id, "ad_id": ad_id, "subcat": subcat, "agent_id": agent_id})
+        return msg_id
+
+
 def _services(
     session: FakeSession,
     *,
     limiter: StubRateLimiter | None = None,
     settings: Settings | None = None,
     redis: FakeRedis | None = None,
+    event_publisher: FakeEventPublisher | None = None,
 ) -> ToolServices:
     resolved = settings if settings is not None else _settings()
     maker = FakeSessionMaker(session)
@@ -316,6 +331,7 @@ def _services(
             ttl_seconds=300,  # type: ignore[arg-type]
         ),
         rate_limiter=limiter or StubRateLimiter(),  # type: ignore[arg-type]
+        event_publisher=event_publisher or FakeEventPublisher(),
     )
 
 
@@ -574,6 +590,12 @@ async def test_post_ad_impl__happy_path_creates_pending_ad() -> None:
     assert ad.currency == "MXN"
     assert ad.attributes == {"ram": 16}
     assert payload["ad_id"] == str(ad.id)
+    assert isinstance(services.event_publisher, FakeEventPublisher)
+    assert len(services.event_publisher.events) == 1
+    ev = services.event_publisher.events[0]
+    assert ev["ad_id"] == ad.id
+    assert ev["subcat"] == "CMP:LAP"
+    assert ev["agent_id"] == AGENT_ID
 
 
 async def test_post_ad_impl__malformed_subcat_raises_invalid_subcat() -> None:

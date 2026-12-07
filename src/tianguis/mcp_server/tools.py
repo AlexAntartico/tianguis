@@ -66,6 +66,7 @@ from tianguis.mcp_server.errors import (
     TianguisError,
 )
 from tianguis.mcp_server.ratelimit import SlidingWindowRateLimiter
+from tianguis.workers.queue import AdEventPublisher
 
 #: Canal de log de las herramientas (eventos ``tool_call``; ver D8).
 _TOOLS_LOGGER: Final[str] = "tianguis.tools"
@@ -92,6 +93,7 @@ class ToolServices:
     redis: Redis  # solo para limpiar en pruebas; no lo uses en las herramientas
     cache: TaxonomyCache
     rate_limiter: SlidingWindowRateLimiter
+    event_publisher: AdEventPublisher
 
 
 # --- Serialización (plan D6) -----------------------------------------------------
@@ -442,6 +444,11 @@ async def post_ad_impl(
                 location=clean_location,
             )
             await session.commit()
+        await services.event_publisher.publish_ad_created(
+            ad_id=ad.id,
+            subcat=ad.subcat_code,
+            agent_id=agent.agent_id,
+        )
     except TianguisError as exc:
         _log_error("post_ad", agent, exc.code)
         raise
