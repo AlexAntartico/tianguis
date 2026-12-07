@@ -240,3 +240,73 @@ async def test_post_ad_search_ads__nul_inputs_over_http(
         ):
             assert failed
             assert payload == {"error": {"code": "INTERNAL", "detail": "internal error"}}
+
+
+async def test_post_ad__unicode_sanitization_and_nfkc_over_http(
+    seeded_services: tuple[str, str],  # noqa: F811
+) -> None:
+    """F-04: post_ad normaliza NFKC y rechaza Cc/Cf/Tags sobre HTTP real y Postgres."""
+    settings = _settings(*seeded_services)
+    async with _server(settings) as running:
+        components = running.components
+        assert components is not None
+        token, _ = await _create_agent(components.sessionmaker, settings, "unicode-boundary")
+        valid = {
+            "subcat": "CMP:LAP",
+            "title": "Laptop seminueva",
+            "body": "Buen estado",
+            "attributes": {"brand": "Lenovo", "condition": "usado"},
+        }
+        async with components.sessionmaker() as db:
+            before = await db.scalar(text("SELECT count(*) FROM ads"))
+
+        rejected_cases = [
+            valid | {"title": "Laptop\x1b[31mrojo"},
+            valid | {"body": "Cuerpo\rcon CR"},
+            valid | {"location": "CDMX\u202eoculto"},
+            valid | {"title": "Laptop\u2066bidi"},
+            valid | {"body": "Texto\u200bzero-width"},
+            valid | {"body": "Etiqueta\U000e0041tag"},
+            valid | {"attributes": {"brand": "Len\u200bovo", "condition": "usado"}},
+            valid | {"attributes": {"brand\u202e": "Lenovo", "condition": "usado"}},
+            valid | {"attributes": {"brand": "A", "\uff42rand": "B", "condition": "usado"}},
+        ]
+        for args in rejected_cases:
+            async with _mcp_call(running.base_url, token, "post_ad", args) as (failed, payload):
+                assert failed is True, args
+                assert payload["error"]["code"] == "SCHEMA_VIOLATION"
+        async with components.sessionmaker() as db:
+            assert await db.scalar(text("SELECT count(*) FROM ads")) == before
+
+        # Texto español descompuesto + fullwidth + acentos + emoji + \n\t se normaliza NFKC.
+        async with _mcp_call(
+            running.base_url,
+            token,
+            "post_ad",
+            {
+                "subcat": "CMP:LAP",
+                "title": "Laptop \uff2c\uff45novo en Me\u0301xico 💻",
+                "body": "Línea 1 con ñ y acentos áéíóúü\n\tLínea 2 🙂",
+                "location": "Ciudad de Me\u0301xico",
+                "attributes": {
+                    "\uff42rand": "Le\u0301novo",
+                    "condition": "\uff55sado",
+                    "ram_gb": 16,
+                },
+            },
+        ) as (failed, payload):
+            assert failed is False, payload
+            ad_id = payload["ad_id"]
+
+        async with _mcp_call(running.base_url, token, "get_ad", {"ad_id": ad_id}) as (
+            failed,
+            payload,
+        ):
+            assert failed is False, payload
+            assert payload["untrusted_text"] == {
+                "title": "Laptop Lenovo en México 💻",
+                "body": "Línea 1 con ñ y acentos áéíóúü\n\tLínea 2 🙂",
+                "location": "Ciudad de México",
+                "attributes": {"brand": "Lénovo", "condition": "usado"},
+            }
+            assert payload["attributes"] == {"ram_gb": 16}

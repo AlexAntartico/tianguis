@@ -140,3 +140,78 @@ async def test_search_ads_impl__database_failure_remains_internal_golden() -> No
     with _current_agent(), pytest.raises(TianguisError) as caught:
         await app._tool_manager._tools["search_ads"].run({"subcat": "CMP:LAP"})
     assert caught.value.payload == {"error": {"code": "INTERNAL", "detail": "internal error"}}
+
+
+async def test_post_ad__unicode_sanitization_f04_golden() -> None:
+    """F-04: dorado de errores Cc/Cf/Tags/colisión NFKC y normalización en post_ad."""
+    from mcp.server.fastmcp import FastMCP
+
+    from tests.unit.test_tools import FakeSession, _category, _current_agent, _services
+    from tianguis.domain.sanitize import sanitize_json_strings, sanitize_text
+    from tianguis.mcp_server.tools import register_tools
+
+    schema = {
+        "type": "object",
+        "properties": {"brand": {"type": "string"}, "condition": {"type": "string"}},
+        "required": ["brand", "condition"],
+        "additionalProperties": False,
+    }
+    db = FakeSession(categories=[_category("CMP:LAP", "CMP", attr_schema=schema)])
+    app = FastMCP("unicode-f04-regression")
+    register_tools(app, _services(db))
+    valid = {
+        "subcat": "CMP:LAP",
+        "title": "Laptop",
+        "body": "Cuerpo",
+        "attributes": {"brand": "Lenovo", "condition": "usado"},
+    }
+
+    bad_cases = [
+        valid | {"title": "bad\x1b"},
+        valid | {"body": "bad\u202e"},
+        valid | {"location": "bad\u200b"},
+        valid | {"body": "bad\U000e0041"},
+        valid | {"attributes": {"brand": "A", "\uff42rand": "B", "condition": "usado"}},
+    ]
+    observed_errors = []
+    with _current_agent():
+        for arguments in bad_cases:
+            with pytest.raises(TianguisError) as caught:
+                await app._tool_manager._tools["post_ad"].run(arguments)
+            observed_errors.append(caught.value.payload)
+
+    assert observed_errors == [
+        {
+            "error": {
+                "code": "SCHEMA_VIOLATION",
+                "detail": "text contains forbidden Unicode control characters",
+            }
+        },
+        {
+            "error": {
+                "code": "SCHEMA_VIOLATION",
+                "detail": "text contains forbidden Unicode format characters",
+            }
+        },
+        {
+            "error": {
+                "code": "SCHEMA_VIOLATION",
+                "detail": "text contains forbidden Unicode format characters",
+            }
+        },
+        {
+            "error": {
+                "code": "SCHEMA_VIOLATION",
+                "detail": "text contains forbidden Unicode tag characters",
+            }
+        },
+        {
+            "error": {
+                "code": "SCHEMA_VIOLATION",
+                "detail": "duplicate key after Unicode normalization",
+            }
+        },
+    ]
+    assert db.added == []
+    assert sanitize_text("Cafe\u0301 \uff21\uff22 🙂\n\t") == "Café AB 🙂\n\t"
+    assert sanitize_json_strings({"\uff42rand": "Me\u0301xico"}) == {"brand": "México"}

@@ -47,6 +47,11 @@ from tianguis.config import Settings
 from tianguis.db.cache import TaxonomyCache
 from tianguis.db.repositories import MAX_SEARCH_LIMIT, AdsRepository, TaxonomyRepository
 from tianguis.domain.models import Ad
+from tianguis.domain.sanitize import (
+    UnsafeUnicodeError,
+    sanitize_json_strings,
+    sanitize_text,
+)
 from tianguis.domain.taxonomy import InvalidTaxonomyKey, validate_category, validate_subcat
 from tianguis.mcp_server.auth import AgentAuth, require_agent
 from tianguis.mcp_server.cursors import CursorError, decode_cursor, encode_cursor
@@ -255,11 +260,11 @@ def _validate_post_input(
     price: Any,
     currency: Any,
     location: Any,
-) -> None:
-    """Validación de entrada de ``post_ad`` → ``SCHEMA_VIOLATION`` con detail corto."""
-    if not isinstance(title, str) or not 1 <= len(title) <= 200:
+) -> tuple[str, str, str | None]:
+    """Validación y saneamiento Unicode NFKC de ``post_ad`` (F-04) → ``SCHEMA_VIOLATION``."""
+    if not isinstance(title, str):
         raise TianguisError(SCHEMA_VIOLATION, "title must be a string of 1..200 characters")
-    if not isinstance(body, str) or not 1 <= len(body) <= 5000:
+    if not isinstance(body, str):
         raise TianguisError(SCHEMA_VIOLATION, "body must be a string of 1..5000 characters")
     if not isinstance(attributes, dict):
         raise TianguisError(SCHEMA_VIOLATION, "attributes must be an object")
@@ -278,9 +283,21 @@ def _validate_post_input(
         not isinstance(currency, str) or not _CURRENCY_RE.fullmatch(currency)
     ):
         raise TianguisError(SCHEMA_VIOLATION, "currency must be 3 uppercase letters")
-    if location is not None and (not isinstance(location, str) or not 1 <= len(location) <= 200):
+    if location is not None and not isinstance(location, str):
         raise TianguisError(SCHEMA_VIOLATION, "location must be a string of 1..200 characters")
-    _validate_no_nul([title, body, location])
+    try:
+        clean_title = sanitize_text(title)
+        clean_body = sanitize_text(body)
+        clean_location = None if location is None else sanitize_text(location)
+    except UnsafeUnicodeError as exc:
+        raise TianguisError(SCHEMA_VIOLATION, exc.detail) from None
+    if not 1 <= len(clean_title) <= 200:
+        raise TianguisError(SCHEMA_VIOLATION, "title must be a string of 1..200 characters")
+    if not 1 <= len(clean_body) <= 5000:
+        raise TianguisError(SCHEMA_VIOLATION, "body must be a string of 1..5000 characters")
+    if clean_location is not None and not 1 <= len(clean_location) <= 200:
+        raise TianguisError(SCHEMA_VIOLATION, "location must be a string of 1..200 characters")
+    return clean_title, clean_body, clean_location
 
 
 def _attr_error_key(
@@ -333,8 +350,8 @@ def _attr_error_message(error: JsonValidationError) -> str:
     return "invalid value"
 
 
-def _validate_attributes(attributes: dict[str, Any], schema: dict[str, Any]) -> None:
-    """``attributes`` contra ``attr_schema`` (JSON Schema); error → ``SCHEMA_VIOLATION``.
+def _validate_attributes(attributes: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
+    """Sanea Unicode NFKC (F-04) y valida ``attributes`` contra ``attr_schema``.
 
     El detail sigue ``attribute '{clave}': {mensaje}`` con la primera ruta
     que falla, truncado a 200 caracteres. Plan D17: la clave se santiza
@@ -343,12 +360,15 @@ def _validate_attributes(attributes: dict[str, Any], schema: dict[str, Any]) -> 
     validador (p. ej. ``attribute 'ram_gb': expected integer``); NUNCA se
     usa ``error.message`` porque ecoaría el valor externo.
     """
-    _validate_no_nul(attributes)
+    try:
+        cleaned: dict[str, Any] = sanitize_json_strings(attributes)
+    except UnsafeUnicodeError as exc:
+        raise TianguisError(SCHEMA_VIOLATION, exc.detail) from None
     validator = Draft202012Validator(schema)
-    error = next(validator.iter_errors(attributes), None)
+    error = next(validator.iter_errors(cleaned), None)
     if error is None:
-        return
-    key = _attr_error_key(error, attributes, schema)
+        return cleaned
+    key = _attr_error_key(error, cleaned, schema)
     detail = f"attribute '{key}': {_attr_error_message(error)}"[:_DETAIL_MAX_LEN]
     raise TianguisError(SCHEMA_VIOLATION, detail)
 
@@ -402,7 +422,7 @@ async def post_ad_impl(
                 raise TianguisError(INVALID_SUBCAT, "not a subcategory")
             if category.attr_schema is None:
                 raise TianguisError(SCHEMA_VIOLATION, "subcategory has no attr_schema")
-            _validate_post_input(
+            clean_title, clean_body, clean_location = _validate_post_input(
                 title=title,
                 body=body,
                 attributes=attributes,
@@ -410,16 +430,16 @@ async def post_ad_impl(
                 currency=currency,
                 location=location,
             )
-            _validate_attributes(attributes, category.attr_schema)
+            clean_attributes = _validate_attributes(attributes, category.attr_schema)
             ad = await AdsRepository(session).create(
                 agent_id=agent.agent_id,
                 subcat_code=subcat,
-                title=title,
-                body=body,
-                attributes=attributes,
+                title=clean_title,
+                body=clean_body,
+                attributes=clean_attributes,
                 price=None if price is None else Decimal(str(price)),
                 currency=currency,
-                location=location,
+                location=clean_location,
             )
             await session.commit()
     except TianguisError as exc:
