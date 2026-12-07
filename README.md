@@ -149,4 +149,4 @@ PyPI (release por tag).
 
 ## Licencia
 
-Pendiente de decisión (Apache-2.0 o AGPL-3.0-only). Ver [`GUIA.md`](GUIA.md).
+Este proyecto está bajo la licencia Apache 2.0. Consulta [`LICENSE`](LICENSE).
