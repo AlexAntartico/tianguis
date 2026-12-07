@@ -281,3 +281,68 @@ async def test_search__breaks_ties_by_id_descending(db_session: AsyncSession) ->
     ads, _ = await AdsRepository(db_session).search("CMP:LAP", limit=25)
 
     assert [ad.title for ad in ads] == ["tie-high", "tie-low", "older"]
+
+
+# --- AdsRepository.get_visible y search_visible (Fase 3: F-03 y reversión D5) ----
+
+
+async def test_get_visible__postgres_matrix_owner_vs_other(db_session: AsyncSession) -> None:
+    """F-03 en Postgres real: live público; dueño ve los 5 estados; otro solo live."""
+    from tianguis.domain.models import AD_STATUSES
+
+    await _seed_taxonomy(db_session)
+    await _seed_agent(db_session)
+    other_id = uuid.UUID("bbbbbbbb-cccc-4ddd-8eee-ffffffffffff")
+    db_session.add(Agent(id=other_id, token_hash="hash-other-vis", display_name="otro-agente"))
+    await db_session.flush()
+
+    by_status: dict[str, Ad] = {}
+    for index, status in enumerate(AD_STATUSES):
+        ad = Ad(
+            agent_id=AGENT_ID,
+            subcat_code="CMP:LAP",
+            title=f"vis-{status}",
+            body="cuerpo",
+            status=status,
+            created_at=BASE_TIME + timedelta(minutes=index),
+        )
+        db_session.add(ad)
+        by_status[status] = ad
+    await db_session.flush()
+
+    repo = AdsRepository(db_session)
+    for status, ad in by_status.items():
+        owner_view = await repo.get_visible(ad.id, AGENT_ID)
+        other_view = await repo.get_visible(ad.id, other_id)
+        assert owner_view is not None and owner_view.id == ad.id
+        if status == "live":
+            assert other_view is not None and other_view.id == ad.id
+        else:
+            assert other_view is None
+    assert await repo.get_visible(uuid.uuid4(), AGENT_ID) is None
+
+
+async def test_search_visible__postgres_returns_only_live_ads(db_session: AsyncSession) -> None:
+    """Reversión D5 en Postgres real: search_visible solo devuelve anuncios live."""
+    from tianguis.domain.models import AD_STATUSES
+
+    await _seed_taxonomy(db_session)
+    await _seed_agent(db_session)
+    for index, status in enumerate(AD_STATUSES):
+        db_session.add(
+            Ad(
+                agent_id=AGENT_ID,
+                subcat_code="CMP:LAP",
+                title=f"search-{status}",
+                body="cuerpo",
+                status=status,
+                created_at=BASE_TIME + timedelta(minutes=index),
+            )
+        )
+    await db_session.flush()
+
+    rows, next_pos = await AdsRepository(db_session).search_visible("CMP:LAP", limit=25)
+
+    assert [ad.title for ad in rows] == ["search-live"]
+    assert all(ad.status == "live" for ad in rows)
+    assert next_pos is None

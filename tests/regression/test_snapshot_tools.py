@@ -120,6 +120,9 @@ class _Scalars:
     def all(self) -> list[Any]:
         return self._items
 
+    def first(self) -> Any:
+        return self._items[0] if self._items else None
+
 
 class _Result:
     def __init__(self, items: list[Any]) -> None:
@@ -149,6 +152,16 @@ class FakeSession:
 
     async def execute(self, statement: Any) -> Any:
         self.executed.append(statement)
+        compiled = statement.compile()
+        sql = str(compiled)
+        if "FROM ads" in sql and "ads.id =" in sql and (self._ads or not self._execute_results):
+            params = compiled.params
+            ad_id = params.get("id_1")
+            viewer_id = params.get("agent_id_1")
+            found = self._ads.get(ad_id)
+            if found is not None and (found.status == "live" or found.agent_id == viewer_id):
+                return _Result([found])
+            return _Result([])
         if self._execute_results:
             result = self._execute_results.pop(0)
         else:

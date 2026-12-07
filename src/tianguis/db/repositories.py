@@ -113,6 +113,21 @@ class AdsRepository:
         """Devuelve el anuncio con id ``ad_id`` o ``None`` si no existe."""
         return await self._session.get(Ad, ad_id)
 
+    async def get_visible(self, ad_id: uuid.UUID, viewer_id: uuid.UUID) -> Ad | None:
+        """Devuelve el anuncio si está ``live`` o si pertenece a ``viewer_id`` (F-03).
+
+        Para anuncios en ``pending``, ``quarantine``, ``rejected`` o ``closed``
+        consultados por otro agente devuelve ``None``: la capa MCP responde
+        ``NOT_FOUND`` idéntico al de un anuncio inexistente (sin oráculo).
+        """
+        stmt = select(Ad).where(
+            Ad.id == ad_id,
+            or_(Ad.status == "live", Ad.agent_id == viewer_id),
+        )
+        result = await self._session.execute(stmt)
+        ad: Ad | None = result.scalars().first()
+        return ad
+
     async def search(
         self,
         subcat_code: str,
@@ -158,7 +173,7 @@ class AdsRepository:
         cursor: tuple[datetime, uuid.UUID] | None = None,
         filters: dict[str, Any] | None = None,
     ) -> tuple[list[Ad], tuple[datetime, uuid.UUID] | None]:
-        """Anuncios con status IN ('pending','live') de la subcategoría (D5).
+        """Anuncios públicos (solo ``status = 'live'``) de la subcategoría (reversión de D5).
 
         Keyset por (created_at DESC, id DESC). ``filters``: igualdad exacta por
         contención JSONB (Ad.attributes.contains(filters)) solo si es dict no vacío.
@@ -168,7 +183,7 @@ class AdsRepository:
         _validate_limit(limit)
         conditions: list[ColumnElement[bool]] = [
             Ad.subcat_code == subcat_code,
-            Ad.status.in_(("pending", "live")),
+            Ad.status == "live",
         ]
         if filters:
             conditions.append(Ad.attributes.contains(filters))

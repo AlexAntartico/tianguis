@@ -121,9 +121,12 @@ class _FakeScalars:
     def all(self) -> list[Any]:
         return self._items
 
+    def first(self) -> Any:
+        return self._items[0] if self._items else None
+
 
 class FakeResult:
-    """Doble de ``Result`` que solo soporta ``scalars().all()``."""
+    """Doble de ``Result`` que soporta ``scalars().all()`` y ``scalars().first()``."""
 
     def __init__(self, items: list[Any]) -> None:
         self._items = items
@@ -136,7 +139,8 @@ class FakeSession:
     """Stub de ``AsyncSession``: ``get`` por entidad + ``execute`` en cola.
 
     ``execute`` devuelve el siguiente resultado encolado; si la cola está
-    vacía devuelve las categorías del stub (lectura de la caché de taxonomía).
+    vacía resuelve consultas ``get_visible`` sobre ``self._ads`` (aplicando
+    ``status == 'live' or agent_id == viewer_id``) o devuelve ``self._categories``.
     ``refresh`` pobla los defaults de una fila nueva (id/created_at).
     """
 
@@ -159,6 +163,24 @@ class FakeSession:
 
     async def execute(self, statement: Any) -> Any:
         self.executed.append(statement)
+        compiled = statement.compile()
+        sql = str(compiled)
+        if "FROM ads" in sql and "ads.id =" in sql and not self._execute_results:
+            params = compiled.params
+            ad_id = params.get("id_1")
+            viewer_id = params.get("agent_id_1")
+            found = self._ads.get(ad_id)
+            if found is not None and (found.status == "live" or found.agent_id == viewer_id):
+                return FakeResult([found])
+            return FakeResult([])
+        if "FROM ads" in sql and "ads.id =" in sql and self._ads:
+            params = compiled.params
+            ad_id = params.get("id_1")
+            viewer_id = params.get("agent_id_1")
+            found = self._ads.get(ad_id)
+            if found is not None and (found.status == "live" or found.agent_id == viewer_id):
+                return FakeResult([found])
+            return FakeResult([])
         if self._execute_results:
             result = self._execute_results.pop(0)
         else:
@@ -1147,14 +1169,15 @@ async def test_all_tools__unauthorized_without_agent(impl: Any) -> None:
 
 
 async def test_search_visible__filters_subcat_and_visible_status_in_sql() -> None:
-    """La sentencia filtra subcategoría + status IN ('pending','live') con keyset DESC."""
+    """Reversión D5: filtra subcategoría + status = 'live' (no pending) con keyset DESC."""
     session = FakeSession(execute_results=[FakeResult([])])
     await AdsRepository(session).search_visible("CMP:LAP", limit=25)  # type: ignore[arg-type]
 
     (statement,) = session.executed
     sql = str(statement.compile(dialect=POSTGRES_DIALECT, compile_kwargs={"literal_binds": True}))
     assert "ads.subcat_code = 'CMP:LAP'" in sql
-    assert "IN ('pending', 'live')" in sql
+    assert "ads.status = 'live'" in sql
+    assert "'pending'" not in sql
     assert "ORDER BY ads.created_at DESC, ads.id DESC" in sql
     assert sql.rstrip().endswith("LIMIT 26")
 

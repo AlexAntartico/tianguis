@@ -341,6 +341,17 @@ async def test_search_ads__pagination_filters_and_visibility(
         )
         assert other_id not in expected_ids
 
+        # Reversión D5: mientras están pending, search_ads no los devuelve.
+        before_live = _ok_payload(await client.call_tool("search_ads", {"subcat": "CMP:DES"}))
+        assert before_live.get("ads", []) == []
+
+        # Simulamos aprobación a 'live' para probar paginación, filtros y cierre.
+        async with components.sessionmaker() as session, session.begin():
+            await session.execute(
+                text("UPDATE ads SET status = 'live' WHERE id = ANY(:ids)"),
+                {"ids": [uuid.UUID(ad_id) for ad_id in [*expected_ids, other_id]]},
+            )
+
         # Paginación COMPLETA con limit=2 recorriendo next_cursor.
         seen: list[str] = []
         cursor: str | None = None
@@ -352,7 +363,7 @@ async def test_search_ads__pagination_filters_and_visibility(
             payload = _ok_payload(await client.call_tool("search_ads", args))
             assert len(payload["ads"]) <= 2
             for ad in payload["ads"]:
-                assert ad["status"] in ("pending", "live")
+                assert ad["status"] == "live"
                 seen.append(ad["ad_id"])
             pages += 1
             cursor = payload.get("next_cursor")
@@ -718,6 +729,11 @@ async def test_post_search_get_my_ads__untrusted_boundary(
         ad_id = await _post_ad(
             client, "CMP:LAP", MRK_TITLE, MRK_BODY, attributes, location=MRK_LOCATION
         )
+        async with components.sessionmaker() as session, session.begin():
+            await session.execute(
+                text("UPDATE ads SET status = 'live' WHERE id = :ad_id"),
+                {"ad_id": uuid.UUID(ad_id)},
+            )
 
         search = _ok_payload(
             await client.call_tool("search_ads", {"subcat": "CMP:LAP", "limit": 25})

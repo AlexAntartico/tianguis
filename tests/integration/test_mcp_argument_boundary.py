@@ -214,6 +214,11 @@ async def test_post_ad_search_ads__nul_inputs_over_http(
                 "location": literal,
                 "attributes": attributes,
             }
+        async with components.sessionmaker() as db, db.begin():
+            await db.execute(
+                text("UPDATE ads SET status = 'live' WHERE id = CAST(:ad_id AS uuid)"),
+                {"ad_id": ad_id},
+            )
         for filters in [None, {}, attributes]:
             async with _mcp_call(
                 running.base_url,

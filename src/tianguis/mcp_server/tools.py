@@ -457,7 +457,7 @@ async def search_ads_impl(
     cursor: str | None = None,
     limit: int = 25,
 ) -> str:
-    """Herramienta ``search_ads``: anuncios visibles (pending/live) con paginación."""
+    """Herramienta ``search_ads``: anuncios públicos (solo ``live``) con paginación."""
     agent: AgentAuth | None = None
     try:
         agent = await _require_agent_and_rate(services)
@@ -491,6 +491,10 @@ async def search_ads_impl(
 async def get_ad_impl(services: ToolServices, *, ad_id: str) -> str:
     """Herramienta ``get_ad``: metadatos del anuncio + ``untrusted_text`` separado.
 
+    Visibilidad (F-03): solo anuncios ``live`` son públicos; el dueño ve los
+    suyos en cualquier estado. Un anuncio oculto devuelve ``NOT_FOUND`` byte por
+    byte idéntico a uno inexistente.
+
     Plan D16: los metadatos son escalares tipados generados/validados por el
     servidor (``ad_id``, ``subcat``, ``status``, ``price?``, ``currency?``,
     ``created_at`` y ``attributes`` SOLO con claves declaradas y valores int/float/bool);
@@ -502,7 +506,7 @@ async def get_ad_impl(services: ToolServices, *, ad_id: str) -> str:
         agent = await _require_agent_and_rate(services)
         parsed_id = _parse_ad_id(ad_id)
         async with services.sessionmaker() as session:
-            ad = await AdsRepository(session).get(parsed_id)
+            ad = await AdsRepository(session).get_visible(parsed_id, agent.agent_id)
             if ad is None:
                 raise TianguisError(NOT_FOUND, "ad not found")
             category = await TaxonomyRepository(session).get(ad.subcat_code)
@@ -731,10 +735,11 @@ def register_tools(app: FastMCP[Any], services: ToolServices) -> None:
         post_ad,
         name="post_ad",
         description=(
-            "Publica un anuncio en una subcategoría 'CAT:SUB'. Requiere title, body y "
-            "attributes que respeten el attr_schema de la subcategoría; price, "
-            "currency (3 letras mayúsculas) y location son opcionales. Devuelve "
-            "ad_id y status 'pending'."
+            "Publica un anuncio en una subcategoría 'CAT:SUB'. Normaliza Unicode "
+            "(NFKC), rechaza caracteres de control/formato/tags y valida title, body "
+            "y attributes contra el attr_schema; price, currency (3 letras mayúsculas) "
+            "y location son opcionales. Devuelve ad_id y status 'pending' (no público "
+            "hasta pasar moderación)."
         ),
     )
     _add_tool(
@@ -742,7 +747,7 @@ def register_tools(app: FastMCP[Any], services: ToolServices) -> None:
         search_ads,
         name="search_ads",
         description=(
-            "Busca anuncios visibles (pending o live) de una subcategoría 'CAT:SUB' "
+            "Busca anuncios públicos (solo status 'live') de una subcategoría 'CAT:SUB' "
             "con paginación por cursor firmado. 'filters' es igualdad exacta sobre "
             "claves de primer nivel de attributes; limit entre 1 y 25."
         ),
@@ -752,8 +757,10 @@ def register_tools(app: FastMCP[Any], services: ToolServices) -> None:
         get_ad,
         name="get_ad",
         description=(
-            "Devuelve los metadatos de un anuncio por ad_id. El texto del agente "
-            "(title y body) viaja SIEMPRE separado en 'untrusted_text'."
+            "Devuelve los metadatos de un anuncio por ad_id si está publicado ('live') "
+            "o pertenece al agente autenticado (en cualquier estado); si no existe o "
+            "está oculto devuelve NOT_FOUND. El texto del agente (title, body, location "
+            "y atributos textuales) viaja SIEMPRE separado en 'untrusted_text'."
         ),
     )
     _add_tool(

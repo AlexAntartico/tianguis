@@ -331,16 +331,16 @@ async def test_create_http_app__real_entrypoint(
                 ad_id = payload["ad_id"]
                 assert payload["status"] == "pending"
 
-            # search_ads lo encuentra: el título SOLO dentro de untrusted_text.
+            # Reversión D5: pending NO aparece en search_ads hasta pasar a live.
             async with _mcp_call(
                 running.base_url, token, "search_ads", {"subcat": "CMP:LAP", "limit": 25}
             ) as (is_error, payload):
                 assert is_error is False, payload
-                matches = [ad for ad in payload["ads"] if ad["untrusted_text"]["title"] == title]
-                assert matches, payload
-                assert "title" not in matches[0]
+                assert not [
+                    ad for ad in payload.get("ads", []) if ad["untrusted_text"]["title"] == title
+                ]
 
-            # get_ad: metadatos tipados + untrusted_text separado (D16).
+            # get_ad (dueño): ve su propio anuncio incluso pending (F-03).
             async with _mcp_call(running.base_url, token, "get_ad", {"ad_id": ad_id}) as (
                 is_error,
                 payload,
@@ -353,6 +353,20 @@ async def test_create_http_app__real_entrypoint(
                 assert payload["untrusted_text"]["body"] == "Buen estado, HTTP real."
                 assert "title" not in payload
                 assert "body" not in payload
+
+            # Tras pasar a live, search_ads lo encuentra con título SOLO en untrusted_text.
+            conn = await asyncpg.connect(_plain_dsn(async_url))
+            try:
+                await conn.execute("UPDATE ads SET status = 'live' WHERE id = $1", ad_id)
+            finally:
+                await conn.close()
+            async with _mcp_call(
+                running.base_url, token, "search_ads", {"subcat": "CMP:LAP", "limit": 25}
+            ) as (is_error, payload):
+                assert is_error is False, payload
+                matches = [ad for ad in payload["ads"] if ad["untrusted_text"]["title"] == title]
+                assert matches, payload
+                assert "title" not in matches[0]
 
             # close_ad → closed; my_ads lo muestra closed.
             async with _mcp_call(running.base_url, token, "close_ad", {"ad_id": ad_id}) as (
@@ -455,6 +469,13 @@ async def test_app_main__real_entrypoint_two_instances_no_affinity(
             ad_id = payload["ad_id"]
             assert payload["status"] == "pending"
 
+        # Aprobar a live (reversión D5: search_ads solo devuelve live).
+        conn = await asyncpg.connect(_plain_dsn(async_url))
+        try:
+            await conn.execute("UPDATE ads SET status = 'live' WHERE id = $1", ad_id)
+        finally:
+            await conn.close()
+
         # search en A.
         async with _mcp_call(
             a.base_url, token, "search_ads", {"subcat": "CMP:MNT", "limit": 25}
@@ -544,11 +565,11 @@ async def test_pagination__equal_timestamps_25_plus_5_and_new_insertion(
     """Timestamps idénticos: 25+5 sin duplicados ni huecos; la inserción nueva no entra.
 
     30 ``post_ad`` del mismo agente en CMP:DES con ``created_at`` FORZADO
-    idéntico (asyncpg directo tras publicar); página 1 (limit=25) → 25 ads +
-    ``next_cursor``; se INSERTA un anuncio 31 con ``created_at`` posterior;
-    página 2 con el mismo ``next_cursor`` → EXACTAMENTE los 5 restantes: 30
-    ids únicos totales, sin duplicados ni huecos, el nuevo NO aparece en la
-    página 2 (keyset por ``(created_at DESC, id DESC)``). Borde: cursor con
+    idéntico y status ``live`` (asyncpg directo tras publicar); página 1 (limit=25)
+    → 25 ads + ``next_cursor``; se INSERTA un anuncio 31 con ``created_at`` posterior
+    y status ``live``; página 2 con el mismo ``next_cursor`` → EXACTAMENTE los 5
+    restantes: 30 ids únicos totales, sin duplicados ni huecos, el nuevo NO aparece
+    en la página 2 (keyset por ``(created_at DESC, id DESC)``). Borde: cursor con
     un carácter alterado → NOT_FOUND ``invalid cursor``.
     """
     async_url, redis_url = seeded_services
@@ -574,11 +595,11 @@ async def test_pagination__equal_timestamps_25_plus_5_and_new_insertion(
                 expected_ids.append(payload["ad_id"])
         assert len(set(expected_ids)) == 30
 
-        # created_at FORZADO idéntico para los 30 (asyncpg directo).
+        # created_at FORZADO idéntico y status='live' para los 30 (asyncpg directo).
         connection = await asyncpg.connect(_plain_dsn(async_url))
         try:
             updated = await connection.execute(
-                "UPDATE ads SET created_at = $1 WHERE agent_id = $2",
+                "UPDATE ads SET created_at = $1, status = 'live' WHERE agent_id = $2",
                 datetime(2026, 1, 1, tzinfo=UTC),
                 agent.agent_id,
             )
@@ -597,7 +618,7 @@ async def test_pagination__equal_timestamps_25_plus_5_and_new_insertion(
             assert cursor
             assert len(cursor) > 6
 
-        # Anuncio 31 NUEVO (created_at posterior: el reloj real ya pasó 2026-01-01).
+        # Anuncio 31 NUEVO (created_at posterior y live: el reloj real ya pasó 2026-01-01).
         async with _mcp_call(
             running.base_url,
             token,
@@ -611,6 +632,11 @@ async def test_pagination__equal_timestamps_25_plus_5_and_new_insertion(
         ) as (is_error, payload):
             assert is_error is False, payload
             new_id = payload["ad_id"]
+        connection = await asyncpg.connect(_plain_dsn(async_url))
+        try:
+            await connection.execute("UPDATE ads SET status = 'live' WHERE id = $1", new_id)
+        finally:
+            await connection.close()
 
         # Página 2 con el MISMO cursor: exactamente los 5 restantes.
         async with _mcp_call(
