@@ -573,3 +573,38 @@ async def test_moderation_worker_and_queue__golden_malformed_dlq_behavior() -> N
     assert fake_redis.acked == ["1700-1"]
     assert len(fake_redis.dlq) == 1
     assert fake_redis.dlq[0]["error_type"] == "InvalidEventPayload"
+
+
+async def test_calibration_reference__matches_frozen_corpus_deterministically() -> None:
+    """Regresión: calibration_reference.json contiene deepset+corpus y reproduce corpus exacto."""
+    import importlib.util
+    import sys
+
+    ref_path = CORPUS_DIR / "calibration_reference.json"
+    reference = json.loads(ref_path.read_text(encoding="utf-8"))
+    assert reference["dataset_info"]["deepset_source"] == "deepset/prompt-injections"
+    assert reference["datasets"]["deepset"]["total"] >= 600
+    assert reference["datasets"]["corpus"]["total"] >= 100
+    assert reference["datasets"]["combined"]["total"] == (
+        reference["datasets"]["deepset"]["total"] + reference["datasets"]["corpus"]["total"]
+    )
+    assert reference["datasets"]["corpus"]["recommended"]["block_threshold"] == 0.85
+
+    spec = importlib.util.spec_from_file_location(
+        "calibrate_moderation_reg", REPO_ROOT / "scripts" / "calibrate_moderation.py"
+    )
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+
+    samples = mod.load_corpus_samples(CORPUS_DIR)
+    scored = await mod.score_samples(samples, client=mod.HeuristicInjectionFilter())
+    report = mod.build_calibration_report(
+        scored=scored,
+        thresholds=reference["thresholds_evaluated"],
+        backend="heuristic",
+        model=reference["model"],
+        dataset_info={"corpus_count": len(samples)},
+    )
+    assert report["datasets"]["corpus"] == reference["datasets"]["corpus"]
