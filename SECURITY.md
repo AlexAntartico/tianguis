@@ -1,7 +1,7 @@
 # Política de seguridad
 
 ## Reportar una vulnerabilidad
-- Abre un **issue confidencial** en GitLab (casilla "This issue is confidential"), o
+- Usa el **reporte privado de vulnerabilidades de GitHub** (pestaña **Security → Report a vulnerability** en https://github.com/AlexAntartico/tianguis/security/advisories/new), o
 - escribe a **security@tianguis.si**.
 No publiques detalles hasta que haya un arreglo. Respuesta inicial objetivo: 7 días (objetivo, no garantía).
 
