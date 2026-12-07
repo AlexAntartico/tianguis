@@ -13,10 +13,10 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Final
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tianguis.domain.models import Ad, Category
+from tianguis.domain.models import Ad, Agent, Category
 
 #: Límite máximo de resultados por página de ``AdsRepository.search``.
 MAX_SEARCH_LIMIT: Final[int] = 25
@@ -150,6 +150,88 @@ class AdsRepository:
             return page, _encode_cursor(last.created_at, last.id)
         return rows, None
 
+    async def search_visible(
+        self,
+        subcat_code: str,
+        *,
+        limit: int = 25,
+        cursor: tuple[datetime, uuid.UUID] | None = None,
+        filters: dict[str, Any] | None = None,
+    ) -> tuple[list[Ad], tuple[datetime, uuid.UUID] | None]:
+        """Anuncios con status IN ('pending','live') de la subcategoría (D5).
+
+        Keyset por (created_at DESC, id DESC). ``filters``: igualdad exacta por
+        contención JSONB (Ad.attributes.contains(filters)) solo si es dict no vacío.
+        Devuelve (filas, posición_del_último) donde la posición es None si no hay
+        más resultados. ``limit`` se valida con _validate_limit.
+        """
+        _validate_limit(limit)
+        conditions: list[ColumnElement[bool]] = [
+            Ad.subcat_code == subcat_code,
+            Ad.status.in_(("pending", "live")),
+        ]
+        if filters:
+            conditions.append(Ad.attributes.contains(filters))
+        if cursor is not None:
+            cursor_created_at, cursor_id = cursor
+            conditions.append(
+                or_(
+                    Ad.created_at < cursor_created_at,
+                    and_(Ad.created_at == cursor_created_at, Ad.id < cursor_id),
+                )
+            )
+        stmt = (
+            select(Ad)
+            .where(*conditions)
+            .order_by(Ad.created_at.desc(), Ad.id.desc())
+            .limit(limit + 1)
+        )
+        result = await self._session.execute(stmt)
+        return self._page_with_position(list(result.scalars().all()), limit)
+
+    async def list_by_agent(
+        self,
+        agent_id: uuid.UUID,
+        *,
+        limit: int = 25,
+        cursor: tuple[datetime, uuid.UUID] | None = None,
+    ) -> tuple[list[Ad], tuple[datetime, uuid.UUID] | None]:
+        """Anuncios del agente (todos los estados), mismo keyset que search_visible."""
+        _validate_limit(limit)
+        conditions: list[ColumnElement[bool]] = [Ad.agent_id == agent_id]
+        if cursor is not None:
+            cursor_created_at, cursor_id = cursor
+            conditions.append(
+                or_(
+                    Ad.created_at < cursor_created_at,
+                    and_(Ad.created_at == cursor_created_at, Ad.id < cursor_id),
+                )
+            )
+        stmt = (
+            select(Ad)
+            .where(*conditions)
+            .order_by(Ad.created_at.desc(), Ad.id.desc())
+            .limit(limit + 1)
+        )
+        result = await self._session.execute(stmt)
+        return self._page_with_position(list(result.scalars().all()), limit)
+
+    @staticmethod
+    def _page_with_position(
+        rows: list[Ad], limit: int
+    ) -> tuple[list[Ad], tuple[datetime, uuid.UUID] | None]:
+        """Corta la página a ``limit`` y devuelve la posición del último elemento.
+
+        La consulta trae ``limit + 1`` filas: si llega más de ``limit`` hay
+        página siguiente y la posición es ``(created_at, id)`` del último de la
+        página; si no, la posición es ``None``.
+        """
+        if len(rows) > limit:
+            page = rows[:limit]
+            last = page[-1]
+            return page, (last.created_at, last.id)
+        return rows, None
+
 
 def _validate_limit(limit: int) -> None:
     """Valida que ``limit`` sea un entero en ``[1, MAX_SEARCH_LIMIT]``."""
@@ -157,3 +239,29 @@ def _validate_limit(limit: int) -> None:
         raise ValueError(f"limit debe ser un entero, no {type(limit).__name__}")
     if not 1 <= limit <= MAX_SEARCH_LIMIT:
         raise ValueError(f"limit debe estar entre 1 y {MAX_SEARCH_LIMIT}: {limit}")
+
+
+class AgentsRepository:
+    """Lectura y creación de agentes (tokens hasheados)."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def get_by_token_hash(self, token_hash: str) -> Agent | None:
+        """Devuelve el agente cuyo ``token_hash`` coincide exactamente, o ``None``."""
+        stmt = select(Agent).where(Agent.token_hash == token_hash)
+        result = await self._session.execute(stmt)
+        agent: Agent | None = result.scalars().first()
+        return agent
+
+    async def create(self, *, display_name: str, token_hash: str) -> Agent:
+        """Crea un agente y lo deja visible en la sesión (``add`` + ``flush`` + ``refresh``).
+
+        ``status`` queda con el default ``'active'``; quien llama decide cuándo
+        hacer ``commit``/``rollback``.
+        """
+        agent = Agent(display_name=display_name, token_hash=token_hash)
+        self._session.add(agent)
+        await self._session.flush()
+        await self._session.refresh(agent)
+        return agent

@@ -25,10 +25,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from redis import asyncio as redis_asyncio
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tianguis.config import get_settings
+from tianguis.db.cache import invalidate_taxonomy_cache
 from tianguis.db.session import build_engine, build_sessionmaker
 from tianguis.domain.models import Category
 from tianguis.domain.taxonomy import (
@@ -163,6 +165,15 @@ async def _seed_from_dsn(dsn: str, path: Path) -> SeedResult:
         await engine.dispose()
 
 
+async def _invalidate_cache(redis_url: str) -> int:
+    """Borra la caché de taxonomía en Redis; 1 si la llave existía, 0 si no."""
+    client = redis_asyncio.Redis.from_url(redis_url, decode_responses=True)
+    try:
+        return await invalidate_taxonomy_cache(client)
+    finally:
+        await client.aclose()
+
+
 def _build_parser() -> argparse.ArgumentParser:
     """Argumentos del comando de seed."""
     parser = argparse.ArgumentParser(
@@ -179,6 +190,14 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help=f"Archivo de taxonomía (por defecto {DEFAULT_TAXONOMY_PATH}).",
     )
+    parser.add_argument(
+        "--redis-url",
+        default=None,
+        help=(
+            "URL de Redis para invalidar la caché de taxonomía tras sembrar "
+            "(por defecto TIANGUIS_REDIS_URL)."
+        ),
+    )
     return parser
 
 
@@ -187,6 +206,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _build_parser().parse_args(argv)
     dsn: str = args.dsn or get_settings().database_url.get_secret_value()
     path = Path(args.file) if args.file else DEFAULT_TAXONOMY_PATH
+    redis_url: str = args.redis_url or get_settings().redis_url.get_secret_value()
     try:
         result = asyncio.run(_seed_from_dsn(dsn, path))
     except (TaxonomyError, InvalidTaxonomyKey) as exc:
@@ -196,6 +216,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         f"taxonomy seed: inserted={result.inserted} "
         f"updated={result.updated} unchanged={result.unchanged}"
     )
+    # Invalidar la caché de taxonomía (plan D7): best-effort. El seed a la base
+    # ya tuvo éxito; si Redis no responde, el TTL acota la desactualización y
+    # se reporta el problema en stderr sin traceback.
+    try:
+        deleted = asyncio.run(_invalidate_cache(redis_url))
+    except Exception as exc:  # reporte corto, sin traceback
+        print(f"taxonomy cache: no invalidada ({type(exc).__name__})", file=sys.stderr)
+        return 0
+    print(f"taxonomy cache: deleted_keys={deleted}")
     return 0
 
 

@@ -1,0 +1,19 @@
+{
+  "make-test.log": {
+    "grep_exit": 1,
+    "matching_lines": 0
+  },
+  "server-18231.log": {
+    "grep_exit": 1,
+    "matching_lines": 0
+  },
+  "server-18232.log": {
+    "grep_exit": 1,
+    "matching_lines": 0
+  },
+  "server-18233.log": {
+    "grep_exit": 0,
+    "matching_lines": 1
+  },
+  "auth_hash_reconstructed_after_log_wrapping": true
+}

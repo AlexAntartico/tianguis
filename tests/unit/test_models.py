@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, Index
+from sqlalchemy import CheckConstraint, Index, UniqueConstraint
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.schema import CreateIndex, CreateTable
@@ -142,6 +142,7 @@ def test_agent__columns_types_and_defaults() -> None:
 
     token_hash = table.columns["token_hash"]
     assert not token_hash.nullable and token_hash.type.length == 128
+    assert token_hash.unique is True
 
     display_name = table.columns["display_name"]
     assert not display_name.nullable and display_name.type.length == 80
@@ -160,6 +161,55 @@ def test_agent__columns_types_and_defaults() -> None:
     assert not created_at.nullable and isinstance(created_at.type, DateTime)
     assert created_at.type.timezone
     assert str(created_at.server_default.arg) == "now()"
+
+
+def test_agent__compiled_ddl_contains_unique_token_hash_constraint() -> None:
+    """``Agent.token_hash`` declara ``uq_agents_token_hash`` en constraints y DDL."""
+    uniques = [
+        constraint
+        for constraint in Agent.__table__.constraints
+        if isinstance(constraint, UniqueConstraint)
+    ]
+    assert [(c.name, [col.name for col in c.columns]) for c in uniques] == [
+        ("uq_agents_token_hash", ["token_hash"])
+    ]
+    ddl = str(CreateTable(Agent.__table__).compile(dialect=POSTGRES_DIALECT))
+    assert "CONSTRAINT uq_agents_token_hash UNIQUE (token_hash)" in ddl
+
+
+def test_base__every_table_has_primary_key_and_expected_unique_constraints() -> None:
+    """Todas las tablas declaran clave primaria y solo ``agents.token_hash`` añade UNIQUE."""
+    pk_by_table = {
+        name: (table.primary_key.name, [col.name for col in table.primary_key.columns])
+        for name, table in Base.metadata.tables.items()
+    }
+    assert pk_by_table == {
+        "categories": ("pk_categories", ["code"]),
+        "agents": ("pk_agents", ["id"]),
+        "ads": ("pk_ads", ["id"]),
+        "messages": ("pk_messages", ["id"]),
+        "moderation_log": ("pk_moderation_log", ["id"]),
+    }
+    for uuid_table in ("agents", "ads", "messages", "moderation_log"):
+        id_col = Base.metadata.tables[uuid_table].columns["id"]
+        _assert_uuid4_default(id_col)
+        assert str(id_col.server_default.arg) == "gen_random_uuid()"
+
+    uniques_by_table = {
+        name: sorted(
+            (c.name, tuple(col.name for col in c.columns))
+            for c in table.constraints
+            if isinstance(c, UniqueConstraint)
+        )
+        for name, table in Base.metadata.tables.items()
+    }
+    assert uniques_by_table == {
+        "categories": [],
+        "agents": [("uq_agents_token_hash", ("token_hash",))],
+        "ads": [],
+        "messages": [],
+        "moderation_log": [],
+    }
 
 
 # --- Ad ------------------------------------------------------------------------

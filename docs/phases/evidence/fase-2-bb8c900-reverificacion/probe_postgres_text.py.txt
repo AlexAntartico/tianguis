@@ -1,0 +1,34 @@
+"""Sondeo independiente de almacenamiento JSON/texto por MCP HTTP real."""
+import json
+
+import pytest
+from sqlalchemy import text
+
+from tests.integration.test_app import _create_agent, _mcp_call, _server, seeded_services  # noqa: F401
+from tests.integration.test_tools import _settings
+
+pytestmark = pytest.mark.integration
+
+
+async def test_post_ad__postgres_text_boundary(seeded_services):
+    settings = _settings(*seeded_services)
+    observed = {}
+    async with _server(settings) as server:
+        token, _ = await _create_agent(server.components.sessionmaker, settings, 'reaudit')
+        valid = dict(subcat='CMP:LAP', title='audit', body='data', attributes={'brand':'test','condition':'nuevo'})
+        cases = [
+            ('nul_title','post_ad', valid | {'title':'a\x00b'}),
+            ('nul_body','post_ad', valid | {'body':'a\x00b'}),
+            ('nul_location','post_ad', valid | {'location':'a\x00b'}),
+            ('nul_attribute','post_ad', valid | {'attributes':{'brand':'a\x00b','condition':'nuevo'}}),
+            ('nul_filter','search_ads', {'subcat':'CMP:LAP','filters':{'brand':'a\x00b'}}),
+            ('normal_control','post_ad',valid),
+        ]
+        for name, tool, args in cases:
+            async with _mcp_call(server.base_url, token, tool, args) as (failed, payload):
+                observed[name]={'isError':failed, 'result':payload.get('error',{}).get('code',payload.get('status'))}
+        async with server.components.sessionmaker() as db:
+            observed['persisted'] = await db.scalar(text('SELECT count(*) FROM ads'))
+    print('PROBE_JSON='+json.dumps(observed,sort_keys=True))
+    assert observed['normal_control']['result']=='pending'
+    assert all(observed[name]['result'] == 'SCHEMA_VIOLATION' for name in observed if name.startswith('nul_')), observed

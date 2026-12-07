@@ -24,6 +24,10 @@ dependencies = [
   # Seed de taxonomía (Fase 1): YAML + validación de attr_schema (JSON Schema).
   "pyyaml>=6.0",
   "jsonschema>=4.23",
+  # Logs estructurados de la Fase 2 (docs/ARCHITECTURE.md §7: structlog).
+  "structlog>=24.1",
+  # Sirve el Streamable HTTP (dependencia transitiva de mcp, declarada para serve.py).
+  "uvicorn>=0.32",
 ]
 
 [project.optional-dependencies]
@@ -45,7 +49,7 @@ dev = [
 
 [project.urls]
 Homepage = "https://tianguis.si"
-Source = "https://gitlab.com/tianguis1/tianguis"
+Source = "https://github.com/AlexAntartico/tianguis"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tianguis"]

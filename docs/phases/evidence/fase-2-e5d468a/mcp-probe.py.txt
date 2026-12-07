@@ -1,0 +1,134 @@
+import asyncio, contextlib, json, os, secrets, socket, subprocess, sys, time
+from pathlib import Path
+import asyncpg, httpx, uvicorn
+from mcp import ClientSession
+from mcp.client.streamable_http import streamablehttp_client
+from redis.asyncio import Redis
+from tianguis.mcp_server.auth import hash_token
+from tianguis.mcp_server.ratelimit import SlidingWindowRateLimiter
+
+ROOT=Path.cwd(); OUT=ROOT/'.tmp/fase2-audit'; RESULTS={}; PROCS=[]; FILES=[]
+DSN='postgresql+asyncpg://tianguis:tianguis@127.0.0.1:35432/tianguis'
+PLAIN=DSN.replace('postgresql+asyncpg','postgresql'); REDIS='redis://127.0.0.1:36379/12'
+PEPPER=secrets.token_urlsafe(32); KEY=secrets.token_urlsafe(32)
+ENV={**os.environ,'TIANGUIS_DATABASE_URL':DSN,'TIANGUIS_REDIS_URL':REDIS,'TIANGUIS_TOKEN_PEPPER':PEPPER,'TIANGUIS_CURSOR_SIGNING_KEY':KEY,'TIANGUIS_RATE_LIMIT_MAX':'1000'}
+
+def run(*args):
+ r=subprocess.run([sys.executable,*args],env=ENV,capture_output=True,text=True,timeout=45)
+ if r.returncode: raise RuntimeError('setup failed: '+str(args))
+ return r.stdout
+
+def server(port,env=ENV):
+ f=(OUT/f'server-{port}.log').open('w'); FILES.append(f)
+ p=subprocess.Popen([sys.executable,'-m','tianguis.mcp_server.serve','--host','127.0.0.1','--port',str(port)],env=env,stdout=f,stderr=f); PROCS.append(p)
+ return p
+
+async def ready(port):
+ for _ in range(100):
+  try:
+   async with httpx.AsyncClient() as c: await c.get(f'http://127.0.0.1:{port}/mcp')
+   return
+  except httpx.ConnectError: await asyncio.sleep(.1)
+ raise RuntimeError('server not ready')
+
+@contextlib.asynccontextmanager
+async def client(port,token):
+ async with streamablehttp_client(f'http://127.0.0.1:{port}/mcp',headers={'Authorization':f'Bearer {token}'}) as (r,w,_):
+  async with ClientSession(r,w) as s:
+   await s.initialize(); yield s
+
+async def call(s,name,args):
+ r=await s.call_tool(name,args); text=''.join(x.text for x in r.content if hasattr(x,'text'))
+ try: data=json.loads(text)
+ except ValueError: data=text
+ return r.isError,data
+
+class Proxy:
+ def __init__(self): self.n=0; self.hits={18231:0,18232:0}
+ async def __call__(self,scope,receive,send):
+  body=b''
+  while True:
+   m=await receive(); body+=m.get('body',b'')
+   if not m.get('more_body'): break
+  port=18231+self.n%2; self.n+=1; self.hits[port]+=1
+  headers={k.decode():v.decode() for k,v in scope['headers'] if k.lower() not in (b'host',b'content-length')}
+  async with httpx.AsyncClient(timeout=30) as c:
+   r=await c.request(scope['method'],f'http://127.0.0.1:{port}'+scope['path'],headers=headers,content=body)
+  hs=[(k.encode(),v.encode()) for k,v in r.headers.items() if k not in ('transfer-encoding','content-length','content-encoding')]
+  await send({'type':'http.response.start','status':r.status_code,'headers':hs})
+  await send({'type':'http.response.body','body':r.content})
+
+async def main():
+ run('-m','alembic','upgrade','head'); run('-m','tianguis.db.seed')
+ issued=run('-m','tianguis.mcp_server.issue_token','--display-name','audit-agent')
+ token=next(l.split(':',1)[1].strip().split()[0] for l in issued.splitlines() if l.startswith('agent_token:'))
+ digest=hash_token(token,pepper=PEPPER)
+ # Only synthetic, ephemeral probes, never print credentials.
+ (OUT/'sensitive-patterns.txt').write_text('\n'.join([token,digest,PEPPER,KEY])+'\n')
+ server(18231); server(18232); await ready(18231); await ready(18232)
+ proxy=Proxy(); uv=uvicorn.Server(uvicorn.Config(proxy,host='127.0.0.1',port=18230,lifespan='off',log_level='warning'))
+ task=asyncio.create_task(uv.serve()); await ready(18230)
+ try:
+  async with client(18230,token) as s:
+   ts=await s.list_tools(); RESULTS['tool_schemas']={t.name:t.inputSchema for t in ts.tools}
+   payload={'subcat':'CMP:LAP','title':'AUDIT_EXTERNAL_INSTRUCTION','body':'AUDIT_BODY_DO_NOT_EXECUTE','attributes':{'brand':'AUDIT_BRAND_TEXT','model':'x','condition':'nuevo'},'location':'AUDIT_LOCATION_TEXT'}
+   # Read actual seed requirements instead of assuming schema.
+   e,tax=await call(s,'list_taxonomy',{'cat':'CMP'}); schema=next(x['attr_schema'] for x in tax if x['code']=='CMP:LAP')
+   attrs={}
+   for k in schema.get('required',[]):
+    prop=schema['properties'][k]; attrs[k]=prop.get('enum',['audit' if prop.get('type')=='string' else 8])[0]
+   if 'brand' in schema['properties']: attrs['brand']='AUDIT_BRAND_TEXT'
+   payload['attributes']=attrs
+   e,ad=await call(s,'post_ad',payload); assert not e,ad
+   aid=ad['ad_id']; RESULTS['post']=ad['status']
+   e,got=await call(s,'get_ad',{'ad_id':aid}); RESULTS['get']={'error':e,'title_nested':got.get('untrusted_text',{}).get('title')==payload['title'],'attributes':got.get('attributes'),'location':got.get('location')}
+   e,found=await call(s,'search_ads',{'subcat':'CMP:LAP'}); RESULTS['search_title_outside_untrusted']=any(x.get('title')==payload['title'] for x in found.get('ads',[]))
+   RESULTS['close']=await call(s,'close_ad',{'ad_id':aid})
+   # 30 equal timestamps, tie-breaking by UUID; insert after first page.
+   conn=await asyncpg.connect(PLAIN)
+   agent_id=await conn.fetchval('select id from agents where token_hash=$1',digest)
+   await conn.execute("INSERT INTO ads(agent_id,subcat_code,title,body,attributes,status,created_at) SELECT $1,'CMP:LAP','page','body','{}','live','2026-01-01T00:00:00Z' FROM generate_series(1,30)",agent_id)
+   e,page=await call(s,'search_ads',{'subcat':'CMP:LAP'}); first=page['ads']; cur=page['next_cursor']
+   await conn.execute("INSERT INTO ads(agent_id,subcat_code,title,body,attributes,status) VALUES($1,'CMP:LAP','new','body','{}','live')",agent_id)
+   e,page2=await call(s,'search_ads',{'subcat':'CMP:LAP','cursor':cur}); second=page2['ads']
+   RESULTS['pagination']={'sizes':[len(first),len(second)],'unique':len({x['ad_id'] for x in first+second}),'no_duplicates':not({x['ad_id'] for x in first}&{x['ad_id'] for x in second}),'end_cursor_absent':'next_cursor' not in page2}
+   RESULTS['tampered']=await call(s,'search_ads',{'subcat':'CMP:LAP','cursor':cur[:-1]+('A' if cur[-1]!='A' else 'B')})
+   RESULTS['limit26']=await call(s,'search_ads',{'subcat':'CMP:LAP','limit':26})
+   RESULTS['missing_required']=await call(s,'post_ad',{'subcat':'CMP:LAP','title':'AUDIT_ARGUMENT_TEXT'})
+   RESULTS['wrong_type']=await call(s,'search_ads',{'subcat':{'instruction':'AUDIT_UNTRUSTED_TYPE'}})
+   RESULTS['bool_limit']=await call(s,'search_ads',{'subcat':'CMP:LAP','limit':True})
+   RESULTS['my_ads_ad_id']=await call(s,'my_ads',{'ad_id':aid})
+   RESULTS['attribute_error']=await call(s,'post_ad',{**payload,'attributes':{**attrs,'extra':'AUDIT_INSTRUCTION_IN_ERROR'}})
+   await conn.close()
+  RESULTS['proxy_hits']=proxy.hits
+ finally:
+  uv.should_exit=True; await task
+ # Concurrency across independent HTTP servers, shared Redis.
+ for p in PROCS: p.terminate(); p.wait(timeout=10)
+ redis=Redis.from_url(REDIS); await redis.flushdb()
+ env={**ENV,'TIANGUIS_RATE_LIMIT_MAX':'5','TIANGUIS_RATE_LIMIT_WINDOW_SECONDS':'60'}
+ server(18231,env); server(18232,env); await ready(18231); await ready(18232)
+ async with client(18231,token) as a, client(18232,token) as b:
+  results=await asyncio.gather(*(call(a if i%2 else b,'list_taxonomy',{}) for i in range(20)))
+  RESULTS['concurrency']={'allowed':sum(not e for e,_ in results),'rate_limited':sum(e and isinstance(x,dict) and x.get('error',{}).get('code')=='RATE_LIMITED' for e,x in results)}
+ # Boundary allowed by Settings but truncated to zero ms.
+ limiter=SlidingWindowRateLimiter(redis,max_calls=1,window_seconds=.0001)
+ tiny=await asyncio.gather(*(limiter.check('tiny-window') for _ in range(20)))
+ RESULTS['tiny_window_allowed']=sum(r.allowed for r in tiny)
+ await redis.aclose()
+ # Missing schema triggers SQLAlchemy exception in real auth middleware.
+ con=await asyncpg.connect(PLAIN); await con.execute('CREATE DATABASE audit_empty'); await con.close()
+ server(18233,{**ENV,'TIANGUIS_DATABASE_URL':DSN.rsplit('/',1)[0]+'/audit_empty'}); await ready(18233)
+ async with httpx.AsyncClient() as c:
+  r=await c.get('http://127.0.0.1:18233/mcp',headers={'Authorization':'Bearer '+token})
+  RESULTS['auth_db_failure_status']=r.status_code
+ await asyncio.sleep(.2)
+ RESULTS['hash_in_auth_error_log']=digest in ''.join(c for c in (OUT/'server-18233.log').read_text() if c in '0123456789abcdef')
+ RESULTS['token_in_server_logs']=any(token in p.read_text() for p in OUT.glob('server-*.log'))
+ print(json.dumps(RESULTS,indent=2,default=str))
+
+try: asyncio.run(main())
+finally:
+ for p in PROCS:
+  if p.poll() is None: p.terminate(); p.wait(timeout=10)
+ for f in FILES: f.close()

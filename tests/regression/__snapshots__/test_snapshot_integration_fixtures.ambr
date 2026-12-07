@@ -1,0 +1,22 @@
+# serializer version: 1
+# name: test_isolate_tianguis_env__observable_golden
+  '''
+  {
+    "after_exit": {
+      "TIANGUIS_APP_NAME": "app-golden",
+      "TIANGUIS_TEST_POSTGRES_URL": "postgresql://usuario:clave@host-golden/golden",
+      "TIANGUIS_TEST_REDIS_URL": "redis://127.0.0.1:6379/0",
+      "TIANGUIS_TOKEN_PEPPER": "pepper-golden"
+    },
+    "inside": {
+      "app_name_env": null,
+      "settings_cache_cleared": true,
+      "settings_default_app_name": "tianguis",
+      "tianguis_vars": [
+        "TIANGUIS_TEST_POSTGRES_URL",
+        "TIANGUIS_TEST_REDIS_URL"
+      ]
+    }
+  }
+  '''
+# ---

@@ -1,0 +1,24 @@
+# serializer version: 1
+# name: test_create_http_app__middleware_stack_golden
+  '''
+  {
+    "auth_service": "AuthService",
+    "engine": "AsyncEngine",
+    "inner_app": "Starlette",
+    "middleware": "BearerAuthMiddleware",
+    "pepper": "<pepper>",
+    "pepper_matches_settings": true,
+    "sessionmaker": "async_sessionmaker"
+  }
+  '''
+# ---
+# name: test_main__observable_golden
+  '''
+  {
+    "app_type": "BearerAuthMiddleware",
+    "host": "127.0.0.1",
+    "log_config": null,
+    "port": 8322
+  }
+  '''
+# ---

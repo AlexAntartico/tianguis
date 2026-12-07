@@ -20,7 +20,7 @@ COMPOSE_SUPPORTS_WAIT := $(shell $(COMPOSE) up --help 2>/dev/null | grep -q -- '
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install lint format typecheck unit integration regression security load test coverage up down logs ps compose-config migrate seed check-leaks clean
+.PHONY: help install lint format typecheck unit integration regression security load test coverage up down logs ps compose-config migrate seed issue-token check-leaks clean
 
 help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[1m%-18s\033[0m %s\n", $$1, $$2}'
@@ -85,6 +85,9 @@ migrate: ## Aplica las migraciones de Alembic hasta head (requiere Postgres)
 
 seed: ## Carga seeds/taxonomy.yaml en Postgres (idempotente; requiere `make migrate`)
 	$(PYTHON) -m tianguis.db.seed
+
+issue-token: ## Emite un token de agente nuevo (lo muestra una sola vez)
+	$(PYTHON) -m tianguis.mcp_server.issue_token
 
 check-leaks: ## Falla si el repo contiene rutas absolutas, usuarios, UUID u otros identificadores locales (excepciones en .leakignore)
 	$(PYTHON) scripts/check_leaks.py

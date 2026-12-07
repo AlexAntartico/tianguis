@@ -1,0 +1,4 @@
+$ podman ps --filter label=com.docker.compose.project=tianguis-r201-clean --format '{{.Names}} {{.Status}}'
+tianguis-r201-clean_postgres_1 Up 3 hours (healthy)
+tianguis-r201-clean_redis_1 Up 3 hours (healthy)
+tianguis-r201-clean_pgbouncer_1 Up 3 hours (healthy)

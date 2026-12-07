@@ -1,0 +1,512 @@
+[
+  {
+    "file": "src/tianguis/db/cache.py",
+    "line": 25,
+    "function": "taxonomy_entry",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/cache.py",
+    "line": 47,
+    "function": "invalidate_taxonomy_cache",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/cache.py",
+    "line": 55,
+    "function": "TaxonomyCache.__init__",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/cache.py",
+    "line": 68,
+    "function": "TaxonomyCache.list_all",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/cache.py",
+    "line": 72,
+    "function": "TaxonomyCache.list_children",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/cache.py",
+    "line": 76,
+    "function": "TaxonomyCache._load",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/cache.py",
+    "line": 92,
+    "function": "_load_categories",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/repositories.py",
+    "line": 153,
+    "function": "AdsRepository.search_visible",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/repositories.py",
+    "line": 192,
+    "function": "AdsRepository.list_by_agent",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/repositories.py",
+    "line": 220,
+    "function": "AdsRepository._page_with_position",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/repositories.py",
+    "line": 247,
+    "function": "AgentsRepository.__init__",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/repositories.py",
+    "line": 250,
+    "function": "AgentsRepository.get_by_token_hash",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/repositories.py",
+    "line": 257,
+    "function": "AgentsRepository.create",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/seed.py",
+    "line": 168,
+    "function": "_invalidate_cache",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/seed.py",
+    "line": 177,
+    "function": "_build_parser",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/seed.py",
+    "line": 204,
+    "function": "main",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/db/session.py",
+    "line": 17,
+    "function": "build_engine",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/logging.py",
+    "line": 33,
+    "function": "redact_sensitive",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/logging.py",
+    "line": 43,
+    "function": "configure_logging",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/app.py",
+    "line": 44,
+    "function": "build_server",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/app.py",
+    "line": 86,
+    "function": "create_app",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/app.py",
+    "line": 97,
+    "function": "create_http_app",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/app.py",
+    "line": 107,
+    "function": "main",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 48,
+    "function": "new_agent_token",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 53,
+    "function": "hash_token",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 58,
+    "function": "parse_bearer",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 72,
+    "function": "verify_token_hash",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 82,
+    "function": "get_current_agent",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 87,
+    "function": "set_current_agent",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 94,
+    "function": "require_agent",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 105,
+    "function": "AuthService.__init__",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 109,
+    "function": "AuthService.authenticate",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 127,
+    "function": "_authorization_header",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 147,
+    "function": "BearerAuthMiddleware.__init__",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/auth.py",
+    "line": 151,
+    "function": "BearerAuthMiddleware.__call__",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/cursors.py",
+    "line": 30,
+    "function": "encode_cursor",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/cursors.py",
+    "line": 49,
+    "function": "decode_cursor",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/cursors.py",
+    "line": 74,
+    "function": "_decode_cursor",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/cursors.py",
+    "line": 103,
+    "function": "_b64url_encode",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/cursors.py",
+    "line": 108,
+    "function": "_b64url_decode",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/cursors.py",
+    "line": 114,
+    "function": "_sign",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/errors.py",
+    "line": 25,
+    "function": "_is_empty",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/errors.py",
+    "line": 36,
+    "function": "error_payload",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/errors.py",
+    "line": 54,
+    "function": "TianguisError.__init__",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/errors.py",
+    "line": 60,
+    "function": "TianguisError.payload",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/errors.py",
+    "line": 65,
+    "function": "TianguisError.code",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/issue_token.py",
+    "line": 24,
+    "function": "_create_agent_in_db",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/issue_token.py",
+    "line": 37,
+    "function": "main",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/ratelimit.py",
+    "line": 56,
+    "function": "sliding_window_decision",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/ratelimit.py",
+    "line": 78,
+    "function": "_build_member",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/ratelimit.py",
+    "line": 93,
+    "function": "SlidingWindowRateLimiter.__init__",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/ratelimit.py",
+    "line": 114,
+    "function": "SlidingWindowRateLimiter.check",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/serve.py",
+    "line": 23,
+    "function": "main",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 95,
+    "function": "_is_empty",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 104,
+    "function": "_prune",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 114,
+    "function": "_compact",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 119,
+    "function": "_price_json",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 124,
+    "function": "_ad_summary",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 145,
+    "function": "_split_attributes",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 170,
+    "function": "_log_ok",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 177,
+    "function": "_log_error",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 188,
+    "function": "_require_agent_and_rate",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 201,
+    "function": "_validate_tool_limit",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 209,
+    "function": "_validate_subcat_or_raise",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 217,
+    "function": "_decode_cursor_or_raise",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 227,
+    "function": "_parse_ad_id",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 235,
+    "function": "_validate_post_input",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 270,
+    "function": "_attr_error_key",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 297,
+    "function": "_attr_error_message",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 320,
+    "function": "_validate_attributes",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 342,
+    "function": "list_taxonomy_impl",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 364,
+    "function": "post_ad_impl",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 415,
+    "function": "search_ads_impl",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 453,
+    "function": "get_ad_impl",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 507,
+    "function": "my_ads_impl",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 537,
+    "function": "close_ad_impl",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 577,
+    "function": "StableJsonErrorTool.run",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 617,
+    "function": "_add_tool",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 628,
+    "function": "register_tools",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 631,
+    "function": "register_tools.list_taxonomy",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 635,
+    "function": "register_tools.post_ad",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 656,
+    "function": "register_tools.search_ads",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 667,
+    "function": "register_tools.get_ad",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 671,
+    "function": "register_tools.my_ads",
+    "listed": true
+  },
+  {
+    "file": "src/tianguis/mcp_server/tools.py",
+    "line": 677,
+    "function": "register_tools.close_ad",
+    "listed": true
+  }
+]

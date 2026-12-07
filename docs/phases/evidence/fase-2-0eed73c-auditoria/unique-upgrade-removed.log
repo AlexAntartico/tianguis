@@ -1,0 +1,53 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________ test_run_migrations_offline__emitted_sql_matches_the_golden __________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x7f89ac015760>
+snapshot = '''
+{
+  "downgrade": {
+    "ddl": [
+      "BEGIN;",
+      "ALTER TABLE agents DROP CONSTRAINT uq_agents_token_hash;",
+...1';",
+      "COMMIT;"
+    ],
+    "sha256": "ccf05564f7fd91a8b9b1ffabc32b304de6af0398754bc0b2869f5fbc36005a41"
+  }
+}
+'''
+
+    def test_run_migrations_offline__emitted_sql_matches_the_golden(
+        capsys: pytest.CaptureFixture[str],
+        snapshot: SnapshotAssertion,
+    ) -> None:
+        """Dorado del script SQL de ``run_migrations_offline`` (upgrade y downgrade completos)."""
+        cfg = _alembic_config(DUMMY_URL)
+        command.upgrade(cfg, "head", sql=True)
+        upgrade_sql = capsys.readouterr().out
+        command.downgrade(cfg, "0002:base", sql=True)
+        downgrade_sql = capsys.readouterr().out
+    
+        payload = {
+            "upgrade": {"sha256": _digest(upgrade_sql), "ddl": _ddl_lines(upgrade_sql)},
+            "downgrade": {"sha256": _digest(downgrade_sql), "ddl": _ddl_lines(downgrade_sql)},
+        }
+    
+>       assert canonical_json(payload) == snapshot
+E       assert [+ received] == [- snapshot]
+E           '''
+E              ...
+E                 "INSERT INTO alembic_version (version_num) VALUES ('0001') RETURNING alembic_version.version_num;",
+E         -       "ALTER TABLE agents ADD CONSTRAINT uq_agents_token_hash UNIQUE (token_hash);",
+E                 "UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';",
+E                ...
+E               ],...
+E         
+E         ...Full output truncated, use '-vv' to show
+
+tests/regression/test_snapshot_migration_cycle.py:135: AssertionError
+--------------------------- snapshot report summary ----------------------------
+1 snapshot failed.
+=========================== short test summary info ============================
+FAILED tests/regression/test_snapshot_migration_cycle.py::test_run_migrations_offline__emitted_sql_matches_the_golden
+1 failed in 0.85s

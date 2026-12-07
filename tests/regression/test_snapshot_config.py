@@ -26,7 +26,16 @@ def test_settings__default_public_json_snapshot(snapshot: SnapshotAssertion) -> 
         },
         "database_driver": settings.database_url.get_secret_value().split("://", 1)[0],
         "redis_scheme": settings.redis_url.get_secret_value().split("://", 1)[0],
-        "secrets_masked_in_repr": "tianguis:tianguis" not in repr(settings),
+        "fase2": {
+            "rate_limit_max": settings.rate_limit_max,
+            "rate_limit_window_seconds": settings.rate_limit_window_seconds,
+            "taxonomy_cache_ttl_seconds": settings.taxonomy_cache_ttl_seconds,
+        },
+        "secrets_masked_in_repr": (
+            "tianguis:tianguis" not in repr(settings)
+            and "dev-only-pepper" not in repr(settings)
+            and "dev-only-cursor-key" not in repr(settings)
+        ),
     }
 
     assert canonical_json(observable) == snapshot

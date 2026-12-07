@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
+from urllib.parse import urlparse
 
 import pytest
 from alembic import command
@@ -66,6 +67,47 @@ def _require_containers() -> None:
     pytest.skip(CONTAINER_SKIP_REASON)
 
 
+# --- Servicios externos de respaldo (sin runtime de contenedores) -------------
+#
+# En entornos sin Docker/Podman (p. ej. sandboxes de desarrollo) los fixtures
+# usan servicios REALES provistos por el entorno en lugar de testcontainers:
+#
+# - TIANGUIS_TEST_POSTGRES_URL: DSN postgresql://... (mismo formato que
+#   ``postgres_container.get_connection_url``).
+# - TIANGUIS_TEST_REDIS_URL: URL redis://host:port/db.
+#
+# La variable explícita tiene prioridad sobre los contenedores; sin variable y
+# sin runtime se conserva el skip (o fallo en CI) de siempre. CI no cambia:
+# ahí no se definen estas variables y todo corre por testcontainers.
+
+#: Variable de entorno con el DSN de Postgres real de respaldo.
+TEST_POSTGRES_URL_VAR = "TIANGUIS_TEST_POSTGRES_URL"
+#: Variable de entorno con la URL de Redis real de respaldo.
+TEST_REDIS_URL_VAR = "TIANGUIS_TEST_REDIS_URL"
+
+
+def external_postgres_url() -> str | None:
+    """DSN de Postgres real desde el entorno, o ``None`` si no está definido."""
+    return os.environ.get(TEST_POSTGRES_URL_VAR) or None
+
+
+def external_redis_url() -> str | None:
+    """URL de Redis real desde el entorno, o ``None`` si no está definido."""
+    return os.environ.get(TEST_REDIS_URL_VAR) or None
+
+
+def parse_redis_url(url: str) -> tuple[str, int]:
+    """Extrae ``(host, puerto)`` de una URL ``redis://...``.
+
+    Raises:
+        ValueError: si la URL no es ``redis://host:puerto`` válida.
+    """
+    parsed = urlparse(url)
+    if parsed.scheme != "redis" or not parsed.hostname or parsed.port is None:
+        raise ValueError(f"URL de Redis inválida (se espera redis://host:puerto): {url!r}")
+    return parsed.hostname, parsed.port
+
+
 @pytest.fixture
 def mcp_app() -> FastMCP[object]:
     """Servidor FastMCP de pruebas (con la herramienta ``test_echo``)."""
@@ -93,9 +135,19 @@ def postgres_container() -> Iterator[PostgresContainer]:
 
 
 @pytest.fixture(scope="session")
-def postgres_dsn(postgres_container: PostgresContainer) -> str:
-    """DSN ``postgresql://...`` (sin driver SQLAlchemy) del Postgres de pruebas."""
-    return postgres_container.get_connection_url()
+def postgres_dsn(request: pytest.FixtureRequest) -> Iterator[str]:
+    """DSN ``postgresql://...`` del Postgres de pruebas.
+
+    Orden de resolución: (1) ``TIANGUIS_TEST_POSTGRES_URL`` si está definida
+    (servicio real externo); (2) testcontainers (comportamiento histórico).
+    """
+    external = external_postgres_url()
+    if external is not None:
+        yield external
+        return
+    _require_containers()
+    container: PostgresContainer = request.getfixturevalue("postgres_container")
+    yield container.get_connection_url()
 
 
 @pytest.fixture(scope="session")
@@ -107,9 +159,19 @@ def redis_container() -> Iterator[RedisContainer]:
 
 
 @pytest.fixture(scope="session")
-def redis_address(redis_container: RedisContainer) -> tuple[str, int]:
-    """Host y puerto publicados del Redis de pruebas."""
-    return redis_container.get_container_host_ip(), int(redis_container.get_exposed_port(6379))
+def redis_address(request: pytest.FixtureRequest) -> Iterator[tuple[str, int]]:
+    """Host y puerto del Redis de pruebas.
+
+    Orden de resolución: (1) ``TIANGUIS_TEST_REDIS_URL`` si está definida
+    (servicio real externo); (2) testcontainers (comportamiento histórico).
+    """
+    external = external_redis_url()
+    if external is not None:
+        yield parse_redis_url(external)
+        return
+    _require_containers()
+    container: RedisContainer = request.getfixturevalue("redis_container")
+    yield container.get_container_host_ip(), int(container.get_exposed_port(6379))
 
 
 # --- Fixtures de base de datos (Fase 1: T1) ------------------------------------

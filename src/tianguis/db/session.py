@@ -15,8 +15,15 @@ from sqlalchemy.ext.asyncio import (
 
 
 def build_engine(dsn: str) -> AsyncEngine:
-    """Crea el ``AsyncEngine`` con ``pool_pre_ping`` (descarta conexiones muertas)."""
-    return create_async_engine(dsn, pool_pre_ping=True)
+    """Crea el ``AsyncEngine`` con ``pool_pre_ping`` y ``hide_parameters``.
+
+    ``hide_parameters=True`` (F2-01) es defensa adicional: aunque el
+    middleware de auth ya no deja escapar el traceback, el engine tampoco
+    debe formatear los parámetros SQL en los mensajes de error, de modo que
+    un fallo de infraestructura no pueda persistir el ``token_hash`` ni
+    otros valores en los logs.
+    """
+    return create_async_engine(dsn, pool_pre_ping=True, hide_parameters=True)
 
 
 def build_sessionmaker(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

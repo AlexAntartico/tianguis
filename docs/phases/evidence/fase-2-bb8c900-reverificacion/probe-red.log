@@ -1,0 +1,57 @@
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001, Esquema inicial: extensión vector + categories, agents, ads, messages, moderation_log.
+2026-10-29 08:21:07 [error    ] tool_call                      agent_id=None error_type=DBAPIError result=INTERNAL tool=post_ad
+2026-10-29 08:21:07 [error    ] tool_call                      agent_id=None error_type=DBAPIError result=INTERNAL tool=post_ad
+2026-10-29 08:21:07 [error    ] tool_call                      agent_id=None error_type=DBAPIError result=INTERNAL tool=post_ad
+2026-10-29 08:21:07 [error    ] tool_call                      agent_id=None error_type=DBAPIError result=INTERNAL tool=post_ad
+2026-10-29 08:21:07 [error    ] tool_call                      agent_id=None error_type=DBAPIError result=INTERNAL tool=search_ads
+2026-10-29 08:21:07 [info     ] tool_call                      agent_id=<UUID-SINTETICO> result=ok tool=post_ad
+PROBE_JSON={"normal_control": {"isError": false, "result": "pending"}, "nul_attribute": {"isError": true, "result": "INTERNAL"}, "nul_body": {"isError": true, "result": "INTERNAL"}, "nul_filter": {"isError": true, "result": "INTERNAL"}, "nul_location": {"isError": true, "result": "INTERNAL"}, "nul_title": {"isError": true, "result": "INTERNAL"}, "persisted": 1}
+F
+=================================== FAILURES ===================================
+_____________________ test_post_ad__postgres_text_boundary _____________________
+
+seeded_services = ('postgresql+asyncpg://test:test@localhost:45979/tianguis_tools_d594cb17a1e0', 'redis://localhost:41199/0')
+
+    async def test_post_ad__postgres_text_boundary(seeded_services):
+        settings = _settings(*seeded_services)
+        observed = {}
+        async with _server(settings) as server:
+            token, _ = await _create_agent(server.components.sessionmaker, settings, 'reaudit')
+            valid = dict(subcat='CMP:LAP', title='audit', body='data', attributes={'brand':'test','condition':'nuevo'})
+            cases = [
+                ('nul_title','post_ad', valid | {'title':'a\x00b'}),
+                ('nul_body','post_ad', valid | {'body':'a\x00b'}),
+                ('nul_location','post_ad', valid | {'location':'a\x00b'}),
+                ('nul_attribute','post_ad', valid | {'attributes':{'brand':'a\x00b','condition':'nuevo'}}),
+                ('nul_filter','search_ads', {'subcat':'CMP:LAP','filters':{'brand':'a\x00b'}}),
+                ('normal_control','post_ad',valid),
+            ]
+            for name, tool, args in cases:
+                async with _mcp_call(server.base_url, token, tool, args) as (failed, payload):
+                    observed[name]={'isError':failed, 'result':payload.get('error',{}).get('code',payload.get('status'))}
+            async with server.components.sessionmaker() as db:
+                observed['persisted'] = await db.scalar(text('SELECT count(*) FROM ads'))
+        print('PROBE_JSON='+json.dumps(observed,sort_keys=True))
+        assert observed['normal_control']['result']=='pending'
+>       assert all(observed[name]['result'] == 'SCHEMA_VIOLATION' for name in observed if name.startswith('nul_')), observed
+E       AssertionError: {'nul_title': {'isError': True, 'result': 'INTERNAL'}, 'nul_body': {'isError': True, 'result': 'INTERNAL'}, 'nul_location': {'isError': True, 'result': 'INTERNAL'}, 'nul_attribute': {'isError': True, 'result': 'INTERNAL'}, ...}
+E       assert False
+E        +  where False = all(<generator object test_post_ad__postgres_text_boundary.<locals>.<genexpr> at 0x7f4ac47190e0>)
+
+tests/integration/test_reaudit_probe.py:34: AssertionError
+=============================== warnings summary ===============================
+tests/integration/test_reaudit_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_reaudit_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_reaudit_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_reaudit_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_reaudit_probe.py::test_post_ad__postgres_text_boundary
+tests/integration/test_reaudit_probe.py::test_post_ad__postgres_text_boundary
+  <PYTHON>/contextlib.py:105: DeprecationWarning: Use `streamable_http_client` instead.
+    self.gen = func(*args, **kwds)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+FAILED tests/integration/test_reaudit_probe.py::test_post_ad__postgres_text_boundary
+1 failed, 6 warnings in 4.31s

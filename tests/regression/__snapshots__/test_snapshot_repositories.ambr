@@ -1,4 +1,45 @@
 # serializer version: 1
+# name: test_agentsrepository_create__observable_golden
+  '''
+  {
+    "row": {
+      "created_at": "<iso>",
+      "display_name": "agente-regresion",
+      "id": "<uuid>",
+      "status": "active",
+      "token_hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "session": {
+      "added": 1,
+      "flush_calls": 1,
+      "refreshed": 1
+    }
+  }
+  '''
+# ---
+# name: test_agentsrepository_get_by_token_hash__observable_golden
+  '''
+  {
+    "found": {
+      "created_at": "<iso>",
+      "display_name": "agente-regresion",
+      "id": "<uuid>",
+      "status": "active",
+      "token_hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    },
+    "missing": null,
+    "queries": 2
+  }
+  '''
+# ---
+# name: test_agentsrepository_init__observable_golden
+  '''
+  {
+    "repository": "AgentsRepository",
+    "session_kept": true
+  }
+  '''
+# ---
 # name: test_create__golden_snapshot_created_ads
   '''
   {

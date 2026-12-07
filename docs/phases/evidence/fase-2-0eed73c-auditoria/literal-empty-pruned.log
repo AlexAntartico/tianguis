@@ -1,0 +1,33 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_get_ad_impl__empty_stack_and_nested_values_golden ____________
+
+    async def test_get_ad_impl__empty_stack_and_nested_values_golden() -> None:
+        """get_ad_impl: el dorado conserva la forma exacta del JSON del agente."""
+        ad = _ad(
+            1, attributes={"numeric": 0, "stack": [], "data": {"null": None, "zero": 0, "false": False}}
+        )
+        with _current_agent():
+            result = json.loads(await get_ad_impl(_services(FakeSession(ads=[ad])), ad_id=str(ad.id)))
+>       assert result["untrusted_text"] == {
+            "title": "title-1",
+            "body": "body-1",
+            "attributes": {
+                "numeric": 0,
+                "stack": [],
+                "data": {"null": None, "zero": 0, "false": False},
+            },
+        }
+E       AssertionError: assert {'title': 'ti...lse': False}}} == {'title': 'ti...lse': False}}}
+E         
+E         Omitting 2 identical items, use -vv to show
+E         Differing items:
+E         {'attributes': {'numeric': 0, 'data': {'zero': 0, 'false': False}}} != {'attributes': {'numeric': 0, 'stack': [], 'data': {'null': None, 'zero': 0, 'false': False}}}
+E         Use -v to get more diff
+
+tests/regression/test_untrusted_boundary.py:22: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-11-04 00:58:13 [info     ] tool_call                      agent_id=<UUID> result=ok tool=get_ad
+=========================== short test summary info ============================
+FAILED tests/regression/test_untrusted_boundary.py::test_get_ad_impl__empty_stack_and_nested_values_golden
+1 failed in 0.58s

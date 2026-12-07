@@ -1,0 +1,43 @@
+{
+  "single_session": {
+    "sessions": 1,
+    "http_requests": 48,
+    "per_server": [
+      24,
+      24
+    ],
+    "session_id": null,
+    "six_tools": true
+  },
+  "pagination": {
+    "pages": [
+      25,
+      5
+    ],
+    "unique": 30,
+    "new_insert_excluded": true,
+    "tampered_cursor": "NOT_FOUND",
+    "limits_rejected": [
+      0,
+      26,
+      true,
+      "1"
+    ]
+  },
+  "untrusted_and_nul": {
+    "isolated": true,
+    "nul_errors": "SCHEMA_VIOLATION",
+    "error_echo": false
+  },
+  "concurrency": {
+    "requests": 20,
+    "allowed": 5,
+    "rate_limited": 15,
+    "servers": 2,
+    "single_session": true
+  },
+  "logs": {
+    "checked": true,
+    "token_hash_pepper_untrusted_matches": 0
+  }
+}

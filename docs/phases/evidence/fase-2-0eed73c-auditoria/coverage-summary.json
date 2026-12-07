@@ -1,0 +1,30 @@
+{
+  "total": {
+    "covered_lines": 1202,
+    "num_statements": 1208,
+    "percent_covered": 99.18144611186904,
+    "percent_covered_display": "99",
+    "missing_lines": 6,
+    "excluded_lines": 12,
+    "percent_statements_covered": 99.50331125827815,
+    "percent_statements_covered_display": "99",
+    "num_branches": 258,
+    "num_partial_branches": 6,
+    "covered_branches": 252,
+    "missing_branches": 6,
+    "percent_branches_covered": 97.67441860465117,
+    "percent_branches_covered_display": "98"
+  },
+  "groups": {
+    "domain": {
+      "covered_lines_and_branches": 283,
+      "total_lines_and_branches": 283,
+      "percent": 100.0
+    },
+    "mcp_server": {
+      "covered_lines_and_branches": 819,
+      "total_lines_and_branches": 831,
+      "percent": 98.56
+    }
+  }
+}

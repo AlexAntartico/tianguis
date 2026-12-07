@@ -1,0 +1,6 @@
+{
+  "sha": "92caabc40ae35b7c798188f177487447bb77a02f",
+  "python": "3.12.15",
+  "imported_tools": "src/tianguis/mcp_server/tools.py",
+  "collector_exit": 0
+}

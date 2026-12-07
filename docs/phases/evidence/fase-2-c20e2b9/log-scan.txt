@@ -1,0 +1,6 @@
+rg -n 'token|token_hash|pepper|Authorization|Bearer' make-test.log
+tests/regression/test_snapshot_issue_token.py .                          [ 20%]
+tests/unit/test_issue_token.py ..                                        [ 49%]
+src/tianguis/mcp_server/issue_token.py      40      0      2      0   100%
+Resultado: 3 coincidencias, solo nombres de archivo; cero valores de credenciales.
+Las pruebas de fallo SQL verifican además ausencia del token, hash/prefijo, pepper y DSN en las capturas reales.

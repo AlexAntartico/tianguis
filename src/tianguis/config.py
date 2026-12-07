@@ -45,6 +45,25 @@ class Settings(BaseSettings):
     mcp_stateless_http: bool = True
     mcp_json_response: bool = True
 
+    # --- Autenticación de agentes (Fase 2) ---
+    #: Pepper del hash de tokens: ``sha256(pepper + ":" + token)``.
+    #: El valor por defecto es SOLO desarrollo; en producción se define por entorno.
+    token_pepper: SecretStr = SecretStr("dev-only-pepper")
+
+    # --- Rate limit por token (Fase 2) ---
+    #: Máximo de llamadas a herramientas por agente dentro de la ventana.
+    rate_limit_max: int = Field(default=60, ge=1)
+    #: Ventana deslizante en segundos.
+    rate_limit_window_seconds: float = Field(default=60.0, gt=0)
+
+    # --- Cursores firmados de paginación (Fase 2) ---
+    #: Clave HMAC-SHA256 que firma los cursores opacos de ``search_ads``.
+    cursor_signing_key: SecretStr = SecretStr("dev-only-cursor-key")
+
+    # --- Caché de taxonomía en Redis (Fase 2) ---
+    #: TTL (segundos) del documento de taxonomía cacheado.
+    taxonomy_cache_ttl_seconds: int = Field(default=300, ge=1)
+
 
 @lru_cache
 def get_settings() -> Settings:

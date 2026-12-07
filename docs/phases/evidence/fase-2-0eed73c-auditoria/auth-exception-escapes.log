@@ -1,0 +1,61 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________ test_authenticate__failure_response_and_logs_golden ______________
+
+snapshot = SnapshotAssertion(name='snapshot', num_executions=0)
+capsys = <_pytest.capture.CaptureFixture object at 0x7f57ecb5a330>
+
+    def test_authenticate__failure_response_and_logs_golden(
+        snapshot: SnapshotAssertion,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """F2-01: congela el 503 INTERNAL y la línea de log saneada del middleware.
+    
+        Con el MISMO fallo controlado del unit (``RuntimeError`` determinista con
+        SQL y hash sintéticos), congela (a) el JSON exacto de la respuesta 503 y
+        (b) la línea de log saneada parseada como JSON con ``timestamp``
+        normalizado a ``"<ts>"``. El dorado NO contiene ``deadbeef``, ``select``,
+        ``token_hash`` como valor ni traceback.
+        """
+        configure_logging(Settings(_env_file=None))
+        fake_hash = "deadbeef" * 8
+        exc = RuntimeError(
+            f"select * from agents where token_hash = {fake_hash} (dsn=postgresql://u:p@h/db)"  # noqa: S608 (sintético, no se ejecuta)
+        )
+>       sent = _invoke_middleware_with_service(
+            _ExplodingService(exc), [(b"authorization", b"Bearer token-f2-01")]
+        )
+
+tests/regression/test_snapshot_auth.py:233: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/regression/test_snapshot_auth.py:212: in _invoke_middleware_with_service
+    asyncio.run(middleware(scope, receive, send))
+<PYTHON-STDLIB>/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+<PYTHON-STDLIB>/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<PYTHON-STDLIB>/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+src/tianguis/mcp_server/auth.py:159: in __call__
+    agent = await self._service.authenticate(token)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tests.regression.test_snapshot_auth._ExplodingService object at 0x7f57ec281670>
+token = 'token-f2-01'
+
+    async def authenticate(self, token: str) -> AgentAuth | None:
+>       raise self._exc
+E       RuntimeError: select * from agents where token_hash = deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef (dsn=postgresql://u:p@h/db)
+
+tests/regression/test_snapshot_auth.py:185: RuntimeError
+--------------------------- snapshot report summary ----------------------------
+1 snapshot unused.
+
+Re-run pytest with --snapshot-update to delete unused snapshots.
+=========================== short test summary info ============================
+FAILED tests/regression/test_snapshot_auth.py::test_authenticate__failure_response_and_logs_golden
+1 failed in 0.57s

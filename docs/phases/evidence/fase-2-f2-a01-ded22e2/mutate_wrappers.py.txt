@@ -1,0 +1,37 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+
+root = Path('<MUTATION-CLONE>')
+out = Path(__file__).parent
+python = '<PREVIOUS-CLEAN-CLONE>/.venv/bin/python'
+env = os.environ.copy()
+env['PYTHONPATH'] = str(root/'src') + ':' + str(root)
+source = root/'src/tianguis/mcp_server/tools.py'
+original = source.read_text()
+mutations = [
+    ('list_taxonomy', 'cat', 'return await list_taxonomy_impl(services, cat=cat)', 'return await list_taxonomy_impl(services, cat=None)'),
+    ('post_ad', 'location', '            location=location,\n        )\n\n    async def search_ads', '            location=None,\n        )\n\n    async def search_ads'),
+    ('get_ad', 'ad_id', 'return await get_ad_impl(services, ad_id=ad_id)', 'return await get_ad_impl(services, ad_id="invalid-audit-id")'),
+    ('my_ads', 'cursor', 'return await my_ads_impl(services, cursor=cursor, limit=limit)', 'return await my_ads_impl(services, cursor=None, limit=limit)'),
+    ('my_ads', 'limit', 'return await my_ads_impl(services, cursor=cursor, limit=limit)', 'return await my_ads_impl(services, cursor=cursor, limit=25)'),
+    ('close_ad', 'ad_id', 'return await close_ad_impl(services, ad_id=ad_id)', 'return await close_ad_impl(services, ad_id="invalid-audit-id")'),
+]
+results=[]
+try:
+    for name, field, old, new in mutations:
+        assert original.count(old)==1, name
+        source.write_text(original.replace(old,new))
+        for kind in ('unit','regression'):
+            args=['-q',f'tests/{kind}/test_tool_wrappers.py','-k',f'register_tools_{name}']
+            process=subprocess.run([python,'-m','pytest',*args],cwd=root,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=45)
+            label=f'{name}-{field}-{kind}'
+            (out/f'{label}.log').write_text(process.stdout)
+            result={'wrapper':name,'mutation':field,'marker':kind,'exit':process.returncode,'command':['python','-m','pytest',*args],'summary':process.stdout.splitlines()[-1]}
+            results.append(result)
+            print(json.dumps(result),flush=True)
+            assert process.returncode==1, result
+finally:
+    source.write_text(original)
+    (out/'mutations.json').write_text(json.dumps(results,indent=2)+'\n')

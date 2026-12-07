@@ -1,0 +1,148 @@
+"""Sondeo independiente del SDK oficial contra dos servidores HTTP reales."""
+import asyncio
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+import asyncpg
+import httpx
+import pytest
+import structlog
+from mcp.client.session import ClientSession
+from mcp.client.streamable_http import streamable_http_client
+
+from tests.integration.conftest import (
+    postgres_container, postgres_dsn, redis_container, redis_address,
+)
+from tests.integration.test_app import (
+    _create_agent, _plain_dsn, _server, seeded_services,
+)
+from tests.integration.test_tools import _settings
+from tianguis.logging import configure_logging
+
+pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+OUT = Path(__file__).parent
+
+
+class RoundRobin(httpx.AsyncBaseTransport):
+    def __init__(self, bases):
+        self.bases = [httpx.URL(base) for base in bases]
+        self.inner = httpx.AsyncHTTPTransport()
+        self.routes = []
+
+    async def handle_async_request(self, request):
+        index = len(self.routes) % len(self.bases)
+        self.routes.append(index)
+        base = self.bases[index]
+        request.url = request.url.copy_with(scheme=base.scheme, host=base.host, port=base.port)
+        request.headers['host'] = request.url.netloc.decode()
+        return await self.inner.handle_async_request(request)
+
+    async def aclose(self):
+        await self.inner.aclose()
+
+
+async def test_one_session_two_servers(seeded_services, capfd, caplog):
+    async_url, redis_url = seeded_services
+    settings = _settings(async_url, redis_url, token_pepper='probe-synthetic-pepper', rate_limit_max=200)
+    before = structlog.get_config()
+    configure_logging(settings)
+    marker = 'UNTRUSTED_PROBE_MARKER'
+    credentials = []
+    result = {}
+
+    async def invoke(session, name, args, expected_error=None):
+        called = await session.call_tool(name, args)
+        assert len(called.content) == 1
+        raw = called.content[0].text
+        payload = json.loads(raw)
+        assert raw == json.dumps(payload, separators=(',', ':'), ensure_ascii=False)
+        for credential in credentials:
+            assert credential not in raw
+        if expected_error:
+            assert called.isError is True
+            assert payload['error']['code'] == expected_error
+            assert marker not in raw
+        else:
+            assert called.isError is False, payload
+        return payload
+
+    try:
+        async with _server(settings) as a, _server(settings) as b:
+            token, agent = await _create_agent(a.components.sessionmaker, settings, 'probe-round-robin')
+            credentials += [token, agent.token_hash, settings.token_pepper.get_secret_value()]
+            transport = RoundRobin([a.base_url, b.base_url])
+            async with httpx.AsyncClient(transport=transport, headers={'Authorization': f'Bearer {token}'}) as client:
+                async with streamable_http_client(a.base_url + '/mcp', http_client=client) as (read, write, session_id):
+                    async with ClientSession(read, write) as session:
+                        await session.initialize()
+                        tools = await session.list_tools()
+                        assert {t.name for t in tools.tools} == {'list_taxonomy','post_ad','search_ads','get_ad','my_ads','close_ad'}
+                        taxonomy = await invoke(session, 'list_taxonomy', {'cat':'CMP'})
+                        assert len(taxonomy) == 6
+                        args = {'subcat':'CMP:DES', 'title':marker, 'body':marker + ' body',
+                                'attributes':{'brand':marker, 'condition':'usado', 'ram_gb':16}, 'location':marker}
+                        await invoke(session,'post_ad',args | {'title':marker + '\x00'}, 'SCHEMA_VIOLATION')
+                        await invoke(session,'search_ads',{'subcat':'CMP:DES','filters':{marker:{'x':'\x00'}}},'SCHEMA_VIOLATION')
+                        await invoke(session,'get_ad',{'ad_id':marker},'NOT_FOUND')
+                        for limit in [0,26,True,'1']:
+                            await invoke(session,'my_ads',{'limit':limit},'SCHEMA_VIOLATION')
+                        ids = []
+                        for index in range(30):
+                            posted = await invoke(session,'post_ad',args | {'title':marker + str(index)})
+                            ids.append(posted['ad_id'])
+                        connection = await asyncpg.connect(_plain_dsn(async_url))
+                        try:
+                            assert await connection.execute('UPDATE ads SET created_at=$1 WHERE agent_id=$2',datetime(2026,1,1,tzinfo=UTC),agent.agent_id) == 'UPDATE 30'
+                        finally:
+                            await connection.close()
+                        first = await invoke(session,'search_ads',{'subcat':'CMP:DES','limit':25})
+                        assert len(first['ads']) == 25
+                        cursor = first['next_cursor']
+                        new = await invoke(session,'post_ad',args | {'title':marker + 'NEW'})
+                        second = await invoke(session,'search_ads',{'subcat':'CMP:DES','limit':25,'cursor':cursor})
+                        combined = [ad['ad_id'] for ad in first['ads'] + second['ads']]
+                        assert len(second['ads']) == 5 and len(set(combined)) == 30
+                        assert set(combined) == set(ids) and new['ad_id'] not in combined
+                        altered = cursor[:5] + ('X' if cursor[5]!='X' else 'Y') + cursor[6:]
+                        await invoke(session,'search_ads',{'subcat':'CMP:DES','cursor':altered},'NOT_FOUND')
+                        detailed = await invoke(session,'get_ad',{'ad_id':ids[0]})
+                        assert detailed['attributes'] == {'ram_gb':16}
+                        assert detailed['untrusted_text'] == {'title':marker+'0','body':marker+' body','location':marker,'attributes':{'brand':marker,'condition':'usado'}}
+                        for key in ['title','body','location']:
+                            assert key not in detailed
+                        closed = await invoke(session,'close_ad',{'ad_id':ids[0]})
+                        assert closed == {'ad_id':ids[0],'status':'closed'}
+                        mine = await invoke(session,'my_ads',{'limit':1})
+                        assert len(mine['ads']) == 1
+                        assert session_id() is None
+            assert a.served > 0 and b.served > 0
+            assert transport.routes == [i%2 for i in range(len(transport.routes))]
+            result['single_session'] = {'sessions':1,'http_requests':len(transport.routes),'per_server':[a.served,b.served],'session_id':None,'six_tools':True}
+            result['pagination'] = {'pages':[25,5],'unique':30,'new_insert_excluded':True,'tampered_cursor':'NOT_FOUND','limits_rejected':[0,26,True,'1']}
+            result['untrusted_and_nul'] = {'isolated':True,'nul_errors':'SCHEMA_VIOLATION','error_echo':False}
+
+        settings = _settings(async_url, redis_url, token_pepper='probe-synthetic-pepper', rate_limit_max=5)
+        async with _server(settings) as a, _server(settings) as b:
+            token, agent = await _create_agent(a.components.sessionmaker, settings, 'probe-concurrent')
+            credentials += [token, agent.token_hash]
+            transport = RoundRobin([a.base_url,b.base_url])
+            async with httpx.AsyncClient(transport=transport,headers={'Authorization':f'Bearer {token}'}) as client:
+                async with streamable_http_client(a.base_url+'/mcp',http_client=client) as (read,write,session_id):
+                    async with ClientSession(read,write) as session:
+                        await session.initialize()
+                        responses = await asyncio.gather(*(session.call_tool('list_taxonomy',{}) for _ in range(20)))
+                        ok = sum(not response.isError for response in responses)
+                        errors = [json.loads(response.content[0].text)['error'] for response in responses if response.isError]
+                        assert ok == 5 and len(errors) == 15
+                        assert all(e['code']=='RATE_LIMITED' and e['retry_after']>=1 for e in errors)
+                        assert session_id() is None
+            assert a.served > 0 and b.served > 0
+            result['concurrency'] = {'requests':20,'allowed':ok,'rate_limited':len(errors),'servers':2,'single_session':True}
+        captured = capfd.readouterr()
+        observed = captured.out + captured.err + caplog.text
+        assert all(value not in observed for value in credentials + [marker])
+        result['logs'] = {'checked':True,'token_hash_pepper_untrusted_matches':0}
+        (OUT/'protocol-probe.json').write_text(json.dumps(result,indent=2)+'\n')
+    finally:
+        structlog.configure(**before)

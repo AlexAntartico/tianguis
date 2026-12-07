@@ -1,0 +1,3363 @@
+[
+  {
+    "path": "migrations/versions/0002_unique_agents_token_hash.py",
+    "name": "upgrade",
+    "line": 21,
+    "body_line": 23,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_migration_offline_sql.py::test_upgrade_0002__offline_sql_adds_unique_constraint_on_agents_token_hash",
+        "basis": "Alembic offline ejecuta el cuerpo y se verifica DDL",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_migration.py::test_downgrade_0002__drops_and_upgrade_restores_uq_agents_token_hash",
+        "basis": "ciclo PostgreSQL real; inspecci\u00f3n de constraint",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_migration_cycle.py::test_migration_0002__offline_sql_and_postgres_cycle_match_golden",
+        "basis": "DDL offline y ciclo real con snapshot",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "migrations/versions/0002_unique_agents_token_hash.py",
+    "name": "downgrade",
+    "line": 26,
+    "body_line": 28,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_migration_offline_sql.py::test_downgrade_0002__offline_sql_drops_unique_constraint_on_agents_token_hash",
+        "basis": "Alembic offline ejecuta el cuerpo y se verifica DDL",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_migration.py::test_downgrade_0002__drops_and_upgrade_restores_uq_agents_token_hash",
+        "basis": "ciclo PostgreSQL real; inspecci\u00f3n de constraint",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_migration_cycle.py::test_migration_0002__offline_sql_and_postgres_cycle_match_golden",
+        "basis": "DDL offline y ciclo real con snapshot",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/cache.py",
+    "name": "taxonomy_entry",
+    "line": 25,
+    "body_line": 31,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cache.py::test_taxonomy_cache__list_all__misses_then_hits_postgres_once",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 11,
+        "observed_examples": [
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_all__misses_then_hits_postgres_once",
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_children__filters_by_parent",
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_children__unknown_parent_is_empty"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+          "tests/integration/test_cache.py::test_taxonomy_cache__list_children_against_real_services"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cache.py::test_taxonomy_entry__golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_cache.py::test_taxonomy_entry__golden_snapshot",
+          "tests/regression/test_snapshot_cache.py::test_taxonomycache_list_all__observable_golden",
+          "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/cache.py",
+    "name": "invalidate_taxonomy_cache",
+    "line": 47,
+    "body_line": 49,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cache.py::test_invalidate_taxonomy_cache__returns_one_when_key_exists",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/unit/test_cache.py::test_invalidate_taxonomy_cache__returns_one_when_key_exists",
+          "tests/unit/test_cache.py::test_invalidate_taxonomy_cache__returns_zero_when_key_missing",
+          "tests/unit/test_cache.py::test_taxonomy_cache__refill_after_invalidation"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "CLI subprocess; observa eliminaci\u00f3n real en Redis",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cache.py::test_invalidate_taxonomy_cache__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_cache.py::test_invalidate_taxonomy_cache__observable_golden",
+          "tests/regression/test_snapshot_seed.py::test_invalidate_cache__observable_golden",
+          "tests/regression/test_snapshot_seed.py::test_snapshot_seed__cli_output_matches_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/cache.py",
+    "name": "TaxonomyCache.__init__",
+    "line": 55,
+    "body_line": 62,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 89,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+          "tests/unit/test_app.py::test_build_server__wires_cache_ttl_and_pepper_from_settings",
+          "tests/unit/test_app.py::test_build_server__wires_rate_limit_from_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 35,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_fixtures__identity_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 36,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_my_ads_contract.py::test_my_ads__input_contract_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/cache.py",
+    "name": "TaxonomyCache.list_all",
+    "line": 68,
+    "body_line": 70,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cache.py::test_taxonomy_cache__list_all__misses_then_hits_postgres_once",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_all__misses_then_hits_postgres_once",
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_all__reads_from_redis_without_postgres",
+          "tests/unit/test_cache.py::test_taxonomy_cache__refill_after_invalidation"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_rate_limit__burst_20_max_5_over_http",
+          "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+          "tests/integration/test_tools.py::test_error_payloads__all_codes_without_stack_trace"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cache.py::test_taxonomycache_list_all__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_cache.py::test_taxonomycache_list_all__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/cache.py",
+    "name": "TaxonomyCache.list_children",
+    "line": 72,
+    "body_line": 74,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cache.py::test_taxonomy_cache__list_children__filters_by_parent",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_children__filters_by_parent",
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_children__unknown_parent_is_empty",
+          "tests/unit/test_tools.py::test_list_taxonomy_impl__valid_cat_without_children_not_found"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_taxonomy_cache__list_children_against_real_services",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_cache.py::test_taxonomy_cache__list_children_against_real_services",
+          "tests/integration/test_logging.py::test_configure_logging__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/cache.py",
+    "name": "TaxonomyCache._load",
+    "line": 76,
+    "body_line": 78,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cache.py::test_taxonomy_cache__list_all__misses_then_hits_postgres_once",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 8,
+        "observed_examples": [
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_all__misses_then_hits_postgres_once",
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_all__reads_from_redis_without_postgres",
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_children__filters_by_parent"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 10,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_rate_limit__burst_20_max_5_over_http",
+          "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_cache.py::test_taxonomycache_list_all__observable_golden",
+          "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/cache.py",
+    "name": "_load_categories",
+    "line": 92,
+    "body_line": 94,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cache.py::test_taxonomy_cache__list_all__misses_then_hits_postgres_once",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_all__misses_then_hits_postgres_once",
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_children__filters_by_parent",
+          "tests/unit/test_cache.py::test_taxonomy_cache__list_children__unknown_parent_is_empty"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+          "tests/integration/test_cache.py::test_taxonomy_cache__list_children_against_real_services"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_cache.py::test_taxonomycache_list_all__observable_golden",
+          "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/repositories.py",
+    "name": "AdsRepository.search_visible",
+    "line": 153,
+    "body_line": 168,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_search_ads_impl__happy_path_prunes_empty_fields",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 12,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_search_ads__pagination_filters_and_visibility",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 8,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_ads_repository__search_visible_paging_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_tools.py::test_ads_repository__search_visible_paging_golden_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/repositories.py",
+    "name": "AdsRepository.list_by_agent",
+    "line": 192,
+    "body_line": 200,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_list_by_agent__filters_by_agent_all_statuses_with_keyset",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_list_by_agent__filters_by_agent_all_statuses_with_keyset",
+          "tests/unit/test_tools.py::test_list_by_agent__returns_position_of_last_when_more_pages",
+          "tests/unit/test_tools.py::test_my_ads_impl__returns_agent_ads_with_signed_cursor"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 8,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_rate_limit__burst_20_max_5_over_http"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_my_ads_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/repositories.py",
+    "name": "AdsRepository._page_with_position",
+    "line": 220,
+    "body_line": 229,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_list_by_agent__filters_by_agent_all_statuses_with_keyset",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 13,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_ads_repository__search_visible_paging_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 10,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/repositories.py",
+    "name": "AgentsRepository.__init__",
+    "line": 247,
+    "body_line": 248,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__unknown_token_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__valid_token_returns_agent_auth"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_agents_repository__create_and_get_by_token_hash_real_postgres",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 39,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_repositories.py::test_agentsrepository_init__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authservice_authenticate__observable_golden",
+          "tests/regression/test_snapshot_issue_token.py::test_create_agent_in_db__observable_golden",
+          "tests/regression/test_snapshot_repositories.py::test_agentsrepository_create__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/repositories.py",
+    "name": "AgentsRepository.get_by_token_hash",
+    "line": 250,
+    "body_line": 252,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__unknown_token_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__valid_token_returns_agent_auth"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_agents_repository__create_and_get_by_token_hash_real_postgres",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 19,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_repositories.py::test_agentsrepository_get_by_token_hash__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authservice_authenticate__observable_golden",
+          "tests/regression/test_snapshot_repositories.py::test_agentsrepository_get_by_token_hash__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/repositories.py",
+    "name": "AgentsRepository.create",
+    "line": 257,
+    "body_line": 263,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_repositories.py::test_agentsrepository_create__happy_edges_and_errors",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/unit/test_issue_token.py::test_create_agent_in_db__happy_edges_and_errors",
+          "tests/unit/test_issue_token.py::test_main__happy_edges_and_errors",
+          "tests/unit/test_repositories.py::test_agentsrepository_create__happy_edges_and_errors"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_agents_repository__create_and_get_by_token_hash_real_postgres",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 38,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_repositories.py::test_agentsrepository_create__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_issue_token.py::test_create_agent_in_db__observable_golden",
+          "tests/regression/test_snapshot_repositories.py::test_agentsrepository_create__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/seed.py",
+    "name": "_invalidate_cache",
+    "line": 168,
+    "body_line": 170,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_seed.py::test_invalidate_cache__deletes_key_and_closes_client",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/unit/test_seed.py::test_invalidate_cache__deletes_key_and_closes_client"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "CLI subprocess; salida y efectos reales",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_seed.py::test_invalidate_cache__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_seed.py::test_invalidate_cache__observable_golden",
+          "tests/regression/test_snapshot_seed.py::test_snapshot_seed__cli_output_matches_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/seed.py",
+    "name": "_build_parser",
+    "line": 177,
+    "body_line": 179,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_seed.py::test_main__defaults_redis_url_from_settings",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/unit/test_seed.py::test_main__defaults_redis_url_from_settings",
+          "tests/unit/test_seed.py::test_main__defaults_to_settings_dsn_and_repository_seed",
+          "tests/unit/test_seed.py::test_main__passes_explicit_redis_url_to_invalidation"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "CLI subprocess; salida y efectos reales",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_seed.py::test_snapshot_seed__cli_error_output_matches_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_seed.py::test_invalidate_cache__observable_golden",
+          "tests/regression/test_snapshot_seed.py::test_snapshot_seed__cli_error_output_matches_golden",
+          "tests/regression/test_snapshot_seed.py::test_snapshot_seed__cli_output_matches_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/seed.py",
+    "name": "main",
+    "line": 204,
+    "body_line": 206,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_seed.py::test_main__defaults_redis_url_from_settings",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/unit/test_seed.py::test_main__defaults_redis_url_from_settings",
+          "tests/unit/test_seed.py::test_main__defaults_to_settings_dsn_and_repository_seed",
+          "tests/unit/test_seed.py::test_main__passes_explicit_redis_url_to_invalidation"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_cache.py::test_seed_cli__invalidates_taxonomy_cache_and_cache_reads_through",
+        "basis": "CLI subprocess; salida y efectos reales",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_seed.py::test_snapshot_seed__cli_error_output_matches_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_seed.py::test_invalidate_cache__observable_golden",
+          "tests/regression/test_snapshot_seed.py::test_snapshot_seed__cli_error_output_matches_golden",
+          "tests/regression/test_snapshot_seed.py::test_snapshot_seed__cli_output_matches_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/db/session.py",
+    "name": "build_engine",
+    "line": 17,
+    "body_line": 26,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_session.py::test_build_engine__real_engine_hides_sql_parameters",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 28,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+          "tests/unit/test_app.py::test_build_server__wires_cache_ttl_and_pepper_from_settings",
+          "tests/unit/test_app.py::test_build_server__wires_rate_limit_from_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_authenticate__sql_failure_never_logs_hash",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 69,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_phase2_policy_completion.py::test_build_engine__sql_error_parameters_redacted_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 24,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads__input_contract_golden",
+          "tests/regression/test_phase2_policy_completion.py::test_build_engine__sql_error_parameters_redacted_golden",
+          "tests/regression/test_seed_null_semantics.py::test_seed_taxonomy__fresh_seed_sql_null_golden_counts"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/logging.py",
+    "name": "redact_sensitive",
+    "line": 33,
+    "body_line": 37,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_logging.py::test_configure_logging__chain_renders_json_without_sensitive_keys",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 64,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__database_error_is_sanitized",
+          "tests/unit/test_logging.py::test_configure_logging__chain_renders_json_without_sensitive_keys",
+          "tests/unit/test_logging.py::test_configure_logging__is_idempotent"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_logging.py::test_redact_sensitive__real_entrypoint",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/integration/test_logging.py::test_configure_logging__real_entrypoint",
+          "tests/integration/test_logging.py::test_redact_sensitive__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_logging.py::test_configure_logging__redacted_event_line_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 20,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authenticate__failure_response_and_logs_golden",
+          "tests/regression/test_snapshot_logging.py::test_configure_logging__redacted_event_line_golden_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/logging.py",
+    "name": "configure_logging",
+    "line": 43,
+    "body_line": 51,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_logging.py::test_configure_logging__chain_renders_json_without_sensitive_keys",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/unit/test_logging.py::test_configure_logging__chain_renders_json_without_sensitive_keys",
+          "tests/unit/test_logging.py::test_configure_logging__first_processor_is_redact_sensitive",
+          "tests/unit/test_logging.py::test_configure_logging__is_idempotent"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_logging.py::test_configure_logging__real_entrypoint",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/integration/test_logging.py::test_configure_logging__real_entrypoint",
+          "tests/integration/test_logging.py::test_redact_sensitive__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_logging.py::test_configure_logging__redacted_event_line_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authenticate__failure_response_and_logs_golden",
+          "tests/regression/test_snapshot_logging.py::test_configure_logging__redacted_event_line_golden_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/app.py",
+    "name": "build_server",
+    "line": 44,
+    "body_line": 50,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 24,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+          "tests/unit/test_app.py::test_build_server__wires_cache_ttl_and_pepper_from_settings",
+          "tests/unit/test_app.py::test_build_server__wires_rate_limit_from_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_mcp_client.py::test_get_settings__create_app_uses_environment",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 33,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_fixtures__identity_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 11,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads__input_contract_golden",
+          "tests/regression/test_snapshot_app.py::test_create_http_app__middleware_stack_golden",
+          "tests/regression/test_snapshot_app.py::test_main__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/app.py",
+    "name": "create_app",
+    "line": 86,
+    "body_line": 93,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_create_app__falls_back_to_get_settings",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 16,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_create_app__falls_back_to_get_settings",
+          "tests/unit/test_app.py::test_create_app__registers_fase2_tools",
+          "tests/unit/test_app.py::test_create_app__returns_fastmcp_with_configured_name"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_mcp_client.py::test_get_settings__create_app_uses_environment",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/integration/test_mcp_client.py::test_canonical_json__serializes_real_mcp_tool_listing",
+          "tests/integration/test_mcp_client.py::test_get_settings__create_app_uses_environment",
+          "tests/integration/test_mcp_client.py::test_mcp_client__calls_tool_roundtrip"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_fixtures__identity_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads__input_contract_golden",
+          "tests/regression/test_snapshot_fixtures.py::test_fixtures__identity_snapshot",
+          "tests/regression/test_snapshot_mcp_server.py::test_create_app__server_metadata_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/app.py",
+    "name": "create_http_app",
+    "line": 97,
+    "body_line": 102,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_create_http_app__returns_pure_asgi_callable",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_create_http_app__returns_pure_asgi_callable",
+          "tests/unit/test_app.py::test_main__configures_logging_and_serves_with_uvicorn",
+          "tests/unit/test_app.py::test_serve_main__host_port_flags_override_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_create_http_app__serves_same_stack_as_manual_wrap"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_serve_main__uvicorn_invocation_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_app.py::test_create_http_app__middleware_stack_golden",
+          "tests/regression/test_snapshot_app.py::test_main__observable_golden",
+          "tests/regression/test_snapshot_tools.py::test_serve_main__uvicorn_invocation_golden_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/app.py",
+    "name": "main",
+    "line": 107,
+    "body_line": 109,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_main__configures_logging_and_serves_with_uvicorn",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_main__configures_logging_and_serves_with_uvicorn"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_phase2_policy_completion.py::test_app_main__subprocess_real_sdk",
+        "basis": "subprocess; cliente SDK HTTP",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_app.py::test_main__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_app.py::test_main__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "new_agent_token",
+    "line": 48,
+    "body_line": 50,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 8,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__unknown_token_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__valid_token_returns_agent_auth"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_agents_repository__create_and_get_by_token_hash_real_postgres",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 23,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_issue_token_main__stdout_shape_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_issue_token_main__stdout_shape_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "hash_token",
+    "line": 53,
+    "body_line": 55,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 10,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__unknown_token_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__valid_token_returns_agent_auth"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_agents_repository__create_and_get_by_token_hash_real_postgres",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 23,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_issue_token_main__stdout_shape_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authservice_authenticate__observable_golden",
+          "tests/regression/test_snapshot_auth.py::test_issue_token_main__stdout_shape_snapshot",
+          "tests/regression/test_snapshot_auth.py::test_verify_token_hash__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "parse_bearer",
+    "line": 58,
+    "body_line": 64,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__database_error_is_sanitized",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__missing_header_401_and_app_not_called"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authenticate__failure_response_and_logs_golden",
+          "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+          "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__unauthorized_401_json_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "verify_token_hash",
+    "line": 72,
+    "body_line": 74,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_auth_service_authenticate__valid_token_returns_agent_auth",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_auth_service_authenticate__valid_token_returns_agent_auth",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__valid_token_calls_app_and_sets_contextvar",
+          "tests/unit/test_auth.py::test_verify_token_hash__equal_true_distinct_false"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_auth_service_authenticate__resolves_agent_from_real_postgres",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 13,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_create_http_app__serves_same_stack_as_manual_wrap"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_verify_token_hash__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authservice_authenticate__observable_golden",
+          "tests/regression/test_snapshot_auth.py::test_verify_token_hash__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "get_current_agent",
+    "line": 82,
+    "body_line": 84,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_bearer_auth_middleware__non_http_scope_passthrough",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__database_error_is_sanitized",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__non_http_scope_passthrough",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__valid_token_calls_app_and_sets_contextvar"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_get_current_agent__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_get_current_agent__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "set_current_agent",
+    "line": 87,
+    "body_line": 91,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_bearer_auth_middleware__valid_token_calls_app_and_sets_contextvar",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 56,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__valid_token_calls_app_and_sets_contextvar",
+          "tests/unit/test_auth.py::test_require_agent__returns_current_agent_when_set",
+          "tests/unit/test_auth.py::test_set_current_agent__sets_and_restores_contextvar"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 27,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_create_http_app__serves_same_stack_as_manual_wrap"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 24,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "require_agent",
+    "line": 94,
+    "body_line": 96,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_require_agent__raises_unauthorized_when_missing",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 62,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_require_agent__raises_unauthorized_when_missing",
+          "tests/unit/test_auth.py::test_require_agent__returns_current_agent_when_set",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 26,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 24,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "AuthService.__init__",
+    "line": 105,
+    "body_line": 106,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 33,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+          "tests/unit/test_app.py::test_build_server__wires_cache_ttl_and_pepper_from_settings",
+          "tests/unit/test_app.py::test_build_server__wires_rate_limit_from_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 37,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_authservice_init__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 16,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads__input_contract_golden",
+          "tests/regression/test_snapshot_app.py::test_create_http_app__middleware_stack_golden",
+          "tests/regression/test_snapshot_app.py::test_main__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "AuthService.authenticate",
+    "line": 109,
+    "body_line": 115,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__unknown_token_returns_none",
+          "tests/unit/test_auth.py::test_auth_service_authenticate__valid_token_returns_agent_auth"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_auth_service_authenticate__inactive_agent_returns_none",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 17,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_authservice_authenticate__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authservice_authenticate__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "_authorization_header",
+    "line": 127,
+    "body_line": 129,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__database_error_is_sanitized",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__missing_header_401_and_app_not_called"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authenticate__failure_response_and_logs_golden",
+          "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+          "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__unauthorized_401_json_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "BearerAuthMiddleware.__init__",
+    "line": 147,
+    "body_line": 148,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_create_http_app__returns_pure_asgi_callable",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_create_http_app__returns_pure_asgi_callable",
+          "tests/unit/test_app.py::test_main__configures_logging_and_serves_with_uvicorn",
+          "tests/unit/test_app.py::test_serve_main__host_port_flags_override_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/regression/test_snapshot_app.py::test_create_http_app__middleware_stack_golden",
+          "tests/regression/test_snapshot_app.py::test_main__observable_golden",
+          "tests/regression/test_snapshot_auth.py::test_authenticate__failure_response_and_logs_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/auth.py",
+    "name": "BearerAuthMiddleware.__call__",
+    "line": 151,
+    "body_line": 152,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__database_error_is_sanitized",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__missing_header_401_and_app_not_called"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_authenticate__failure_response_and_logs_golden",
+          "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+          "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__unauthorized_401_json_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/cursors.py",
+    "name": "encode_cursor",
+    "line": 30,
+    "body_line": 37,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+          "tests/unit/test_cursors.py::test_decode_cursor__distinct_cursors_decode_to_distinct_positions",
+          "tests/unit/test_cursors.py::test_decode_cursor__rejects_corrupt_base64"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http",
+          "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_my_ads_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/cursors.py",
+    "name": "decode_cursor",
+    "line": 49,
+    "body_line": 62,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 19,
+        "observed_examples": [
+          "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+          "tests/unit/test_cursors.py::test_decode_cursor__distinct_cursors_decode_to_distinct_positions",
+          "tests/unit/test_cursors.py::test_decode_cursor__rejects_bare_dot"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http",
+          "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/cursors.py",
+    "name": "_decode_cursor",
+    "line": 74,
+    "body_line": 76,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 19,
+        "observed_examples": [
+          "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+          "tests/unit/test_cursors.py::test_decode_cursor__distinct_cursors_decode_to_distinct_positions",
+          "tests/unit/test_cursors.py::test_decode_cursor__rejects_bare_dot"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http",
+          "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/cursors.py",
+    "name": "_b64url_encode",
+    "line": 103,
+    "body_line": 105,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 18,
+        "observed_examples": [
+          "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+          "tests/unit/test_cursors.py::test_decode_cursor__distinct_cursors_decode_to_distinct_positions",
+          "tests/unit/test_cursors.py::test_decode_cursor__rejects_corrupt_base64"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http",
+          "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_my_ads_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/cursors.py",
+    "name": "_b64url_decode",
+    "line": 108,
+    "body_line": 110,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+          "tests/unit/test_cursors.py::test_decode_cursor__distinct_cursors_decode_to_distinct_positions",
+          "tests/unit/test_cursors.py::test_decode_cursor__rejects_corrupt_base64"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http",
+          "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/cursors.py",
+    "name": "_sign",
+    "line": 114,
+    "body_line": 116,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 18,
+        "observed_examples": [
+          "tests/unit/test_cursors.py::test_decode_cursor__always_raises_cursor_error_never_any_other_exception",
+          "tests/unit/test_cursors.py::test_decode_cursor__distinct_cursors_decode_to_distinct_positions",
+          "tests/unit/test_cursors.py::test_decode_cursor__rejects_corrupt_base64"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http",
+          "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_cursors.py::test_encode_cursor__signed_format_golden_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_my_ads_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/errors.py",
+    "name": "_is_empty",
+    "line": 25,
+    "body_line": 27,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 84,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__database_error_is_sanitized",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__missing_header_401_and_app_not_called"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 20,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__raw_arguments_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/errors.py",
+    "name": "error_payload",
+    "line": 36,
+    "body_line": 42,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 84,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__database_error_is_sanitized",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__invalid_scheme_or_token_401",
+          "tests/unit/test_auth.py::test_bearer_auth_middleware__missing_header_401_and_app_not_called"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_bearer_auth_middleware__httpx_end_to_end",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_bearer_auth_middleware__missing_header_same_401_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 20,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__raw_arguments_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/errors.py",
+    "name": "TianguisError.__init__",
+    "line": 54,
+    "body_line": 55,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_require_agent__raises_unauthorized_when_missing",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 77,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_require_agent__raises_unauthorized_when_missing",
+          "tests/unit/test_errors.py::test_tianguis_error__is_a_tool_error_subclass",
+          "tests/unit/test_errors.py::test_tianguis_error__message_is_compact_json_of_payload"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 17,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_app.py::test_rate_limit__burst_20_max_5_over_http",
+          "tests/integration/test_errors.py::test_tianguiserror_payload__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_tianguis_error_unauthorized__payload_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 17,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__raw_arguments_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/errors.py",
+    "name": "TianguisError.payload",
+    "line": 60,
+    "body_line": 62,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_require_agent__raises_unauthorized_when_missing",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_require_agent__raises_unauthorized_when_missing",
+          "tests/unit/test_errors.py::test_tianguis_error__message_is_compact_json_of_payload",
+          "tests/unit/test_errors.py::test_tianguis_error__payload_and_code_properties"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_errors.py::test_tianguiserror_payload__real_entrypoint",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/integration/test_errors.py::test_tianguiserror_payload__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_tianguis_error_unauthorized__payload_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__raw_arguments_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/errors.py",
+    "name": "TianguisError.code",
+    "line": 65,
+    "body_line": 67,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_auth.py::test_require_agent__raises_unauthorized_when_missing",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 51,
+        "observed_examples": [
+          "tests/unit/test_auth.py::test_require_agent__raises_unauthorized_when_missing",
+          "tests/unit/test_errors.py::test_tianguis_error__payload_and_code_properties",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__rejects_nul_filters_before_repository[filters0]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_app.py::test_rate_limit__burst_20_max_5_over_http",
+          "tests/integration/test_errors.py::test_tianguiserror_payload__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_tianguis_error_unauthorized__payload_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 11,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_auth.py::test_tianguis_error_unauthorized__payload_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/issue_token.py",
+    "name": "_create_agent_in_db",
+    "line": 24,
+    "body_line": 26,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_issue_token.py::test_create_agent_in_db__happy_edges_and_errors",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/unit/test_issue_token.py::test_create_agent_in_db__happy_edges_and_errors",
+          "tests/unit/test_issue_token.py::test_main__happy_edges_and_errors"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_issue_token_main__creates_row_and_prints_token_once",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/integration/test_auth.py::test_issue_token_main__creates_row_and_prints_token_once",
+          "tests/integration/test_auth.py::test_issue_token_main__unreachable_dsn_fails_clean"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_issue_token.py::test_create_agent_in_db__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_issue_token.py::test_create_agent_in_db__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/issue_token.py",
+    "name": "main",
+    "line": 37,
+    "body_line": 43,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_issue_token.py::test_main__happy_edges_and_errors",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/unit/test_issue_token.py::test_main__happy_edges_and_errors"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_auth.py::test_issue_token_main__creates_row_and_prints_token_once",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/integration/test_auth.py::test_issue_token_main__creates_row_and_prints_token_once",
+          "tests/integration/test_auth.py::test_issue_token_main__missing_display_name_fails_clean",
+          "tests/integration/test_auth.py::test_issue_token_main__unreachable_dsn_fails_clean"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_auth.py::test_issue_token_main__stdout_shape_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_auth.py::test_issue_token_main__stdout_shape_snapshot",
+          "tests/regression/test_snapshot_issue_token.py::test_create_agent_in_db__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/ratelimit.py",
+    "name": "sliding_window_decision",
+    "line": 56,
+    "body_line": 71,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_ratelimit.py::test_sliding_window_decision__allows_below_max",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 8,
+        "observed_examples": [
+          "tests/unit/test_ratelimit.py::test_sliding_window_decision__allows_below_max",
+          "tests/unit/test_ratelimit.py::test_sliding_window_decision__denies_when_count_exceeds_max",
+          "tests/unit/test_ratelimit.py::test_sliding_window_decision__denies_when_count_reaches_max"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_ratelimit.py::test_sliding_window_decision__real_entrypoint",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/integration/test_ratelimit.py::test_sliding_window_decision__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_ratelimit.py::test_sliding_window_decision__golden_table_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_ratelimit.py::test_sliding_window_decision__golden_table_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/ratelimit.py",
+    "name": "_build_member",
+    "line": 78,
+    "body_line": 80,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_ratelimit.py::test_build_member__unique_even_with_same_clock",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/unit/test_ratelimit.py::test_build_member__unique_even_with_same_clock",
+          "tests/unit/test_ratelimit.py::test_sliding_window_rate_limiter_check__builds_single_atomic_eval",
+          "tests/unit/test_ratelimit.py::test_sliding_window_rate_limiter_check__maps_denied_response_to_seconds"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_ratelimit.py::test_sliding_window_rate_limiter_check__allows_max_then_denies_with_retry",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 31,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_phase2_policy_completion.py::test_build_member__equal_clock_real_redis_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_build_member__equal_clock_real_redis_golden",
+          "tests/regression/test_snapshot_ratelimit.py::test_slidingwindowratelimiter_check__observable_golden",
+          "tests/regression/test_snapshot_ratelimit.py::test_slidingwindowratelimiter_init__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/ratelimit.py",
+    "name": "SlidingWindowRateLimiter.__init__",
+    "line": 93,
+    "body_line": 105,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 27,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+          "tests/unit/test_app.py::test_build_server__wires_cache_ttl_and_pepper_from_settings",
+          "tests/unit/test_app.py::test_build_server__wires_rate_limit_from_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_mcp_client.py::test_get_settings__create_app_uses_environment",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 39,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_ratelimit.py::test_slidingwindowratelimiter_init__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads__input_contract_golden",
+          "tests/regression/test_phase2_policy_completion.py::test_build_member__equal_clock_real_redis_golden",
+          "tests/regression/test_snapshot_app.py::test_create_http_app__middleware_stack_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/ratelimit.py",
+    "name": "SlidingWindowRateLimiter.check",
+    "line": 114,
+    "body_line": 123,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_ratelimit.py::test_sliding_window_rate_limiter_check__builds_single_atomic_eval",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/unit/test_ratelimit.py::test_sliding_window_rate_limiter_check__builds_single_atomic_eval",
+          "tests/unit/test_ratelimit.py::test_sliding_window_rate_limiter_check__maps_denied_response_to_seconds"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_ratelimit.py::test_sliding_window_rate_limiter_check__allows_max_then_denies_with_retry",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 31,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_ratelimit.py::test_slidingwindowratelimiter_check__observable_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_build_member__equal_clock_real_redis_golden",
+          "tests/regression/test_snapshot_ratelimit.py::test_slidingwindowratelimiter_check__observable_golden",
+          "tests/regression/test_snapshot_ratelimit.py::test_slidingwindowratelimiter_init__observable_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/serve.py",
+    "name": "main",
+    "line": 23,
+    "body_line": 25,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_serve_main__host_port_flags_override_settings",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_serve_main__host_port_flags_override_settings",
+          "tests/unit/test_app.py::test_serve_main__uses_settings_host_and_port"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_serve.py::test_serve_main__real_entrypoint",
+        "basis": "subprocess; cliente SDK HTTP",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_serve_main__uvicorn_invocation_golden_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_serve_main__uvicorn_invocation_golden_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_is_empty",
+    "line": 95,
+    "body_line": 97,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_close_ad_impl__already_closed_is_idempotent",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_prune",
+    "line": 104,
+    "body_line": 106,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_close_ad_impl__already_closed_is_idempotent",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_compact",
+    "line": 114,
+    "body_line": 116,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_close_ad_impl__already_closed_is_idempotent",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 20,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_price_json",
+    "line": 119,
+    "body_line": 121,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_get_ad_impl__prunes_empty_optional_fields",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 12,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_ad_summary__external_text_is_nested",
+          "tests/unit/test_tools.py::test_get_ad_impl__prunes_empty_optional_fields",
+          "tests/unit/test_tools.py::test_get_ad_impl__returns_metadata_and_separated_untrusted_text"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_get_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 11,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_ad_summary",
+    "line": 124,
+    "body_line": 133,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_my_ads_impl__returns_agent_ads_with_signed_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_ad_summary__external_text_is_nested",
+          "tests/unit/test_tools.py::test_my_ads_impl__returns_agent_ads_with_signed_cursor",
+          "tests/unit/test_tools.py::test_search_ads_impl__happy_path_prunes_empty_fields"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_my_ads_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 8,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_split_attributes",
+    "line": 145,
+    "body_line": 157,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_get_ad_impl__textual_attributes_and_location_only_in_untrusted_text",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 8,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_get_ad_impl__prunes_empty_optional_fields",
+          "tests/unit/test_tools.py::test_get_ad_impl__returns_metadata_and_separated_untrusted_text",
+          "tests/unit/test_tools.py::test_get_ad_impl__textual_attributes_and_location_only_in_untrusted_text"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_post_search_get_my_ads__untrusted_boundary",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_inputs_over_http"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_tools__untrusted_text_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_get_ad_impl__happy_path_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_tools__untrusted_text_golden",
+          "tests/regression/test_untrusted_boundary.py::test_get_ad_impl__arbitrary_numeric_key_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_log_ok",
+    "line": 170,
+    "body_line": 172,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_close_ad_impl__already_closed_is_idempotent",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 19,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 22,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_log_error",
+    "line": 177,
+    "body_line": 179,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[close_ad]",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 37,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__rejects_nul_filters_before_repository[filters0]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__rejects_nul_filters_before_repository[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__rejects_nul_filters_before_repository[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 18,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_app.py::test_rate_limit__burst_20_max_5_over_http"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 10,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+          "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_require_agent_and_rate",
+    "line": 188,
+    "body_line": 190,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[close_ad]",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 60,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 26,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 24,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_validate_tool_limit",
+    "line": 201,
+    "body_line": 203,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_my_ads_impl__limit_and_cursor_validations",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 13,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_my_ads_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 11,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_validate_subcat_or_raise",
+    "line": 209,
+    "body_line": 211,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_post_ad_impl__attributes_outside_schema_detail_has_path",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 28,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_post_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 8,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_decode_cursor_or_raise",
+    "line": 217,
+    "body_line": 219,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_my_ads_impl__limit_and_cursor_validations",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_my_ads_impl__limit_and_cursor_validations",
+          "tests/unit/test_tools.py::test_search_ads_impl__tampered_cursor_raises_not_found"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http",
+          "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_parse_ad_id",
+    "line": 227,
+    "body_line": 229,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_close_ad_impl__already_closed_is_idempotent",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_close_ad_impl__already_closed_is_idempotent",
+          "tests/unit/test_tools.py::test_close_ad_impl__missing_ad_not_found",
+          "tests/unit/test_tools.py::test_close_ad_impl__other_agent_forbidden"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_errors.py::test_tianguiserror_payload__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_close_ad_impl__happy_path_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_get_ad_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_validate_no_nul",
+    "line": 235,
+    "body_line": 237,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_mcp_argument_boundary.py::test_validate_attributes__rejects_nested_nul",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 36,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_inputs_over_http",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 15,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_validate_post_input__numeric_and_currency_error_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_validate_post_input",
+    "line": 250,
+    "body_line": 260,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_post_ad_impl__attributes_outside_schema_detail_has_path",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 34,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_post_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_validate_post_input__numeric_and_currency_error_golden",
+          "tests/regression/test_snapshot_tools.py::test_post_ad_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_attr_error_key",
+    "line": 286,
+    "body_line": 297,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_validate_attributes__type_error_never_echoes_value",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_post_ad_impl__attributes_outside_schema_detail_has_path",
+          "tests/unit/test_tools.py::test_validate_attributes__fixed_messages_per_validator[attributes0-attribute 'screen_inches': numeric bound violated]",
+          "tests/unit/test_tools.py::test_validate_attributes__fixed_messages_per_validator[attributes1-attribute 'condition': value not in enum]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_post_search_get_my_ads__untrusted_boundary",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/integration/test_tools.py::test_error_payloads__all_codes_without_stack_trace",
+          "tests/integration/test_tools.py::test_post_search_get_my_ads__untrusted_boundary",
+          "tests/integration/test_untrusted_boundary.py::test_get_ad_impl__pattern_property_boundary_through_mcp"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_tools__untrusted_text_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_post_ad_impl__schema_violation_error_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_tools__untrusted_text_golden",
+          "tests/regression/test_untrusted_boundary.py::test_validate_attributes__arbitrary_key_error_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_attr_error_message",
+    "line": 313,
+    "body_line": 317,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_validate_attributes__type_error_never_echoes_value",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 9,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_post_ad_impl__attributes_outside_schema_detail_has_path",
+          "tests/unit/test_tools.py::test_validate_attributes__fixed_messages_per_validator[attributes0-attribute 'screen_inches': numeric bound violated]",
+          "tests/unit/test_tools.py::test_validate_attributes__fixed_messages_per_validator[attributes1-attribute 'condition': value not in enum]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_post_search_get_my_ads__untrusted_boundary",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/integration/test_tools.py::test_error_payloads__all_codes_without_stack_trace",
+          "tests/integration/test_tools.py::test_post_search_get_my_ads__untrusted_boundary",
+          "tests/integration/test_untrusted_boundary.py::test_get_ad_impl__pattern_property_boundary_through_mcp"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_tools__untrusted_text_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 3,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_post_ad_impl__schema_violation_error_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_tools__untrusted_text_golden",
+          "tests/regression/test_untrusted_boundary.py::test_validate_attributes__arbitrary_key_error_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_validate_attributes",
+    "line": 336,
+    "body_line": 346,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_post_ad_impl__attributes_outside_schema_detail_has_path",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 16,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_post_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_snapshot_tools.py::test_post_ad_impl__happy_path_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_post_ad_impl__schema_violation_error_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "list_taxonomy_impl",
+    "line": 359,
+    "body_line": 361,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[list_taxonomy]",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[list_taxonomy]",
+          "tests/unit/test_tools.py::test_list_taxonomy_impl__invalid_cat_raises_invalid_cat",
+          "tests/unit/test_tools.py::test_list_taxonomy_impl__valid_cat_without_children_not_found"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_error_payloads__all_codes_without_stack_trace",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 10,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_rate_limit__burst_20_max_5_over_http",
+          "tests/integration/test_logging.py::test_configure_logging__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__happy_path_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_list_taxonomy_impl__invalid_cat_error_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "post_ad_impl",
+    "line": 381,
+    "body_line": 393,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[post_ad]",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 17,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[post_ad]",
+          "tests/unit/test_tools.py::test_post_ad_impl__attributes_outside_schema_detail_has_path",
+          "tests/unit/test_tools.py::test_post_ad_impl__happy_path_creates_pending_ad"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_post_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_snapshot_tools.py::test_post_ad_impl__happy_path_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_post_ad_impl__invalid_subcat_error_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "search_ads_impl",
+    "line": 432,
+    "body_line": 441,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[search_ads]",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[None]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters1]",
+          "tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__preserves_valid_json_and_text[filters2]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_search_ads__pagination_filters_and_visibility",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_search_ads_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_phase2_policy_completion.py::test_decode_cursor_or_raise__search_page_and_tampering_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "get_ad_impl",
+    "line": 471,
+    "body_line": 480,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[get_ad]",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 11,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[get_ad]",
+          "tests/unit/test_tools.py::test_get_ad_impl__malformed_uuid_raises_not_found",
+          "tests/unit/test_tools.py::test_get_ad_impl__missing_ad_raises_not_found"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_error_payloads__all_codes_without_stack_trace",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 12,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_errors.py::test_tianguiserror_payload__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_get_ad_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_get_ad_impl__happy_path_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_get_ad_impl__not_found_error_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_get_ad_impl__unauthorized_error_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "my_ads_impl",
+    "line": 525,
+    "body_line": 532,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[my_ads]",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 4,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[my_ads]",
+          "tests/unit/test_tools.py::test_my_ads_impl__limit_and_cursor_validations",
+          "tests/unit/test_tools.py::test_my_ads_impl__returns_agent_ads_with_signed_cursor"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_my_ads_impl__happy_path_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[closed]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[live]",
+          "tests/regression/test_my_ads_contract.py::test_my_ads_impl__all_states_output_contract_golden[pending]"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "close_ad_impl",
+    "line": 555,
+    "body_line": 557,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[close_ad]",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_all_tools__unauthorized_without_agent[close_ad]",
+          "tests/unit/test_tools.py::test_close_ad_impl__already_closed_is_idempotent",
+          "tests/unit/test_tools.py::test_close_ad_impl__missing_ad_not_found"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_snapshot_tools.py::test_close_ad_impl__forbidden_error_snapshot",
+          "tests/regression/test_snapshot_tools.py::test_close_ad_impl__happy_path_snapshot"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "StableJsonErrorTool.run",
+    "line": 595,
+    "body_line": 602,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_stable_json_error_tool__keeps_tool_error_raised_by_fn_untouched",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 17,
+        "observed_examples": [
+          "tests/unit/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__keeps_legitimate_numbers[0]",
+          "tests/unit/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__keeps_legitimate_numbers[1.25]",
+          "tests/unit/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__keeps_legitimate_numbers[12]"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 26,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_tools.py::test_stable_json_error_tool__internal_error_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 5,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__raw_arguments_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "_add_tool",
+    "line": 635,
+    "body_line": 642,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 24,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+          "tests/unit/test_app.py::test_build_server__wires_cache_ttl_and_pepper_from_settings",
+          "tests/unit/test_app.py::test_build_server__wires_rate_limit_from_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_mcp_client.py::test_get_settings__create_app_uses_environment",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 33,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_fixtures__identity_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 13,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_my_ads_contract.py::test_my_ads__input_contract_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "register_tools",
+    "line": 646,
+    "body_line": 649,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 24,
+        "observed_examples": [
+          "tests/unit/test_app.py::test_build_server__components_are_the_services_of_tools",
+          "tests/unit/test_app.py::test_build_server__wires_cache_ttl_and_pepper_from_settings",
+          "tests/unit/test_app.py::test_build_server__wires_rate_limit_from_settings"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_mcp_client.py::test_get_settings__create_app_uses_environment",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 33,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_auth_sql_failure__503_over_http_and_clean_logs",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_fixtures__identity_snapshot",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 13,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden",
+          "tests/regression/test_my_ads_contract.py::test_my_ads__input_contract_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "register_tools.list_taxonomy",
+    "line": 649,
+    "body_line": 651,
+    "evidence": {
+      "unit": {
+        "reference": null,
+        "basis": "no se ejecuta el cuerpo en este marcador",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_error_payloads__all_codes_without_stack_trace",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 10,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_rate_limit__burst_20_max_5_over_http",
+          "tests/integration/test_logging.py::test_configure_logging__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": null,
+        "basis": "no se ejecuta el cuerpo en este marcador",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "register_tools.post_ad",
+    "line": 653,
+    "body_line": 663,
+    "evidence": {
+      "unit": {
+        "reference": null,
+        "basis": "no se ejecuta el cuerpo en este marcador",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 14,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "register_tools.search_ads",
+    "line": 674,
+    "body_line": 681,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_register_tools__strict_limit_rejects_coercions_at_boundary",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_register_tools__strict_limit_rejects_coercions_at_boundary"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_search_ads__pagination_filters_and_visibility",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_app.py::test_pagination__equal_timestamps_25_plus_5_and_new_insertion"
+        ]
+      },
+      "regression": {
+        "reference": "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 2,
+        "observed_examples": [
+          "tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden",
+          "tests/regression/test_mcp_argument_boundary.py::test_search_ads_impl__database_failure_remains_internal_golden"
+        ]
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "register_tools.get_ad",
+    "line": 685,
+    "body_line": 687,
+    "evidence": {
+      "unit": {
+        "reference": null,
+        "basis": "no se ejecuta el cuerpo en este marcador",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_error_payloads__all_codes_without_stack_trace",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 12,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_errors.py::test_tianguiserror_payload__real_entrypoint"
+        ]
+      },
+      "regression": {
+        "reference": null,
+        "basis": "no se ejecuta el cuerpo en este marcador",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "register_tools.my_ads",
+    "line": 689,
+    "body_line": 693,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_tools.py::test_register_tools__strict_limit_rejects_coercions_at_boundary",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 1,
+        "observed_examples": [
+          "tests/unit/test_tools.py::test_register_tools__strict_limit_rejects_coercions_at_boundary"
+        ]
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_my_ads__lists_only_own_ads_with_cursor",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 7,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_my_ads_contract.py::test_my_ads__contract_arguments_over_http"
+        ]
+      },
+      "regression": {
+        "reference": null,
+        "basis": "no se ejecuta el cuerpo en este marcador",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "src/tianguis/mcp_server/tools.py",
+    "name": "register_tools.close_ad",
+    "line": 695,
+    "body_line": 697,
+    "evidence": {
+      "unit": {
+        "reference": null,
+        "basis": "no se ejecuta el cuerpo en este marcador",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden",
+        "basis": "contexto de ejecuci\u00f3n del cuerpo",
+        "observed_test_count": 6,
+        "observed_examples": [
+          "tests/integration/test_app.py::test_app_main__real_entrypoint_two_instances_no_affinity",
+          "tests/integration/test_app.py::test_create_http_app__real_entrypoint",
+          "tests/integration/test_tools.py::test_close_ad__other_agent_forbidden"
+        ]
+      },
+      "regression": {
+        "reference": null,
+        "basis": "no se ejecuta el cuerpo en este marcador",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "tests/conftest.py",
+    "name": "_isolate_tianguis_env",
+    "line": 33,
+    "body_line": 38,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_integration_fixtures.py::test_isolate_tianguis_env__clears_tianguis_env_and_settings_cache",
+        "basis": "ejecuci\u00f3n expl\u00edcita del helper/generador real con fakes",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_mcp_client.py::test_get_settings__create_app_uses_environment",
+        "basis": "setup/flujo real de fixture; conexi\u00f3n y assertions del servicio",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_integration_fixtures.py::test_isolate_tianguis_env__observable_golden",
+        "basis": "ejecuci\u00f3n expl\u00edcita real; salida congelada",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "tests/integration/conftest.py",
+    "name": "external_postgres_url",
+    "line": 89,
+    "body_line": 91,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_integration_fixtures.py::test_external_postgres_url__reads_env_and_falls_back_to_none",
+        "basis": "ejecuci\u00f3n expl\u00edcita del helper/generador real con fakes",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_infra.py::test_postgres_container__serves_postgres16_with_pgvector",
+        "basis": "setup/flujo real de fixture; conexi\u00f3n y assertions del servicio",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_external_services_resolution__golden_snapshot",
+        "basis": "ejecuci\u00f3n expl\u00edcita real; salida congelada",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "tests/integration/conftest.py",
+    "name": "external_redis_url",
+    "line": 94,
+    "body_line": 96,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_integration_fixtures.py::test_external_redis_url__reads_env_and_falls_back_to_none",
+        "basis": "ejecuci\u00f3n expl\u00edcita del helper/generador real con fakes",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_integration_fixtures.py::test_parse_redis_url__real_entrypoint",
+        "basis": "setup/flujo real de fixture; conexi\u00f3n y assertions del servicio",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_external_services_resolution__golden_snapshot",
+        "basis": "ejecuci\u00f3n expl\u00edcita real; salida congelada",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "tests/integration/conftest.py",
+    "name": "parse_redis_url",
+    "line": 99,
+    "body_line": 105,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_integration_fixtures.py::test_parse_redis_url__valid_urls",
+        "basis": "ejecuci\u00f3n expl\u00edcita del helper/generador real con fakes",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_integration_fixtures.py::test_parse_redis_url__real_entrypoint",
+        "basis": "setup/flujo real de fixture; conexi\u00f3n y assertions del servicio",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_external_services_resolution__golden_snapshot",
+        "basis": "ejecuci\u00f3n expl\u00edcita real; salida congelada",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "tests/integration/conftest.py",
+    "name": "postgres_dsn",
+    "line": 138,
+    "body_line": 144,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_integration_fixtures.py::test_postgres_dsn_fixture__returns_container_connection_url",
+        "basis": "ejecuci\u00f3n expl\u00edcita del helper/generador real con fakes",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_infra.py::test_postgres_container__serves_postgres16_with_pgvector",
+        "basis": "setup/flujo real de fixture; conexi\u00f3n y assertions del servicio",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_external_services_resolution__golden_snapshot",
+        "basis": "ejecuci\u00f3n expl\u00edcita real; salida congelada",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  },
+  {
+    "path": "tests/integration/conftest.py",
+    "name": "redis_address",
+    "line": 162,
+    "body_line": 168,
+    "evidence": {
+      "unit": {
+        "reference": "tests/unit/test_integration_fixtures.py::test_redis_address_fixture__returns_host_and_port_tuple",
+        "basis": "ejecuci\u00f3n expl\u00edcita del helper/generador real con fakes",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "integration": {
+        "reference": "tests/integration/test_integration_fixtures.py::test_parse_redis_url__real_entrypoint",
+        "basis": "setup/flujo real de fixture; conexi\u00f3n y assertions del servicio",
+        "observed_test_count": 0,
+        "observed_examples": []
+      },
+      "regression": {
+        "reference": "tests/regression/test_snapshot_fixtures.py::test_external_services_resolution__golden_snapshot",
+        "basis": "ejecuci\u00f3n expl\u00edcita real; salida congelada",
+        "observed_test_count": 0,
+        "observed_examples": []
+      }
+    }
+  }
+]

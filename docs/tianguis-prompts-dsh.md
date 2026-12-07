@@ -4,8 +4,8 @@ Proyecto: clasificados solo para agentes vía MCP. Referencia: `tianguis-arquite
 
 ## Cómo se usa
 - El agente principal de dsh es **DeepSeek Flash** (orquestador y tareas mecánicas). Delega con las herramientas fijadas:
-  - `ask_glm53` → GLM 5.3 (constructor principal)  *(revisa el nombre: escribiste `aks_glm53`; usa el que tengas en tu config)*
-  - `ask_mimo26pro` → MiMo 2.6 Pro (solo tareas cortas con instrucciones claras y criterios de salida explícitos)
+  - `ask_glm53` → GLM 5.3 (constructor principal)
+  - `ask_mimo26pro` → MiMo 2.6 Pro (cambios acotados y [piloto de continuidad](PROCESO-DESARROLLO.md#44-revisión-del-rol-de-mimo))
   - `ask_pro` → **no se usa por ahora**
   - `ask_kimik3` → Kimi K3 (lectura de mucho código, auditorías)
 - **Codex va aparte y manual**: al terminar cada fase, dsh genera `docs/phases/FASE-N-REPORT.md`; tú se lo pasas a Codex con el prompt de verificación de esa fase.
@@ -53,7 +53,7 @@ Stack fijo: Python 3.12, SDK oficial `mcp` (FastMCP), Pydantic v2, PostgreSQL 16
 
 Equipo (herramientas que puedes invocar):
 - ask_glm53: implementación principal de módulos.
-- ask_mimo26pro: SOLO tareas de código cortas y acotadas. Úsalo únicamente si puedes darle: archivos exactos, interfaz a respetar, tests que deben pasar y un criterio de salida explícito ("termina cuando X pase; si no, detente y reporta"). Si la tarea es larga, abierta o ambigua, NO uses MiMo: mándala a ask_glm53 (implementación) o ask_kimik3 (lectura de mucho código), o déjala anotada para Codex en el reporte.
+- ask_mimo26pro: asigna cambios acotados con archivos exactos, interfaz, pruebas y criterio de salida. Para evaluar continuidad, sigue el piloto de docs/PROCESO-DESARROLLO.md §4.4 y envía el segundo encargo al mismo subagente. Delega módulos completos a ask_glm53 y revisiones que crucen varios archivos a ask_kimik3.
 - No uses ask_pro.
 - ask_kimik3: leer y auditar muchos archivos a la vez.
 Tú (Flash) haces: planear, dividir en tareas pequeñas, boilerplate, tests unitarios sencillos, correr comandos, integrar y reportar.

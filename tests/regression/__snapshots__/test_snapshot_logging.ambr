@@ -1,0 +1,13 @@
+# serializer version: 1
+# name: test_configure_logging__redacted_event_line_golden_snapshot
+  '''
+  {
+    "agent_id": "00000000-0000-4000-8000-000000000001",
+    "event": "tool_call",
+    "level": "info",
+    "result": "ok",
+    "timestamp": "<ts>",
+    "tool": "post_ad"
+  }
+  '''
+# ---

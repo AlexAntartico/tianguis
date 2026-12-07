@@ -51,12 +51,17 @@ def test_postgres_dsn_fixture__dsn_snapshot(
 ) -> None:
     """Salida observable del fixture ``postgres_dsn`` sobre un contenedor fake."""
     monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", True)
+    monkeypatch.delenv("TIANGUIS_TEST_POSTGRES_URL", raising=False)
     monkeypatch.setattr(ictx, "PostgresContainer", _FakeContainer)
 
     generator = ictx.postgres_container.__wrapped__()
     container = next(generator)
     fake = SimpleNamespace(get_connection_url=lambda: "postgresql://u:p@h:15432/db")
-    dsn = ictx.postgres_dsn.__wrapped__(fake)
+    dsn_generator = ictx.postgres_dsn.__wrapped__(
+        SimpleNamespace(getfixturevalue=lambda name: fake)
+    )
+    dsn = next(dsn_generator)
+    dsn_generator.close()
     generator.close()
 
     assert (
@@ -64,15 +69,59 @@ def test_postgres_dsn_fixture__dsn_snapshot(
     )
 
 
-def test_redis_address_fixture__address_snapshot(snapshot: SnapshotAssertion) -> None:
+def test_redis_address_fixture__address_snapshot(
+    snapshot: SnapshotAssertion, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Salida observable del fixture ``redis_address`` sobre un contenedor fake."""
+    monkeypatch.delenv("TIANGUIS_TEST_REDIS_URL", raising=False)
+    monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", True)
     fake = SimpleNamespace(
         get_container_host_ip=lambda: "127.0.0.1",
         get_exposed_port=lambda port: "16379",
     )
-    host, port = ictx.redis_address.__wrapped__(fake)
+    generator = ictx.redis_address.__wrapped__(SimpleNamespace(getfixturevalue=lambda name: fake))
+    host, port = next(generator)
+    generator.close()
 
     assert canonical_json({"host": host, "port": port}) == snapshot
+
+
+def test_external_services_resolution__golden_snapshot(
+    snapshot: SnapshotAssertion, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tabla dorada de resolución de servicios externos (respaldo D9 del plan).
+
+    Congela: lectura de variables, parseo de URLs y prioridad externo >
+    testcontainers en los fixtures ``postgres_dsn`` y ``redis_address``.
+    """
+    observed: dict[str, object] = {}
+
+    monkeypatch.delenv("TIANGUIS_TEST_POSTGRES_URL", raising=False)
+    monkeypatch.delenv("TIANGUIS_TEST_REDIS_URL", raising=False)
+    observed["no_env"] = {
+        "postgres": ictx.external_postgres_url(),
+        "redis": ictx.external_redis_url(),
+    }
+
+    monkeypatch.setenv("TIANGUIS_TEST_POSTGRES_URL", "postgresql://u:p@h:55432/db")
+    monkeypatch.setenv("TIANGUIS_TEST_REDIS_URL", "redis://127.0.0.1:56379/2")
+    observed["with_env"] = {
+        "postgres": ictx.external_postgres_url(),
+        "redis": ictx.parse_redis_url(ictx.external_redis_url() or ""),
+    }
+
+    def _explode(name: str) -> object:
+        raise AssertionError(f"no debe resolver {name}")
+
+    monkeypatch.setattr(ictx, "CONTAINERS_AVAILABLE", False)
+    pg = ictx.postgres_dsn.__wrapped__(SimpleNamespace(getfixturevalue=_explode))
+    observed["postgres_fixture_external"] = next(pg)
+    pg.close()
+    rd = ictx.redis_address.__wrapped__(SimpleNamespace(getfixturevalue=_explode))
+    observed["redis_fixture_external"] = next(rd)
+    rd.close()
+
+    assert canonical_json(observed) == snapshot
 
 
 def test_require_containers__guard_outcomes_snapshot(

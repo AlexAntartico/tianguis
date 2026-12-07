@@ -1,0 +1,112 @@
+.venv/bin/python -m pytest --cov-context=test -m "unit or integration or regression" --cov --cov-report=term-missing --cov-report=xml
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: <REPO>
+configfile: pyproject.toml
+testpaths: tests
+plugins: syrupy-6.1.1, anyio-4.15.1, cov-7.1.0, asyncio-1.4.1, platformdirs-4.13.5
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 589 items
+
+tests/integration/test_auth.py ..........                                [  1%]
+tests/integration/test_cache.py ..                                       [  2%]
+tests/integration/test_check_leaks_cli.py ........                       [  3%]
+tests/integration/test_infra.py ..                                       [  3%]
+tests/integration/test_mcp_client.py ....                                [  4%]
+tests/integration/test_migration.py .....                                [  5%]
+tests/integration/test_migration_offline_entrypoint.py ..                [  5%]
+tests/integration/test_ratelimit.py .....                                [  6%]
+tests/integration/test_repositories.py ...........                       [  8%]
+tests/integration/test_seed_null_semantics.py ..                         [  8%]
+tests/integration/test_taxonomy_coverage_p1.py .....                     [  9%]
+tests/integration/test_taxonomy_seed.py .......                          [ 10%]
+tests/integration/test_tools.py ...........                              [ 12%]
+tests/regression/test_leak_fixture.py ...                                [ 13%]
+tests/regression/test_seed_null_semantics.py ..                          [ 13%]
+tests/regression/test_snapshot_auth.py ....                              [ 14%]
+tests/regression/test_snapshot_cache.py .                                [ 14%]
+tests/regression/test_snapshot_config.py ..                              [ 14%]
+tests/regression/test_snapshot_cursors.py .                              [ 14%]
+tests/regression/test_snapshot_example_ad.py ...                         [ 15%]
+tests/regression/test_snapshot_fixtures.py .......                       [ 16%]
+tests/regression/test_snapshot_logging.py .                              [ 16%]
+tests/regression/test_snapshot_mcp_server.py .                           [ 16%]
+tests/regression/test_snapshot_mcp_test_client.py ....                   [ 17%]
+tests/regression/test_snapshot_migration_cycle.py ..                     [ 17%]
+tests/regression/test_snapshot_ratelimit.py ..                           [ 18%]
+tests/regression/test_snapshot_repositories.py .....                     [ 19%]
+tests/regression/test_snapshot_schema.py .                               [ 19%]
+tests/regression/test_snapshot_seed.py ...                               [ 19%]
+tests/regression/test_snapshot_seed_from_dsn.py ..                       [ 20%]
+tests/regression/test_snapshot_seed_update.py .                          [ 20%]
+tests/regression/test_snapshot_taxonomy.py .                             [ 20%]
+tests/regression/test_snapshot_taxonomy_validation.py .                  [ 20%]
+tests/regression/test_snapshot_tools.py ................                 [ 23%]
+tests/unit/test_app.py ...........                                       [ 25%]
+tests/unit/test_auth.py ..................                               [ 28%]
+tests/unit/test_cache.py ............                                    [ 30%]
+tests/unit/test_check_leaks.py .........................                 [ 34%]
+tests/unit/test_config.py .................                              [ 37%]
+tests/unit/test_cursors.py ...................                           [ 40%]
+tests/unit/test_db_fixtures.py .........                                 [ 42%]
+tests/unit/test_errors.py ........                                       [ 43%]
+tests/unit/test_integration_fixtures.py .............................    [ 48%]
+tests/unit/test_logging.py .......                                       [ 49%]
+tests/unit/test_mcp_test_client.py .........                             [ 51%]
+tests/unit/test_migration_offline_sql.py ..                              [ 51%]
+tests/unit/test_migrations_env.py .......                                [ 52%]
+tests/unit/test_models.py ...............                                [ 55%]
+tests/unit/test_ratelimit.py ..............                              [ 57%]
+tests/unit/test_repositories.py .................................        [ 63%]
+tests/unit/test_seed.py ...........................                      [ 67%]
+tests/unit/test_seed_null_semantics.py ...                               [ 68%]
+tests/unit/test_session.py ..                                            [ 68%]
+tests/unit/test_smoke.py .                                               [ 68%]
+tests/unit/test_support.py ....                                          [ 69%]
+tests/unit/test_taxonomy_domain_examples.py ....                         [ 70%]
+tests/unit/test_taxonomy_keys.py ....................................... [ 76%]
+...................................                                      [ 82%]
+tests/unit/test_taxonomy_loader.py ..................................... [ 88%]
+.                                                                        [ 89%]
+tests/unit/test_tools.py ............................................... [ 97%]
+.................                                                        [100%]
+
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.15-final-0 _______________
+
+Name                                     Stmts   Miss Branch BrPart  Cover   Missing
+------------------------------------------------------------------------------------
+src/tianguis/__init__.py                     1      0      0      0   100%
+src/tianguis/config.py                      28      0      0      0   100%
+src/tianguis/db/__init__.py                  0      0      0      0   100%
+src/tianguis/db/cache.py                    44      0     12      0   100%
+src/tianguis/db/repositories.py            109      0     22      0   100%
+src/tianguis/db/seed.py                    104      0     10      0   100%
+src/tianguis/db/session.py                   6      0      0      0   100%
+src/tianguis/domain/__init__.py              0      0      0      0   100%
+src/tianguis/domain/models.py               65      0      0      0   100%
+src/tianguis/domain/schemas.py               0      0      0      0   100%
+src/tianguis/domain/taxonomy.py            172      0     46      0   100%
+src/tianguis/llm/__init__.py                 0      0      0      0   100%
+src/tianguis/llm/deepseek_client.py          0      0      0      0   100%
+src/tianguis/llm/jev_client.py               0      0      0      0   100%
+src/tianguis/logging.py                     14      0      2      0   100%
+src/tianguis/mcp_server/__init__.py          0      0      0      0   100%
+src/tianguis/mcp_server/app.py              46      0      0      0   100%
+src/tianguis/mcp_server/auth.py             81      1     20      1    98%   114
+src/tianguis/mcp_server/cursors.py          57      2     20      2    95%   38, 65
+src/tianguis/mcp_server/errors.py           39      0     12      0   100%
+src/tianguis/mcp_server/issue_token.py      40      0      2      0   100%
+src/tianguis/mcp_server/ratelimit.py        47      0     10      0   100%
+src/tianguis/mcp_server/serve.py            21      0      6      0   100%
+src/tianguis/mcp_server/tools.py           261      0     62      1    99%   157->158
+src/tianguis/workers/__init__.py             0      0      0      0   100%
+src/tianguis/workers/classifier.py           0      0      0      0   100%
+src/tianguis/workers/moderation.py           0      0      0      0   100%
+------------------------------------------------------------------------------------
+TOTAL                                     1135      3    224      4    99%
+Coverage XML written to file coverage.xml
+Required test coverage of 80.0% reached. Total coverage: 99.48%
+--------------------------- snapshot report summary ----------------------------
+55 snapshots passed.
+======================= 589 passed in 178.40s (0:02:58) ========================

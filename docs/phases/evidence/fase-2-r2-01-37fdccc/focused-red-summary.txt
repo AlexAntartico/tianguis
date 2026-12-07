@@ -1,0 +1,17 @@
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[\x00external-title]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[\x00external-body]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[\x00external-location]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[external\x00data-title]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[external\x00data-body]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[external\x00data-location]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[external\x00-title]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[external\x00-body]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_post_input__rejects_nul_without_echo[external\x00-location]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_attributes__rejects_nested_nul[attributes0]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_attributes__rejects_nested_nul[attributes1]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_validate_attributes__rejects_nested_nul[attributes2]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__rejects_nul_filters_before_repository[filters0]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__rejects_nul_filters_before_repository[filters1]
+FAILED tests/unit/test_mcp_argument_boundary.py::test_search_ads_impl__rejects_nul_filters_before_repository[filters2]
+FAILED tests/regression/test_mcp_argument_boundary.py::test_post_ad_search_ads__nul_errors_golden
+16 failed, 28 passed in 0.80s

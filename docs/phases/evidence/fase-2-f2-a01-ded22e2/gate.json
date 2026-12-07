@@ -1,0 +1,43 @@
+{
+  "sha": "ded22e29ba9db4fbb474948b8f22cf4cc9dafc77",
+  "branch": "fase-2",
+  "base": "a333fb1",
+  "clean_clone_at_end": true,
+  "production_unchanged_since_0eed73c": true,
+  "require_containers": 1,
+  "external_fallback": false,
+  "fresh_venv": true,
+  "make_install": 0,
+  "make_up": 0,
+  "compose_health": {
+    "postgres": "healthy",
+    "redis": "healthy",
+    "pgbouncer": "healthy"
+  },
+  "make_check_leaks": 0,
+  "make_lint": 0,
+  "make_test": 0,
+  "junit": {
+    "tests": 748,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "markers": {
+    "integration": 98,
+    "regression": 104,
+    "unit": 546
+  },
+  "snapshots_passed": 75,
+  "warnings": 116,
+  "seconds": 202.16,
+  "coverage": {
+    "total": 99.18,
+    "domain": 100.0,
+    "mcp_server": 98.56
+  },
+  "focused": 33,
+  "mutation_runs": 12,
+  "mutations_detected": 12,
+  "protocol_probe_passed": 1
+}

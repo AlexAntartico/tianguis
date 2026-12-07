@@ -1,0 +1,136 @@
+# serializer version: 1
+# name: test_authenticate__failure_response_and_logs_golden
+  '''
+  {
+    "log_line": {
+      "error_type": "RuntimeError",
+      "event": "auth_failure",
+      "level": "error",
+      "result": "INTERNAL",
+      "timestamp": "<ts>"
+    },
+    "response": {
+      "body": {
+        "error": {
+          "code": "INTERNAL",
+          "detail": "internal error"
+        }
+      },
+      "content_type": "application/json",
+      "status": 503
+    }
+  }
+  '''
+# ---
+# name: test_authservice_authenticate__observable_golden
+  '''
+  {
+    "active_correct_hash": {
+      "agent_id": "<uuid>",
+      "display_name": "agente-activo",
+      "token_hash": "<hash>"
+    },
+    "inactive_agent": null,
+    "unknown_hash": null,
+    "wrong_pepper": null
+  }
+  '''
+# ---
+# name: test_authservice_init__observable_golden
+  '''
+  {
+    "pepper": "<pepper>",
+    "pepper_type": "str",
+    "sessionmaker_is_passed": true
+  }
+  '''
+# ---
+# name: test_bearer_auth_middleware__missing_header_same_401_snapshot
+  '''
+  {
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "detail": "missing or invalid agent token"
+      }
+    },
+    "content_type": "application/json",
+    "status": 401
+  }
+  '''
+# ---
+# name: test_bearer_auth_middleware__unauthorized_401_json_snapshot
+  '''
+  {
+    "body": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "detail": "missing or invalid agent token"
+      }
+    },
+    "content_type": "application/json",
+    "status": 401
+  }
+  '''
+# ---
+# name: test_get_current_agent__observable_golden
+  '''
+  {
+    "after_exit": null,
+    "after_nested_exit": "agente-regresion",
+    "nested_shows_inner": {
+      "agent_id": "<uuid>",
+      "display_name": "agente-interior",
+      "token_hash": "<hash>"
+    },
+    "with_agent": {
+      "agent_id": "<uuid>",
+      "display_name": "agente-regresion",
+      "token_hash": "<hash>"
+    },
+    "without_agent": null
+  }
+  '''
+# ---
+# name: test_issue_token_main__stdout_shape_snapshot
+  '''
+  {
+    "agent_id_value": "8ad00a66-fa99-5a46-a474-ba0efe8917e4",
+    "agente_creado_value": "snap-agent",
+    "line_keys": [
+      "agente_creado",
+      "agent_id",
+      "agent_token"
+    ],
+    "token_matches_urlsafe43": true,
+    "token_never_stored": true
+  }
+  '''
+# ---
+# name: test_tianguis_error_unauthorized__payload_snapshot
+  '''
+  {
+    "code": "UNAUTHORIZED",
+    "with_detail": {
+      "error": {
+        "code": "UNAUTHORIZED",
+        "detail": "missing or invalid agent token"
+      }
+    },
+    "without_detail": {
+      "error": {
+        "code": "UNAUTHORIZED"
+      }
+    }
+  }
+  '''
+# ---
+# name: test_verify_token_hash__observable_golden
+  '''
+  {
+    "other_pepper": false,
+    "other_token": false,
+    "same_token_same_pepper": true
+  }
+  '''
+# ---

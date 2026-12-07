@@ -1,0 +1,3 @@
+tianguis-audit-fase2_postgres_1 healthy
+tianguis-audit-fase2_redis_1 healthy
+tianguis-audit-fase2_pgbouncer_1 healthy

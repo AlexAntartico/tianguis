@@ -1,0 +1,10 @@
+podman-compose up -d --wait
+4df5c34dc41256fc4ed293482cb34281e17d133077e9aa3c6a87fda60a356c65
+f1447071e6c8449dcf4056aa0994c81d3566ce5ee232de36b04dc25696a116dd
+7ae05f6dd9045484789377bb2946f049a3bccba7560a38d8575df39babdc969c
+tianguis-audit-fase2_postgres_1
+tianguis-audit-fase2_redis_1
+tianguis-audit-fase2_pgbouncer_1
+-1
+-1
+-1

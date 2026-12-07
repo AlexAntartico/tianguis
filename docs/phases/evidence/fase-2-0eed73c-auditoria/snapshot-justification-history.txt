@@ -1,0 +1,16 @@
+git show 4322929:docs/phases/FASE-2-REPORT.md
+Líneas 138-151:
+138: `INTERNAL` para fallos inesperados: la lista de §4 no es cerrada y no
+139: cambia el contrato); D2 token Bearer con hash SHA-256 + pepper y middleware
+140: ASGI puro; D3 ventana deslizante atómica en Redis (Lua) configurable; D4
+141: cursores opacos firmados con HMAC (cursor alterado → `NOT_FOUND`, sin
+142: código dedicado); D5 `search_ads` con filtros de igualdad exacta sobre
+143: `attributes` y visibilidad `pending|live` (sin worker de moderación aún,
+144: el agente debe encontrar lo que publica); D6 respuestas compactas sin
+145: campos vacíos (una búsqueda sin resultados responde `{}`); D7 caché de
+146: taxonomía read-through con invalidación al sembrar (best-effort: si Redis
+147: no responde, warning y salida 0; el TTL acota la desactualización); D8
+148: structlog sin tokens/hashes/`untrusted_text`; D9 respaldo de servicios
+149: reales en las pruebas; D10 snapshots actualizados con justificación
+150: (servidor y cliente de pruebas: ahora listan las 6 herramientas; config y
+151: fixtures de la Fase 2).

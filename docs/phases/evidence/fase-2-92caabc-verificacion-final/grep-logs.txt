@@ -1,0 +1,14 @@
+$ rg -n 'token|token_hash|pepper|Authorization|Bearer' make-test.log
+46:tests/regression/test_snapshot_issue_token.py .                          [ 20%]
+70:tests/unit/test_issue_token.py ..                                        [ 48%]
+131:src/tianguis/mcp_server/issue_token.py      40      0      2      0   100%
+exit=0
+
+$ rg -n '\b[0-9a-f]{64}\b|Bearer\s+[A-Za-z0-9_-]{20,}|postgresql(\+asyncpg)?://' make-test.log
+exit=1
+
+$ rg -n 'token|token_hash|pepper|Authorization|Bearer' probes.log
+exit=1
+
+$ rg -n '\b[0-9a-f]{64}\b|Bearer\s+[A-Za-z0-9_-]{20,}|postgresql(\+asyncpg)?://' probes.log
+exit=1

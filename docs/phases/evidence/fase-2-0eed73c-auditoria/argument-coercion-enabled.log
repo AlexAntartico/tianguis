@@ -1,0 +1,48 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_stable_json_error_tool_run__raw_arguments_golden _____________
+
+    async def test_stable_json_error_tool_run__raw_arguments_golden() -> None:
+        """Freeze extra-key/coercion errors and literal optional strings, not SDK text."""
+    
+        async def post(
+            attributes: dict[str, Any], price: float | None = None, location: str | None = None
+        ) -> dict[str, Any]:
+            return {"attributes": attributes, "price": price, "location": location}
+    
+        tool = StableJsonErrorTool.from_function(post)
+        cases = [
+            {"attributes": {}, "ignored": "EXTERNAL_MARKER"},
+            {"attributes": "{}"},
+            {"attributes": {}, "price": True},
+            {"attributes": {}, "price": "12"},
+            {"attributes": {}, "location": "null"},
+            {"attributes": {}, "price": 0},
+        ]
+        observed = []
+        for arguments in cases:
+            try:
+                observed.append(await tool.run(arguments))
+            except TianguisError as exc:
+                observed.append(exc.payload)
+        error = {"error": {"code": "SCHEMA_VIOLATION", "detail": "invalid arguments"}}
+>       assert observed == [
+            error,
+            error,
+            error,
+            error,
+            {"attributes": {}, "price": None, "location": "null"},
+            {"attributes": {}, "price": 0.0, "location": None},
+        ]
+E       AssertionError: assert [{'error': {'...ation': None}] == [{'error': {'...ation': None}]
+E         
+E         At index 2 diff: {'attributes': {}, 'price': 1.0, 'location': None} != {'error': {'code': 'SCHEMA_VIOLATION', 'detail': 'invalid arguments'}}
+E         Use -v to get more diff
+
+tests/regression/test_mcp_argument_boundary.py:39: AssertionError
+----------------------------- Captured stdout call -----------------------------
+2026-11-04 00:58:14 [error    ] tool_call                      agent_id=None error_type=ValidationError result=SCHEMA_VIOLATION tool=post
+2026-11-04 00:58:14 [error    ] tool_call                      agent_id=None error_type=ValidationError result=SCHEMA_VIOLATION tool=post
+=========================== short test summary info ============================
+FAILED tests/regression/test_mcp_argument_boundary.py::test_stable_json_error_tool_run__raw_arguments_golden
+1 failed in 0.58s

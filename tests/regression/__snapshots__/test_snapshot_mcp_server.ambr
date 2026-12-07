@@ -3,7 +3,14 @@
   '''
   {
     "name": "tianguis",
-    "tools": [],
+    "tools": [
+      "list_taxonomy",
+      "post_ad",
+      "search_ads",
+      "get_ad",
+      "my_ads",
+      "close_ad"
+    ],
     "transport": {
       "host": "127.0.0.1",
       "json_response": true,

@@ -1,0 +1,5 @@
+rg -n 'token|token_hash|pepper|Authorization|Bearer' clean-make-test.log
+tests/regression/test_snapshot_issue_token.py .                          [ 20%]
+tests/unit/test_issue_token.py ..                                        [ 48%]
+src/tianguis/mcp_server/issue_token.py      40      0      2      0   100%
+Tres nombres de archivo; ningún valor de token/hash. Las pruebas SQL examinan también capturas del servidor.
