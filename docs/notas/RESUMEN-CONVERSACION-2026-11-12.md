@@ -1,3 +1,5 @@
+> **Nota histórica:** resumen de una conversación del 12 de noviembre de 2026. El estado que describe puede estar desactualizado; el proceso vigente está en `docs/PROCESO-DESARROLLO.md`.
+
 # Resumen de conversación: qué es tianguis, su flujo de desarrollo y el origen de su taxonomía
 
 > **Para:** lectura humana (no es un reporte de fase ni sigue el formato `FASE-N-REPORT.md`).
