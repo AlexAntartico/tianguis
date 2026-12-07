@@ -66,3 +66,27 @@ def test_redact_sensitive__phase3_llm_keys_golden() -> None:
     assert json.dumps(redacted, sort_keys=True) == (
         '{"event": "moderation_stage", "stage": "jev_injection"}'
     )
+
+
+def test_entrypoints_main__production_fail_closed_golden(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Regresión F-02: app.main, serve.main y moderation.main salen con código 2 sin fugas."""
+    from tianguis.config import get_settings
+    from tianguis.mcp_server import app as app_mod
+    from tianguis.mcp_server import serve as serve_mod
+    from tianguis.workers import moderation as mod_mod
+
+    leaked = "cambia-secreto-prohibido-en-stderr-1234567890"
+    monkeypatch.setenv("TIANGUIS_ENVIRONMENT", "production")
+    monkeypatch.setenv("TIANGUIS_JEV_API_KEY", leaked)
+
+    for entry in (app_mod.main, lambda: serve_mod.main([]), mod_mod.main):
+        get_settings.cache_clear()
+        with pytest.raises(SystemExit) as caught:
+            entry()
+        assert caught.value.code == 2
+        err = capsys.readouterr().err
+        assert "TIANGUIS_JEV_API_KEY" in err
+        assert leaked not in err
+        assert "dev-only-" not in err

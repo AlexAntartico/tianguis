@@ -60,7 +60,6 @@ from tianguis.workers.classifier import attributes_match_schema, decide_classifi
 from tianguis.workers.moderation import (
     AdSnapshot,
     ModerationThresholds,
-    ModerationWorker,
     build_moderation_worker,
     decide_chunk_verdict,
     decide_second_judge,
@@ -71,7 +70,6 @@ from tianguis.workers.moderation import (
 from tianguis.workers.queue import (
     EVENT_AD_CREATED,
     RedisAdEventQueue,
-    StreamMessage,
     compute_backoff_seconds,
     parse_ad_created_event,
 )
@@ -519,45 +517,120 @@ def test_decisions_queue_and_errors__golden_contracts() -> None:
     assert ev.event_id == "1700-0" and ev.subcat == "CMP:LAP"
     assert [compute_backoff_seconds(i, base_seconds=1.0) for i in (1, 2, 3)] == [1.0, 2.0, 4.0]
 
-    # Comprueba que los símbolos públicos de repositorio y fábrica siguen expuestos.
-    assert callable(AdsRepository.get_for_update)
-    assert callable(ModerationLogRepository.record)
-    assert callable(ModerationLogRepository.has_event_decision)
-    assert callable(ModerationLogRepository.list_for_ad)
-    assert callable(build_moderation_worker)
-    assert callable(ModerationWorker.process_message)
-    assert callable(ModerationWorker.run_once)
-    assert callable(RedisAdEventQueue.publish_ad_created)
-    assert callable(RedisAdEventQueue.send_to_dlq)
+
+async def test_repositories_phase3__golden_sql_and_behavior() -> None:
+    """Regresión de AdsRepository.get_for_update y ModerationLogRepository (record/has/list)."""
+    from sqlalchemy.dialects import postgresql
+
+    ad_id = uuid.UUID("00000000-0000-4000-8000-000000000010")
+    executed_sql: list[str] = []
+    added: list[Any] = []
+
+    class _FakeScalarResult:
+        def __init__(self, rows: list[Any]) -> None:
+            self._rows = rows
+
+        def scalars(self) -> _FakeScalarResult:
+            return self
+
+        def first(self) -> Any:
+            return self._rows[0] if self._rows else None
+
+        def all(self) -> list[Any]:
+            return list(self._rows)
+
+    class _CaptureSession:
+        def __init__(self) -> None:
+            self.flushed = 0
+
+        def add(self, obj: Any) -> None:
+            added.append(obj)
+
+        async def flush(self) -> None:
+            self.flushed += 1
+
+        async def execute(self, stmt: Any) -> _FakeScalarResult:
+            sql = str(stmt.compile(dialect=postgresql.dialect()))
+            executed_sql.append(sql)
+            if "WHERE moderation_log.event_id =" in sql:
+                return _FakeScalarResult([uuid.UUID("00000000-0000-4000-8000-000000000099")])
+            return _FakeScalarResult(added)
+
+    session = _CaptureSession()
+    ads_repo = AdsRepository(session)  # type: ignore[arg-type]
+    log_repo = ModerationLogRepository(session)  # type: ignore[arg-type]
+
+    await ads_repo.get_for_update(ad_id)
+    assert "FOR UPDATE" in executed_sql[-1] and "FROM ads" in executed_sql[-1]
+
+    entry = await log_repo.record(
+        object_type="ad",
+        object_id=ad_id,
+        ad_id=ad_id,
+        stage="jev_injection",
+        verdict="allow",
+        confidence=0.97,
+        model="jev-reg",
+        latency_ms=11,
+        event_id="1700-1",
+    )
+    assert session.flushed == 1
+    assert (entry.stage, entry.verdict, entry.event_id) == ("jev_injection", "allow", "1700-1")
+
+    assert await log_repo.has_event_decision("1700-1") is True
+    assert "moderation_log.event_id =" in executed_sql[-1]
+
+    listed = await log_repo.list_for_ad(ad_id)
+    assert listed == [entry]
+    assert "ORDER BY moderation_log.created_at ASC" in executed_sql[-1]
 
 
-async def test_moderation_worker_and_queue__golden_malformed_dlq_behavior() -> None:
-    """Regresión: payload inválido en StreamMessage va directo a DLQ sin reintentos y hace ACK."""
+async def test_moderation_worker_and_queue__golden_full_queue_and_dlq_behavior() -> None:
+    """Regresión de RedisAdEventQueue (publish/ensure/read/claim/ack/dlq) y ModerationWorker."""
 
     class _FakeRedis:
         def __init__(self) -> None:
             self.acked: list[str] = []
-            self.dlq: list[dict[str, Any]] = []
+            self.added: list[tuple[str, dict[str, Any]]] = []
+            self.groups: list[tuple[str, str]] = []
 
         async def xack(self, _stream: str, _group: str, msg_id: str) -> int:
             self.acked.append(msg_id)
             return 1
 
-        async def xadd(self, _stream: str, fields: dict[str, Any]) -> str:
-            self.dlq.append(dict(fields))
-            return "1700-99"
+        async def xadd(self, stream: str, fields: dict[str, Any]) -> str:
+            self.added.append((stream, dict(fields)))
+            return f"1700-{len(self.added)}"
 
-        async def xgroup_create(self, *_args: Any, **_kwargs: Any) -> None:
-            return None
+        async def xgroup_create(self, stream: str, group: str, **_kwargs: Any) -> None:
+            self.groups.append((stream, group))
 
         async def xautoclaim(self, *_args: Any, **_kwargs: Any) -> tuple[str, list[Any]]:
-            return ("0-0", [])
+            return ("0-0", [(b"1700-9", {b"event": b"ad.created", b"ad_id": b"bad"})])
+
+        async def xpending_range(self, *_args: Any, **_kwargs: Any) -> list[dict[str, Any]]:
+            return [{"times_delivered": 2}]
 
         async def xreadgroup(self, *_args: Any, **_kwargs: Any) -> list[Any]:
-            return []
+            return [(b"s:in", [(b"1700-1", {b"event": b"bad", b"ad_id": b"nope"})])]
 
     fake_redis = _FakeRedis()
     queue = RedisAdEventQueue(fake_redis, stream="s:in", group="g", dlq_stream="s:dlq")  # type: ignore[arg-type]
+    assert (queue.stream, queue.group, queue.dlq_stream) == ("s:in", "g", "s:dlq")
+
+    ad_id = uuid.UUID("00000000-0000-4000-8000-000000000010")
+    agent_id = uuid.UUID("00000000-0000-4000-8000-000000000001")
+    pub_id = await queue.publish_ad_created(ad_id=ad_id, subcat="CMP:LAP", agent_id=agent_id)
+    assert pub_id == "1700-1"
+    assert set(fake_redis.added[0][1]) == {"event", "ad_id", "subcat", "agent_id", "published_at"}
+
+    await queue.ensure_group()
+    assert fake_redis.groups == [("s:in", "g")]
+    read_msgs = await queue.read_new(consumer="w1")
+    assert len(read_msgs) == 1 and read_msgs[0].msg_id == "1700-1"
+    claimed_msgs = await queue.claim_stale(consumer="w2", min_idle_ms=10)
+    assert len(claimed_msgs) == 1 and claimed_msgs[0].delivery_count == 2
+
     worker = build_moderation_worker(
         Settings(_env_file=None),
         sessionmaker=None,  # type: ignore[arg-type]
@@ -567,12 +640,11 @@ async def test_moderation_worker_and_queue__golden_malformed_dlq_behavior() -> N
         classifier=DeterministicCorpusClassifierFake(),
     )
     worker._queue = queue
-    bad_msg = StreamMessage(msg_id="1700-1", fields={"event": "bad", "ad_id": "nope"})
-    assert await worker.process_message(bad_msg) == "dlq"
-    assert await worker.run_once(count=5, block_ms=1) == []
-    assert fake_redis.acked == ["1700-1"]
-    assert len(fake_redis.dlq) == 1
-    assert fake_redis.dlq[0]["error_type"] == "InvalidEventPayload"
+    assert await worker.run_once(count=5, block_ms=1) == ["dlq", "dlq"]
+    assert fake_redis.acked == ["1700-9", "1700-1"]
+    dlq_entries = [fields for stream, fields in fake_redis.added if stream == "s:dlq"]
+    assert len(dlq_entries) == 2
+    assert all(entry["error_type"] == "InvalidEventPayload" for entry in dlq_entries)
 
 
 async def test_calibration_reference__matches_frozen_corpus_deterministically() -> None:
