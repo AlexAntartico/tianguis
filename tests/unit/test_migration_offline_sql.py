@@ -95,3 +95,47 @@ def test_downgrade_0002__offline_sql_drops_unique_constraint_on_agents_token_has
     assert "ALTER TABLE agents DROP CONSTRAINT uq_agents_token_hash" in sql
     assert "UPDATE alembic_version SET version_num='0001'" in sql
     assert "DROP TABLE" not in sql
+
+
+def test_upgrade_0003__offline_sql_adds_quarantine_and_moderation_log_columns(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Cubre ``upgrade()`` de ``0003_moderation_phase3.py`` vía SQL offline."""
+    command.upgrade(_offline_config(), "0002:0003", sql=True)
+
+    sql = capsys.readouterr().out
+
+    assert "ALTER TABLE ads DROP CONSTRAINT ck_ads_status" in sql
+    assert "status IN ('pending','live','quarantine','rejected','closed')" in sql
+    assert "ALTER TABLE moderation_log ADD COLUMN ad_id UUID" in sql
+    assert "ALTER TABLE moderation_log ADD COLUMN stage VARCHAR(32)" in sql
+    assert "ALTER TABLE moderation_log ADD COLUMN latency_ms INTEGER" in sql
+    assert "ALTER TABLE moderation_log ADD COLUMN event_id VARCHAR(64)" in sql
+    assert "ALTER TABLE moderation_log ADD COLUMN suggested_subcat VARCHAR(7)" in sql
+    assert "fk_moderation_log_ad_id_ads" in sql
+    assert "CREATE INDEX ix_moderation_log_ad_id" in sql
+    assert "CREATE INDEX ix_moderation_log_object_created" in sql
+    assert "CREATE UNIQUE INDEX ix_moderation_log_event_stage" in sql
+    assert "UPDATE alembic_version SET version_num='0003'" in sql
+
+
+def test_downgrade_0003__offline_sql_reverts_quarantine_and_moderation_log_columns(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Cubre ``downgrade()`` de ``0003_moderation_phase3.py`` vía SQL offline."""
+    command.downgrade(_offline_config(), "0003:0002", sql=True)
+
+    sql = capsys.readouterr().out
+
+    assert "DROP INDEX ix_moderation_log_event_stage" in sql
+    assert "DROP INDEX ix_moderation_log_object_created" in sql
+    assert "DROP INDEX ix_moderation_log_ad_id" in sql
+    assert "DROP CONSTRAINT fk_moderation_log_ad_id_ads" in sql
+    assert "DROP COLUMN suggested_subcat" in sql
+    assert "DROP COLUMN event_id" in sql
+    assert "DROP COLUMN latency_ms" in sql
+    assert "DROP COLUMN stage" in sql
+    assert "DROP COLUMN ad_id" in sql
+    assert "status IN ('pending','live','rejected','closed')" in sql
+    assert "UPDATE alembic_version SET version_num='0002'" in sql
+    assert "DROP TABLE" not in sql

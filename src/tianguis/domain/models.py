@@ -1,12 +1,16 @@
 """Modelos ORM del dominio: taxonomía, agentes, anuncios, mensajes y moderación.
 
-Refleja ``docs/ARCHITECTURE.md`` §5 y las decisiones fijas de la Fase 1
-(``docs/phases/FASE-1-PLAN.md`` T1):
+Refleja ``docs/ARCHITECTURE.md`` §5, las decisiones fijas de la Fase 1
+(``docs/phases/FASE-1-PLAN.md`` T1) y los cambios aprobados de la Fase 3
+(``docs/phases/FASE-3-PLAN.md``):
 
 - Sin columnas ``updated_at``.
 - Sin ``ON DELETE CASCADE`` (comportamiento por defecto de PostgreSQL).
 - ``categories.embedding`` es ``VECTOR`` sin dimensión (los embeddings llegan
   en la Fase 4).
+- ``ads.status`` admite ``pending|live|quarantine|rejected|closed`` (migración 0003).
+- ``moderation_log`` registra etapa, latencia, ``ad_id``, ``event_id`` y
+  ``suggested_subcat`` (migración 0003).
 - ``Base.metadata`` usa una convención de nombres para constraints; los
   nombres explícitos (índices de §5 y ``ck_ads_status``) no cambian.
 """
@@ -48,8 +52,8 @@ NAMING_CONVENTION: Final[dict[str, str]] = {
     "pk": "pk_%(table_name)s",
 }
 
-#: Estados permitidos de un anuncio (ver ``ck_ads_status``).
-AD_STATUSES: Final[tuple[str, ...]] = ("pending", "live", "rejected", "closed")
+#: Estados permitidos de un anuncio (ver ``ck_ads_status``; Fase 3 añade ``quarantine``).
+AD_STATUSES: Final[tuple[str, ...]] = ("pending", "live", "quarantine", "rejected", "closed")
 
 
 class Base(DeclarativeBase):
@@ -99,7 +103,7 @@ class Ad(Base):
     __tablename__ = "ads"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending','live','rejected','closed')",
+            "status IN ('pending','live','quarantine','rejected','closed')",
             name="ck_ads_status",
         ),
         Index(
@@ -158,6 +162,22 @@ class ModerationLog(Base):
     """Entrada de auditoría del worker de moderación sobre un objeto."""
 
     __tablename__ = "moderation_log"
+    __table_args__ = (
+        Index("ix_moderation_log_ad_id", "ad_id"),
+        Index(
+            "ix_moderation_log_object_created",
+            "object_type",
+            "object_id",
+            text("created_at DESC"),
+        ),
+        Index(
+            "ix_moderation_log_event_stage",
+            "event_id",
+            "stage",
+            unique=True,
+            postgresql_where=text("event_id IS NOT NULL"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
@@ -171,3 +191,12 @@ class ModerationLog(Base):
     confidence: Mapped[float] = mapped_column(Float)
     model: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    ad_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("ads.id"), nullable=True
+    )
+    stage: Mapped[str] = mapped_column(
+        String(32), default="unknown", server_default=text("'unknown'")
+    )
+    latency_ms: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    event_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    suggested_subcat: Mapped[str | None] = mapped_column(String(7), nullable=True)

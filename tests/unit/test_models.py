@@ -19,7 +19,15 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.schema import CreateIndex, CreateTable
 from sqlalchemy.types import ARRAY, DateTime, Float, Integer, Numeric, String, Text
 
-from tianguis.domain.models import Ad, Agent, Base, Category, Message, ModerationLog
+from tianguis.domain.models import (
+    AD_STATUSES,
+    Ad,
+    Agent,
+    Base,
+    Category,
+    Message,
+    ModerationLog,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -31,6 +39,9 @@ REQUIRED_INDEXES = {
     "ix_ads_subcat_status_created",
     "ix_ads_attributes",
     "ix_messages_to_agent_created",
+    "ix_moderation_log_ad_id",
+    "ix_moderation_log_object_created",
+    "ix_moderation_log_event_stage",
 }
 
 
@@ -283,16 +294,18 @@ def test_ad__check_constraint_ck_ads_status() -> None:
         if isinstance(constraint, CheckConstraint)
     ]
     assert [constraint.name for constraint in checks] == ["ck_ads_status"]
+    assert AD_STATUSES == ("pending", "live", "quarantine", "rejected", "closed")
 
     sqltext = str(checks[0].sqltext.compile(dialect=POSTGRES_DIALECT))
-    for status in ("pending", "live", "rejected", "closed"):
+    for status in AD_STATUSES:
         assert f"'{status}'" in sqltext
 
 
 def test_ad__compiled_ddl_contains_check_constraint() -> None:
     ddl = str(CreateTable(Ad.__table__).compile(dialect=POSTGRES_DIALECT))
     expected_check = (
-        "CONSTRAINT ck_ads_status CHECK (status IN ('pending','live','rejected','closed'))"
+        "CONSTRAINT ck_ads_status "
+        "CHECK (status IN ('pending','live','quarantine','rejected','closed'))"
     )
 
     assert expected_check in ddl
@@ -360,14 +373,38 @@ def test_moderation_log__columns_types() -> None:
         "confidence",
         "model",
         "created_at",
+        "ad_id",
+        "stage",
+        "latency_ms",
+        "event_id",
+        "suggested_subcat",
     ]
-    for column_name in table.columns:
-        assert not column_name.nullable, column_name
+    for column_name in (
+        "id",
+        "object_type",
+        "object_id",
+        "verdict",
+        "confidence",
+        "model",
+        "created_at",
+        "stage",
+        "latency_ms",
+    ):
+        assert not table.columns[column_name].nullable, column_name
+    for nullable_col in ("ad_id", "event_id", "suggested_subcat"):
+        assert table.columns[nullable_col].nullable, nullable_col
     assert table.columns["object_type"].type.length == 16
     assert table.columns["verdict"].type.length == 32
     assert table.columns["model"].type.length == 64
+    assert table.columns["stage"].type.length == 32
+    assert table.columns["event_id"].type.length == 64
+    assert table.columns["suggested_subcat"].type.length == 7
     assert isinstance(table.columns["confidence"].type, Float)
+    assert isinstance(table.columns["latency_ms"].type, Integer)
     assert isinstance(table.columns["object_id"].type, UUID)
+    assert isinstance(table.columns["ad_id"].type, UUID)
+    assert {fk.parent.name: fk.target_fullname for fk in table.foreign_keys} == {"ad_id": "ads.id"}
+    assert _index(table, "ix_moderation_log_event_stage").unique is True
 
 
 def test_metadata__declares_exactly_the_three_required_indexes() -> None:

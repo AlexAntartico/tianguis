@@ -124,7 +124,7 @@ def test_run_migrations_offline__emitted_sql_matches_the_golden(
     cfg = _alembic_config(DUMMY_URL)
     command.upgrade(cfg, "head", sql=True)
     upgrade_sql = capsys.readouterr().out
-    command.downgrade(cfg, "0002:base", sql=True)
+    command.downgrade(cfg, "0003:base", sql=True)
     downgrade_sql = capsys.readouterr().out
 
     payload = {
@@ -168,5 +168,62 @@ async def test_migration_0002__offline_sql_and_postgres_cycle_match_golden(
         },
         "postgres_agents_unique_at_0001": at_0001,
         "postgres_agents_unique_at_head": at_head,
+    }
+    assert canonical_json(payload) == snapshot
+
+
+async def test_migration_0003__offline_sql_and_postgres_cycle_match_golden(
+    capsys: pytest.CaptureFixture[str],
+    postgres_dsn: str,  # noqa: F811 (fixture importado)
+    migrated_database: str,  # noqa: F811 (fixture importado)
+    snapshot: SnapshotAssertion,
+) -> None:
+    """Dorado de ``upgrade()``/``downgrade()`` de ``0003_moderation_phase3.py``."""
+    cfg = _alembic_config(DUMMY_URL)
+    command.upgrade(cfg, "0002:0003", sql=True)
+    upgrade_0003_sql = capsys.readouterr().out
+    command.downgrade(cfg, "0003:0002", sql=True)
+    downgrade_0003_sql = capsys.readouterr().out
+
+    url = migrated_database
+
+    async def _inspect_phase3(dsn: str) -> dict[str, object]:
+        conn = await asyncpg.connect(dsn)
+        try:
+            check_def = await conn.fetchval(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                "WHERE conname = 'ck_ads_status'"
+            )
+            cols = [
+                row["column_name"]
+                for row in await conn.fetch(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'public' AND table_name = 'moderation_log' "
+                    "ORDER BY ordinal_position"
+                )
+            ]
+            return {"ck_ads_status": check_def, "moderation_log_columns": cols}
+        finally:
+            await conn.close()
+
+    try:
+        await asyncio.to_thread(command.downgrade, _alembic_config(url), "0002")
+        at_0002 = await _inspect_phase3(postgres_dsn)
+        await asyncio.to_thread(command.upgrade, _alembic_config(url), "head")
+        at_head = await _inspect_phase3(postgres_dsn)
+    finally:
+        await asyncio.to_thread(command.upgrade, _alembic_config(url), "head")
+
+    payload = {
+        "offline_upgrade_0003": {
+            "sha256": _digest(upgrade_0003_sql),
+            "ddl": _ddl_lines(upgrade_0003_sql),
+        },
+        "offline_downgrade_0003": {
+            "sha256": _digest(downgrade_0003_sql),
+            "ddl": _ddl_lines(downgrade_0003_sql),
+        },
+        "postgres_at_0002": at_0002,
+        "postgres_at_head": at_head,
     }
     assert canonical_json(payload) == snapshot

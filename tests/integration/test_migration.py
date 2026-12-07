@@ -423,3 +423,122 @@ async def test_downgrade_0002__drops_and_upgrade_restores_uq_agents_token_hash(
             await conn.close()
     finally:
         await _upgrade(async_database_url)
+
+
+async def test_upgrade_0003__enforces_quarantine_and_moderation_log_extensions(
+    postgres_dsn: str, async_database_url: str
+) -> None:
+    """Cubre ``upgrade()`` de ``0003_moderation_phase3.py`` contra Postgres real."""
+    await _ensure_head(async_database_url)
+    conn = await asyncpg.connect(postgres_dsn)
+    transaction = conn.transaction()
+    await transaction.start()
+    try:
+        index_defs = await _index_defs(conn)
+        assert "ix_moderation_log_ad_id" in index_defs
+        assert "ix_moderation_log_object_created" in index_defs
+        assert "ix_moderation_log_event_stage" in index_defs
+        assert "WHERE (event_id IS NOT NULL)" in index_defs["ix_moderation_log_event_stage"]
+
+        await conn.execute(
+            "INSERT INTO categories (code, name, description) "
+            "VALUES ('ZMD', 'Cat Mod', 'Prueba Mod') ON CONFLICT DO NOTHING"
+        )
+        await conn.execute(
+            "INSERT INTO categories (code, parent_code, name, description) "
+            "VALUES ('ZMD:SUB', 'ZMD', 'Sub Mod', 'Prueba Mod') ON CONFLICT DO NOTHING"
+        )
+        agent_id = await conn.fetchval(
+            "INSERT INTO agents (token_hash, display_name) VALUES ($1, 'ag-mod') RETURNING id",
+            f"hash-mod-{uuid.uuid4().hex}",
+        )
+        # Estado 'quarantine' permitido tras migración 0003.
+        ad_id = await conn.fetchval(
+            "INSERT INTO ads (agent_id, subcat_code, title, body, status) "
+            "VALUES ($1, 'ZMD:SUB', 't', 'b', 'quarantine') RETURNING id",
+            agent_id,
+        )
+        assert ad_id is not None
+
+        # Inserción en moderation_log con las columnas nuevas.
+        await conn.execute(
+            "INSERT INTO moderation_log "
+            "(object_type, object_id, ad_id, stage, verdict, confidence, model, "
+            "latency_ms, event_id, suggested_subcat) "
+            "VALUES ('ad', $1, $1, 'jev_injection', 'review', 0.62, 'jev-guard-v1', "
+            "45, '1700000000000-0', NULL)",
+            ad_id,
+        )
+        # Índice único parcial (event_id, stage): rechaza duplicado del mismo evento+etapa.
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO moderation_log "
+                    "(object_type, object_id, ad_id, stage, verdict, confidence, model, "
+                    "latency_ms, event_id) "
+                    "VALUES ('ad', $1, $1, 'jev_injection', 'review', 0.62, 'jev-guard-v1', "
+                    "45, '1700000000000-0')",
+                    ad_id,
+                )
+        # FK ad_id → ads.id exigida por Postgres.
+        with pytest.raises(asyncpg.ForeignKeyViolationError):
+            async with conn.transaction():
+                await conn.execute(
+                    "INSERT INTO moderation_log "
+                    "(object_type, object_id, ad_id, stage, verdict, confidence, model) "
+                    "VALUES ('ad', $1, $1, 'jev_injection', 'allow', 0.99, 'jev-guard-v1')",
+                    uuid.uuid4(),
+                )
+    finally:
+        await transaction.rollback()
+        await conn.close()
+
+
+async def test_downgrade_0003__reverts_quarantine_and_moderation_log_and_upgrade_restores(
+    postgres_dsn: str, async_database_url: str
+) -> None:
+    """Cubre ``downgrade()`` y ``upgrade()`` de ``0003_moderation_phase3.py`` en Postgres."""
+    try:
+        await _ensure_head(async_database_url)
+        await asyncio.to_thread(command.downgrade, _alembic_config(async_database_url), "0002")
+        conn = await asyncpg.connect(postgres_dsn)
+        try:
+            check_def = await conn.fetchval(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                "WHERE conname = 'ck_ads_status'"
+            )
+            assert "quarantine" not in check_def
+            cols = {
+                row["column_name"]
+                for row in await conn.fetch(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'public' AND table_name = 'moderation_log'"
+                )
+            }
+            assert "stage" not in cols
+            assert "latency_ms" not in cols
+            assert "ad_id" not in cols
+            assert "event_id" not in cols
+        finally:
+            await conn.close()
+
+        await _upgrade(async_database_url)
+        conn = await asyncpg.connect(postgres_dsn)
+        try:
+            check_def_after = await conn.fetchval(
+                "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+                "WHERE conname = 'ck_ads_status'"
+            )
+            assert "quarantine" in check_def_after
+            cols_after = {
+                row["column_name"]
+                for row in await conn.fetch(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'public' AND table_name = 'moderation_log'"
+                )
+            }
+            assert {"ad_id", "stage", "latency_ms", "event_id", "suggested_subcat"} <= cols_after
+        finally:
+            await conn.close()
+    finally:
+        await _upgrade(async_database_url)

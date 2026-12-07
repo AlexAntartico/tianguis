@@ -47,12 +47,97 @@
   }
   '''
 # ---
+# name: test_migration_0003__offline_sql_and_postgres_cycle_match_golden
+  '''
+  {
+    "offline_downgrade_0003": {
+      "ddl": [
+        "BEGIN;",
+        "DROP INDEX ix_moderation_log_event_stage;",
+        "DROP INDEX ix_moderation_log_object_created;",
+        "DROP INDEX ix_moderation_log_ad_id;",
+        "ALTER TABLE moderation_log DROP CONSTRAINT fk_moderation_log_ad_id_ads;",
+        "ALTER TABLE moderation_log DROP COLUMN suggested_subcat;",
+        "ALTER TABLE moderation_log DROP COLUMN event_id;",
+        "ALTER TABLE moderation_log DROP COLUMN latency_ms;",
+        "ALTER TABLE moderation_log DROP COLUMN stage;",
+        "ALTER TABLE moderation_log DROP COLUMN ad_id;",
+        "ALTER TABLE ads DROP CONSTRAINT ck_ads_status;",
+        "ALTER TABLE ads ADD CONSTRAINT ck_ads_status CHECK (status IN ('pending','live','rejected','closed'));",
+        "UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0003';",
+        "COMMIT;"
+      ],
+      "sha256": "a6e67f0ae0b6bb9725345b54622db7016e912bd88b9f8edf68c4584990c5ea01"
+    },
+    "offline_upgrade_0003": {
+      "ddl": [
+        "BEGIN;",
+        "ALTER TABLE ads DROP CONSTRAINT ck_ads_status;",
+        "ALTER TABLE ads ADD CONSTRAINT ck_ads_status CHECK (status IN ('pending','live','quarantine','rejected','closed'));",
+        "ALTER TABLE moderation_log ADD COLUMN ad_id UUID;",
+        "ALTER TABLE moderation_log ADD COLUMN stage VARCHAR(32) DEFAULT 'unknown' NOT NULL;",
+        "ALTER TABLE moderation_log ADD COLUMN latency_ms INTEGER DEFAULT 0 NOT NULL;",
+        "ALTER TABLE moderation_log ADD COLUMN event_id VARCHAR(64);",
+        "ALTER TABLE moderation_log ADD COLUMN suggested_subcat VARCHAR(7);",
+        "ALTER TABLE moderation_log ADD CONSTRAINT fk_moderation_log_ad_id_ads FOREIGN KEY(ad_id) REFERENCES ads (id);",
+        "CREATE INDEX ix_moderation_log_ad_id ON moderation_log (ad_id);",
+        "CREATE INDEX ix_moderation_log_object_created ON moderation_log (object_type, object_id, created_at DESC);",
+        "CREATE UNIQUE INDEX ix_moderation_log_event_stage ON moderation_log (event_id, stage) WHERE event_id IS NOT NULL;",
+        "UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002';",
+        "COMMIT;"
+      ],
+      "sha256": "b898ea86a50555460aa80b643e64f9e6ebc3f2126b60022cf41145a0a104e025"
+    },
+    "postgres_at_0002": {
+      "ck_ads_status": "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'live'::character varying, 'rejected'::character varying, 'closed'::character varying])::text[])))",
+      "moderation_log_columns": [
+        "id",
+        "object_type",
+        "object_id",
+        "verdict",
+        "confidence",
+        "model",
+        "created_at"
+      ]
+    },
+    "postgres_at_head": {
+      "ck_ads_status": "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'live'::character varying, 'quarantine'::character varying, 'rejected'::character varying, 'closed'::character varying])::text[])))",
+      "moderation_log_columns": [
+        "id",
+        "object_type",
+        "object_id",
+        "verdict",
+        "confidence",
+        "model",
+        "created_at",
+        "ad_id",
+        "stage",
+        "latency_ms",
+        "event_id",
+        "suggested_subcat"
+      ]
+    }
+  }
+  '''
+# ---
 # name: test_run_migrations_offline__emitted_sql_matches_the_golden
   '''
   {
     "downgrade": {
       "ddl": [
         "BEGIN;",
+        "DROP INDEX ix_moderation_log_event_stage;",
+        "DROP INDEX ix_moderation_log_object_created;",
+        "DROP INDEX ix_moderation_log_ad_id;",
+        "ALTER TABLE moderation_log DROP CONSTRAINT fk_moderation_log_ad_id_ads;",
+        "ALTER TABLE moderation_log DROP COLUMN suggested_subcat;",
+        "ALTER TABLE moderation_log DROP COLUMN event_id;",
+        "ALTER TABLE moderation_log DROP COLUMN latency_ms;",
+        "ALTER TABLE moderation_log DROP COLUMN stage;",
+        "ALTER TABLE moderation_log DROP COLUMN ad_id;",
+        "ALTER TABLE ads DROP CONSTRAINT ck_ads_status;",
+        "ALTER TABLE ads ADD CONSTRAINT ck_ads_status CHECK (status IN ('pending','live','rejected','closed'));",
+        "UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0003';",
         "ALTER TABLE agents DROP CONSTRAINT uq_agents_token_hash;",
         "UPDATE alembic_version SET version_num='0001' WHERE alembic_version.version_num = '0002';",
         "DROP TABLE moderation_log;",
@@ -66,7 +151,7 @@
         "DELETE FROM alembic_version WHERE alembic_version.version_num = '0001';",
         "COMMIT;"
       ],
-      "sha256": "8f1b49aef2a54e804afe61f96eb6b55998677b1679a73b7fea83a4640dc7ddf1"
+      "sha256": "e73ac5bbce5b725e9f8b8bfa649bdb65ac95226bfe68bd21429589487af25c85"
     },
     "upgrade": {
       "ddl": [
@@ -84,9 +169,21 @@
         "INSERT INTO alembic_version (version_num) VALUES ('0001') RETURNING alembic_version.version_num;",
         "ALTER TABLE agents ADD CONSTRAINT uq_agents_token_hash UNIQUE (token_hash);",
         "UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';",
+        "ALTER TABLE ads DROP CONSTRAINT ck_ads_status;",
+        "ALTER TABLE ads ADD CONSTRAINT ck_ads_status CHECK (status IN ('pending','live','quarantine','rejected','closed'));",
+        "ALTER TABLE moderation_log ADD COLUMN ad_id UUID;",
+        "ALTER TABLE moderation_log ADD COLUMN stage VARCHAR(32) DEFAULT 'unknown' NOT NULL;",
+        "ALTER TABLE moderation_log ADD COLUMN latency_ms INTEGER DEFAULT 0 NOT NULL;",
+        "ALTER TABLE moderation_log ADD COLUMN event_id VARCHAR(64);",
+        "ALTER TABLE moderation_log ADD COLUMN suggested_subcat VARCHAR(7);",
+        "ALTER TABLE moderation_log ADD CONSTRAINT fk_moderation_log_ad_id_ads FOREIGN KEY(ad_id) REFERENCES ads (id);",
+        "CREATE INDEX ix_moderation_log_ad_id ON moderation_log (ad_id);",
+        "CREATE INDEX ix_moderation_log_object_created ON moderation_log (object_type, object_id, created_at DESC);",
+        "CREATE UNIQUE INDEX ix_moderation_log_event_stage ON moderation_log (event_id, stage) WHERE event_id IS NOT NULL;",
+        "UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002';",
         "COMMIT;"
       ],
-      "sha256": "ccf05564f7fd91a8b9b1ffabc32b304de6af0398754bc0b2869f5fbc36005a41"
+      "sha256": "073c1994681ffb106b617f96a4f8d4b7dac1aefa1f2caea616d81f7ec0810980"
     }
   }
   '''

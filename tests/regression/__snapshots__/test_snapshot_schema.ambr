@@ -4,7 +4,7 @@
   {
     "constraints": [
       {
-        "definition": "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'live'::character varying, 'rejected'::character varying, 'closed'::character varying])::text[])))",
+        "definition": "CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'live'::character varying, 'quarantine'::character varying, 'rejected'::character varying, 'closed'::character varying])::text[])))",
         "name": "ck_ads_status",
         "table": "ads",
         "type": "c"
@@ -82,6 +82,12 @@
         "type": "p"
       },
       {
+        "definition": "FOREIGN KEY (ad_id) REFERENCES ads(id)",
+        "name": "fk_moderation_log_ad_id_ads",
+        "table": "moderation_log",
+        "type": "f"
+      },
+      {
         "definition": "PRIMARY KEY (id)",
         "name": "pk_moderation_log",
         "table": "moderation_log",
@@ -107,6 +113,18 @@
       {
         "definition": "CREATE INDEX ix_messages_to_agent_created ON public.messages USING btree (to_agent, created_at)",
         "name": "ix_messages_to_agent_created"
+      },
+      {
+        "definition": "CREATE INDEX ix_moderation_log_ad_id ON public.moderation_log USING btree (ad_id)",
+        "name": "ix_moderation_log_ad_id"
+      },
+      {
+        "definition": "CREATE UNIQUE INDEX ix_moderation_log_event_stage ON public.moderation_log USING btree (event_id, stage) WHERE (event_id IS NOT NULL)",
+        "name": "ix_moderation_log_event_stage"
+      },
+      {
+        "definition": "CREATE INDEX ix_moderation_log_object_created ON public.moderation_log USING btree (object_type, object_id, created_at DESC)",
+        "name": "ix_moderation_log_object_created"
       },
       {
         "definition": "CREATE UNIQUE INDEX pk_ads ON public.ads USING btree (id)",
@@ -390,6 +408,36 @@
           "default": "now()",
           "nullable": false,
           "type": "timestamp with time zone"
+        },
+        {
+          "column": "ad_id",
+          "default": null,
+          "nullable": true,
+          "type": "uuid"
+        },
+        {
+          "column": "stage",
+          "default": "'unknown'::character varying",
+          "nullable": false,
+          "type": "character varying(32)"
+        },
+        {
+          "column": "latency_ms",
+          "default": "0",
+          "nullable": false,
+          "type": "integer"
+        },
+        {
+          "column": "event_id",
+          "default": null,
+          "nullable": true,
+          "type": "character varying(64)"
+        },
+        {
+          "column": "suggested_subcat",
+          "default": null,
+          "nullable": true,
+          "type": "character varying(7)"
         }
       ]
     }
