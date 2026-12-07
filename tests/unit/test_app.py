@@ -175,3 +175,45 @@ def test_serve_main__host_port_flags_override_settings(
     # La configuración original no muta.
     assert settings.mcp_host == "127.0.0.1"
     assert settings.mcp_port == 8125
+
+
+def test_main__exits_nonzero_on_invalid_production_secrets_without_leaking(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """app.main(): falla con exit code != 0 y stderr sin valores en production."""
+    from tianguis.mcp_server import app as app_module
+
+    short_secret = "secreto-corto-no-debe-salir"
+    monkeypatch.setenv("TIANGUIS_ENVIRONMENT", "production")
+    monkeypatch.setenv("TIANGUIS_TOKEN_PEPPER", short_secret)
+    get_settings.cache_clear()
+
+    with pytest.raises(SystemExit) as caught:
+        app_module.main()
+
+    assert caught.value.code != 0
+    err = capsys.readouterr().err
+    assert "TIANGUIS_TOKEN_PEPPER" in err
+    assert short_secret not in err
+    assert "dev-only-" not in err
+
+
+def test_serve_main__exits_nonzero_on_invalid_production_secrets_without_leaking(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """serve.main(): falla con exit code != 0 y stderr sin valores en production."""
+    from tianguis.mcp_server import serve
+
+    placeholder = "cambia-secreto-de-ejemplo-que-no-se-imprime-1234"
+    monkeypatch.setenv("TIANGUIS_ENVIRONMENT", "staging")
+    monkeypatch.setenv("TIANGUIS_JEV_API_KEY", placeholder)
+    get_settings.cache_clear()
+
+    with pytest.raises(SystemExit) as caught:
+        serve.main([])
+
+    assert caught.value.code != 0
+    err = capsys.readouterr().err
+    assert "TIANGUIS_JEV_API_KEY" in err
+    assert placeholder not in err
+    assert "dev-only-" not in err

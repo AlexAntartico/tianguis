@@ -186,3 +186,45 @@ def test_serve_main__real_entrypoint(serve_services: str, redis_address: tuple[s
     assert token_hash[:16] not in combined
     assert PEPPER not in combined
     assert "postgresql://" not in combined
+
+
+@pytest.mark.parametrize("env_name", ["production", "staging"])
+def test_serve_main__fails_without_secrets_in_strict_env_and_never_leaks_stderr(
+    env_name: str,
+) -> None:
+    """F-02: arrancar el servidor en production/staging sin secretos sale != 0 sin fugas."""
+    leaked_marker = "cambia-este-secreto-super-sensible-que-jamas-debe-salir"
+    short_marker = "mi-llave-corta-12345"
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "TIANGUIS_ENVIRONMENT": env_name,
+        "TIANGUIS_TOKEN_PEPPER": leaked_marker,
+        "TIANGUIS_CURSOR_SIGNING_KEY": short_marker,
+        "TIANGUIS_JEV_API_KEY": "",
+        # TIANGUIS_DEEPSEEK_API_KEY omitida (usa default dev-only-*)
+    }
+
+    for module in ("tianguis.mcp_server.serve", "tianguis.mcp_server.app"):
+        cmd = (
+            [sys.executable, "-m", module]
+            if module.endswith(".serve")
+            else [sys.executable, "-c", "from tianguis.mcp_server.app import main; main()"]
+        )
+        proc = subprocess.run(  # noqa: S603 (comando fijo controlado por el test)
+            cmd,
+            cwd=REPO_ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        assert proc.returncode != 0, f"{module} arrancó en {env_name} sin secretos válidos"
+        combined = proc.stdout + proc.stderr
+        assert "TIANGUIS_TOKEN_PEPPER" in combined
+        assert "TIANGUIS_CURSOR_SIGNING_KEY" in combined
+        assert "TIANGUIS_JEV_API_KEY" in combined
+        assert "TIANGUIS_DEEPSEEK_API_KEY" in combined
+        assert leaked_marker not in combined
+        assert short_marker not in combined
+        assert "dev-only-" not in combined

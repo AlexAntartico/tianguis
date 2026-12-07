@@ -12,10 +12,12 @@ resto de la configuración viene del entorno). Configura el logging estructurado
 from __future__ import annotations
 
 import argparse
+import sys
 
 import uvicorn
+from pydantic import ValidationError
 
-from tianguis.config import get_settings
+from tianguis.config import format_settings_error, get_settings
 from tianguis.logging import configure_logging
 from tianguis.mcp_server.app import create_http_app
 
@@ -32,7 +34,11 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
 
-    settings = get_settings()
+    try:
+        settings = get_settings()
+    except ValidationError as exc:
+        print(format_settings_error(exc), file=sys.stderr)
+        raise SystemExit(2) from None
     overrides: dict[str, str | int] = {}
     if args.host is not None:
         overrides["mcp_host"] = args.host

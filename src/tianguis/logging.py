@@ -26,6 +26,10 @@ SENSITIVE_KEYS: Final[frozenset[str]] = frozenset(
         "authorization",
         "password",
         "untrusted_text",
+        "api_key",
+        "jev_api_key",
+        "deepseek_api_key",
+        "cursor_signing_key",
     }
 )
 

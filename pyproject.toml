@@ -28,6 +28,8 @@ dependencies = [
   "structlog>=24.1",
   # Sirve el Streamable HTTP (dependencia transitiva de mcp, declarada para serve.py).
   "uvicorn>=0.32",
+  # Cliente HTTP async para Jev/DeepSeek (dependencia transitiva de mcp, declarada para llm/).
+  "httpx>=0.27",
 ]
 
 [project.optional-dependencies]

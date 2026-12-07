@@ -41,6 +41,10 @@ def test_redact_sensitive__removes_every_sensitive_key() -> None:
         "authorization": "Bearer secreto",
         "password": "secreto",
         "untrusted_text": {"title": "titulo", "body": "cuerpo"},
+        "api_key": "secreto-api",
+        "jev_api_key": "secreto-jev",
+        "deepseek_api_key": "secreto-deepseek",
+        "cursor_signing_key": "secreto-cursor",
     }
 
     redacted = redact_sensitive(None, "info", dict(event))
@@ -72,7 +76,7 @@ def test_redact_sensitive__handles_missing_keys() -> None:
 
 
 def test_sensitive_keys__contains_expected_set() -> None:
-    """El conjunto sensible es exacto (tokens, hashes, pepper, auth y untrusted)."""
+    """El conjunto sensible es exacto (tokens, hashes, pepper, llaves LLM y untrusted)."""
     assert (
         frozenset(
             {
@@ -83,6 +87,10 @@ def test_sensitive_keys__contains_expected_set() -> None:
                 "authorization",
                 "password",
                 "untrusted_text",
+                "api_key",
+                "jev_api_key",
+                "deepseek_api_key",
+                "cursor_signing_key",
             }
         )
         == SENSITIVE_KEYS

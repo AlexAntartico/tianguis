@@ -31,10 +31,33 @@ def test_settings__default_public_json_snapshot(snapshot: SnapshotAssertion) -> 
             "rate_limit_window_seconds": settings.rate_limit_window_seconds,
             "taxonomy_cache_ttl_seconds": settings.taxonomy_cache_ttl_seconds,
         },
+        "fase3": {
+            "deepseek_base_url": settings.deepseek_base_url,
+            "deepseek_model": settings.deepseek_model,
+            "jev_base_url": settings.jev_base_url,
+            "jev_model": settings.jev_model,
+            "llm_timeout_seconds": settings.llm_timeout_seconds,
+            "moderation_backoff_base_seconds": settings.moderation_backoff_base_seconds,
+            "moderation_block_threshold": settings.moderation_block_threshold,
+            "moderation_chunk_max_tokens": settings.moderation_chunk_max_tokens,
+            "moderation_chunk_min_tokens": settings.moderation_chunk_min_tokens,
+            "moderation_chunk_overlap_tokens": settings.moderation_chunk_overlap_tokens,
+            "moderation_claim_idle_ms": settings.moderation_claim_idle_ms,
+            "moderation_consumer_group": settings.moderation_consumer_group,
+            "moderation_dlq_stream": settings.moderation_dlq_stream,
+            "moderation_max_cost_usd_per_ad": settings.moderation_max_cost_usd_per_ad,
+            "moderation_max_retries": settings.moderation_max_retries,
+            "moderation_max_tokens_per_ad": settings.moderation_max_tokens_per_ad,
+            "moderation_reclassify_threshold": settings.moderation_reclassify_threshold,
+            "moderation_review_threshold": settings.moderation_review_threshold,
+            "moderation_stream": settings.moderation_stream,
+        },
         "secrets_masked_in_repr": (
             "tianguis:tianguis" not in repr(settings)
             and "dev-only-pepper" not in repr(settings)
             and "dev-only-cursor-key" not in repr(settings)
+            and "dev-only-jev-api-key" not in repr(settings)
+            and "dev-only-deepseek-api-key" not in repr(settings)
         ),
     }
 

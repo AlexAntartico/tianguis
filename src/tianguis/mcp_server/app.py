@@ -10,16 +10,18 @@ en memoria entre requests.
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass
 from typing import Any
 
 import uvicorn
 from mcp.server.fastmcp import FastMCP
+from pydantic import ValidationError
 from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 from starlette.types import ASGIApp
 
-from tianguis.config import Settings, get_settings
+from tianguis.config import Settings, format_settings_error, get_settings
 from tianguis.db.cache import TaxonomyCache
 from tianguis.db.session import build_engine, build_sessionmaker
 from tianguis.logging import configure_logging
@@ -106,7 +108,11 @@ def create_http_app(settings: Settings | None = None) -> ASGIApp:
 
 def main() -> None:
     """Arranca el servidor: configura el logging y sirve con uvicorn."""
-    settings = get_settings()
+    try:
+        settings = get_settings()
+    except ValidationError as exc:
+        print(format_settings_error(exc), file=sys.stderr)
+        raise SystemExit(2) from None
     configure_logging(settings)
     uvicorn.run(
         create_http_app(settings),

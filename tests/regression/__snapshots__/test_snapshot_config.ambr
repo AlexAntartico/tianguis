@@ -20,6 +20,27 @@
       "rate_limit_window_seconds": 60.0,
       "taxonomy_cache_ttl_seconds": 300
     },
+    "fase3": {
+      "deepseek_base_url": "https://api.deepseek.com/v1",
+      "deepseek_model": "deepseek-flash",
+      "jev_base_url": "https://api.jev.example/v1",
+      "jev_model": "jev-guard-v1",
+      "llm_timeout_seconds": 10.0,
+      "moderation_backoff_base_seconds": 1.0,
+      "moderation_block_threshold": 0.85,
+      "moderation_chunk_max_tokens": 1000,
+      "moderation_chunk_min_tokens": 500,
+      "moderation_chunk_overlap_tokens": 50,
+      "moderation_claim_idle_ms": 60000,
+      "moderation_consumer_group": "moderation-workers",
+      "moderation_dlq_stream": "tianguis:ads:dlq",
+      "moderation_max_cost_usd_per_ad": 0.02,
+      "moderation_max_retries": 3,
+      "moderation_max_tokens_per_ad": 12000,
+      "moderation_reclassify_threshold": 0.85,
+      "moderation_review_threshold": 0.35,
+      "moderation_stream": "tianguis:ads:events"
+    },
     "log_level": "INFO",
     "mcp": {
       "host": "127.0.0.1",

@@ -139,3 +139,122 @@ def test_get_settings__uses_environment(monkeypatch: pytest.MonkeyPatch, tmp_pat
     monkeypatch.setenv("TIANGUIS_APP_NAME", "desde-entorno")
 
     assert get_settings().app_name == "desde-entorno"
+
+
+# --- Fase 3: configuración LLM/moderación y validador F-02 -----------------------
+
+_VALID_SECRET_A = "s" * 32
+_VALID_SECRET_B = "k" * 40
+_VALID_SECRET_C = "j" * 36
+_VALID_SECRET_D = "d" * 48
+
+
+def _prod_secrets(**overrides: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "token_pepper": _VALID_SECRET_A,
+        "cursor_signing_key": _VALID_SECRET_B,
+        "jev_api_key": _VALID_SECRET_C,
+        "deepseek_api_key": _VALID_SECRET_D,
+    }
+    base.update(overrides)
+    return base
+
+
+def test_settings__fase3_defaults_and_masking() -> None:
+    """Defaults de Fase 3 y enmascarado de llaves Jev/DeepSeek en repr."""
+    settings = _settings()
+
+    assert settings.jev_model == "jev-guard-v1"
+    assert settings.deepseek_model == "deepseek-flash"
+    assert settings.llm_timeout_seconds == 10.0
+    assert settings.moderation_block_threshold == 0.85
+    assert settings.moderation_review_threshold == 0.35
+    assert settings.moderation_reclassify_threshold == 0.85
+    assert settings.moderation_chunk_min_tokens == 500
+    assert settings.moderation_chunk_max_tokens == 1000
+    assert settings.moderation_chunk_overlap_tokens == 50
+    assert settings.moderation_max_tokens_per_ad == 12000
+    assert settings.moderation_max_cost_usd_per_ad == 0.02
+    assert settings.moderation_stream == "tianguis:ads:events"
+    assert settings.moderation_consumer_group == "moderation-workers"
+    assert settings.moderation_dlq_stream == "tianguis:ads:dlq"
+    assert settings.moderation_max_retries == 3
+    assert settings.moderation_backoff_base_seconds == 1.0
+    assert settings.moderation_claim_idle_ms == 60000
+
+    rendered = repr(settings)
+    assert settings.jev_api_key.get_secret_value() not in rendered
+    assert settings.deepseek_api_key.get_secret_value() not in rendered
+
+
+@pytest.mark.parametrize("env", ["staging", "production"])
+def test_settings__accepts_strong_secrets_in_strict_environments(env: str) -> None:
+    """staging y production aceptan secretos >= 32 chars sin prefijos de ejemplo."""
+    settings = _settings(environment=env, **_prod_secrets())
+
+    assert settings.environment == env
+    assert len(settings.token_pepper.get_secret_value()) == 32
+
+
+@pytest.mark.parametrize("env", ["staging", "production"])
+@pytest.mark.parametrize(
+    "field", ["token_pepper", "cursor_signing_key", "jev_api_key", "deepseek_api_key"]
+)
+@pytest.mark.parametrize(
+    "bad_value",
+    [
+        "",
+        "   ",
+        "dev-only-this-is-longer-than-thirty-two-chars-1234",
+        "DEV-ONLY-this-is-longer-than-thirty-two-chars-1234",
+        "cambia-este-secreto-de-ejemplo-muy-largo-12345",
+        "CAMBIA-este-secreto-de-ejemplo-muy-largo-12345",
+        "short-secret-only-31-chars-1234",
+    ],
+    ids=[
+        "empty",
+        "whitespace",
+        "dev-only",
+        "dev-only-upper",
+        "cambia",
+        "cambia-upper",
+        "too-short-31",
+    ],
+)
+def test_settings__rejects_weak_secrets_in_strict_environments_without_echo(
+    env: str, field: str, bad_value: str
+) -> None:
+    """F-02: rechaza secretos débiles/ejemplo/vacíos en staging/production sin eco."""
+    from tianguis.config import format_settings_error
+
+    with pytest.raises(ValidationError) as excinfo:
+        _settings(environment=env, **_prod_secrets(**{field: bad_value}))
+
+    formatted = format_settings_error(excinfo.value)
+    assert f"TIANGUIS_{field.upper()}" in formatted
+    assert field in formatted
+    if bad_value.strip():
+        assert bad_value not in formatted
+        assert bad_value not in str(excinfo.value)
+
+
+@pytest.mark.parametrize("env", ["dev", "test"])
+def test_settings__allows_dev_defaults_in_dev_and_test(env: str) -> None:
+    """dev y test siguen permitiendo los defaults locales sin fricción."""
+    settings = _settings(environment=env)
+
+    assert settings.environment == env
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"moderation_review_threshold": 0.85, "moderation_block_threshold": 0.85},
+        {"moderation_review_threshold": 0.90, "moderation_block_threshold": 0.85},
+        {"moderation_chunk_min_tokens": 1001, "moderation_chunk_max_tokens": 1000},
+        {"moderation_chunk_min_tokens": 500, "moderation_chunk_overlap_tokens": 500},
+    ],
+)
+def test_settings__rejects_inconsistent_moderation_bounds(overrides: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        _settings(**overrides)
