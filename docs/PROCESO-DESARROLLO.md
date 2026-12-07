@@ -65,7 +65,8 @@ decisión escrita en el reporte de fase. Versiones mínimas según
 
 - Docker Compose (`docker-compose.yml`): `postgres`, `redis` y `pgbouncer`
   con healthchecks, puertos publicados solo en 127.0.0.1.
-- GitLab CI (`.gitlab-ci.yml`): stages `lint, test, security, build, publish`.
+- CI (`.gitlab-ci.yml`, en transición a GitHub Actions tras la migración del
+  repositorio a GitHub): stages `lint, test, security, build, publish`.
   Jobs obligatorios: `lint` (`make lint`), `test` (`make test` con
   `docker:dind` para testcontainers, publica `coverage.xml`) y `check-leaks`
   (bloquea rutas absolutas, usuarios, UUID u otros identificadores locales;
@@ -152,7 +153,10 @@ puede iniciar la fase siguiente.
 
 ### 3.2 Ejemplo práctico: la rama `fase-2`
 
-Registro reconstruible con `git log` y los documentos de `docs/phases/`.
+Secuencia reconstruible con `git log` y los documentos de `docs/phases/`.
+Los SHAs citados en esta sección y en §7 corresponden a los SHAs originales
+registrados en `docs/phases/` y `docs/phases/evidence/` antes del saneamiento
+de historial del repositorio.
 Fechas de 2026, zona America/Mexico_City.
 
 **Ronda 1 — implementación (10-28, madrugada):**
@@ -232,7 +236,7 @@ cerradas, según la experiencia reportada por el responsable del proyecto.
 #### Inventario verificado el 17 de noviembre de 2026
 
 Fuente: las cuatro definiciones de `dsh-tool-subagent` en
-`$DSH_HOME/profiles/web/cordis.patch.yml`, con DSH `0.2.2-rc.1`.
+`$DSH_HOME/profiles/web/<perfil>.patch.yml`, con DSH `0.2.2-rc.1`.
 Todas usan `spawn`. El guion indica que la herramienta omite
 `reasoningEffort`. Se corrigieron las entradas de GLM y Kimi para que
 quien reproduzca una delegación seleccione la ruta configurada.
@@ -461,8 +465,9 @@ Checklist de `AGENTS.md` §10:
 - `docs/ARCHITECTURE.md` (§4 contrato MCP, §5 modelo de datos, §7 stack, §9
   fases y asignación de modelos).
 - `pyproject.toml` (dependencias, ruff, mypy, pytest, cobertura),
-  `docker-compose.yml` (servicios e imágenes), `.gitlab-ci.yml` (pipeline) y
-  `.pre-commit-config.yaml` (hooks locales), citados en §1.1.
+  `docker-compose.yml` (servicios e imágenes), `.gitlab-ci.yml` (pipeline
+  heredado, en migración a GitHub Actions) y `.pre-commit-config.yaml`
+  (hooks locales), citados en §1.1.
 - `docs/phases/`: `FASE-0-*`, `FASE-1-*`, `FASE-2-*`, `SCHEMA-UNIQUENESS-*` y
   `docs/phases/evidence/`.
 - `docs/phases/FASE-2-PLAN.md` (decisiones de diseño D1–D5 citadas en §3.2).

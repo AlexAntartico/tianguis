@@ -49,11 +49,11 @@ credentials*.json
 *.sqlite3
 *.db
 /*.log
-gitleaks-report*.json
-trufflehog*.json
-bandit-report*
-pip-audit*.json
-security-audit*.md
+/gitleaks-report*.json
+/trufflehog*.json
+/bandit-report*
+/pip-audit*.json
+/security-audit*.md
 /audit/
 /tianguis-audit/
 /scrub/
