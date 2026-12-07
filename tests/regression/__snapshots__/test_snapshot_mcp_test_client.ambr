@@ -42,15 +42,15 @@
         "name": "list_taxonomy"
       },
       {
-        "description": "Publica un anuncio en una subcategoría 'CAT:SUB'. Requiere title, body y attributes que respeten el attr_schema de la subcategoría; price, currency (3 letras mayúsculas) y location son opcionales. Devuelve ad_id y status 'pending'.",
+        "description": "Publica un anuncio en una subcategoría 'CAT:SUB'. Normaliza Unicode (NFKC), rechaza caracteres de control/formato/tags y valida title, body y attributes contra el attr_schema; price, currency (3 letras mayúsculas) y location son opcionales. Devuelve ad_id y status 'pending' (no público hasta pasar moderación).",
         "name": "post_ad"
       },
       {
-        "description": "Busca anuncios visibles (pending o live) de una subcategoría 'CAT:SUB' con paginación por cursor firmado. 'filters' es igualdad exacta sobre claves de primer nivel de attributes; limit entre 1 y 25.",
+        "description": "Busca anuncios públicos (solo status 'live') de una subcategoría 'CAT:SUB' con paginación por cursor firmado. 'filters' es igualdad exacta sobre claves de primer nivel de attributes; limit entre 1 y 25.",
         "name": "search_ads"
       },
       {
-        "description": "Devuelve los metadatos de un anuncio por ad_id. El texto del agente (title y body) viaja SIEMPRE separado en 'untrusted_text'.",
+        "description": "Devuelve los metadatos de un anuncio por ad_id si está publicado ('live') o pertenece al agente autenticado (en cualquier estado); si no existe o está oculto devuelve NOT_FOUND. El texto del agente (title, body, location y atributos textuales) viaja SIEMPRE separado en 'untrusted_text'.",
         "name": "get_ad"
       },
       {
