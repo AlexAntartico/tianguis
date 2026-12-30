@@ -157,3 +157,27 @@ Infraestructura de pruebas disponible desde la Fase 0:
 - [ ] `docs/phases/FASE-N-REPORT.md` con conteos, cobertura, decisiones,
       problemas abiertos y qué debe verificar Codex.
 - [ ] Commits pequeños en la rama `fase-N`.
+
+## 11. Prevención de alucinaciones y «AI slop»
+
+1. **No inventar APIs**: queda prohibido inventar librerías, paquetes, versiones,
+   imports, clases, funciones, parámetros, endpoints, rutas, payloads o respuestas.
+   Si algo no está verificado, hay que declararlo y preguntar; nunca rellenar el
+   hueco con una alternativa plausible.
+2. **Verificar antes de usar**: toda librería o SDK externo debe contrastarse con
+   el código y las dependencias del repo, su documentación oficial o Context7.
+   Deben comprobarse nombre, versión, import, firma y parámetros. Context7 es un
+   apoyo; ante un conflicto mandan el código instalado y la documentación oficial.
+3. **Verificar los endpoints**: método, ruta, autenticación, payload y respuesta
+   deben constatarse en `docs/ARCHITECTURE.md`, una especificación OpenAPI, el
+   código del repo o la documentación oficial. No se deducen por convenciones REST
+   ni por los nombres de otros endpoints.
+4. **Dependencias existentes primero**: reutilizar el stack y las dependencias ya
+   declaradas. Una dependencia nueva debe justificarse en el MR según §9; no se
+   añade por preferencia del agente ni sin comprobar que existe y es compatible.
+5. **Sin fuente, no hay implementación**: si la documentación no está disponible o
+   es contradictoria, detente, explica qué no se pudo verificar y pide la fuente o
+   una decisión. No continúes basándote solo en memoria.
+6. **Evidencia en el MR**: el MR o reporte de fase debe incluir las fuentes
+   consultadas para cada librería o API externa incorporada, o indicar «No aplica».
+   `make lint` y `make test` son obligatorios, pero no sustituyen esta verificación.
